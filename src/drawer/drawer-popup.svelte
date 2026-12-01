@@ -54,6 +54,7 @@
 			measuredHeight = el.getBoundingClientRect().height;
 		};
 		update();
+		if (typeof ResizeObserver !== 'function') return;
 		const observer = new ResizeObserver(update);
 		observer.observe(el);
 		return () => observer.disconnect();
@@ -119,7 +120,7 @@
 
 		ctx.beginSwipe(event.pointerId, event.clientX, event.clientY, 'dismiss');
 		if (popupEl) {
-			popupEl.setPointerCapture(event.pointerId);
+			popupEl.setPointerCapture?.(event.pointerId);
 		}
 	}
 

@@ -30,11 +30,11 @@
 			panelWidth = `${element.scrollWidth}px`;
 		};
 		sync();
-		const observer = new ResizeObserver(sync);
-		observer.observe(element);
+		const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(sync) : null;
+		observer?.observe(element);
 
 		return () => {
-			observer.disconnect();
+			observer?.disconnect();
 			ctx.presence.setNode(null);
 		};
 	}

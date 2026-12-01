@@ -1,56 +1,33 @@
-# Base UI Svelte
+# @kitto/base-ui-svelte
 
-Unofficial Svelte 5 port of [Base UI](https://base-ui.com).
+Unstyled, accessible Svelte 5 components that track [Base UI](https://base-ui.com) release by release.
 
-**This project is not affiliated with MUI or the Base UI team.** It reimplements Base UI–inspired APIs and accessibility behavior for Svelte 5.
+**Unofficial.** Not affiliated with MUI or the Base UI team. Seeded from
+[anatoliy-t7/base-ui-svelte](https://github.com/anatoliy-t7/base-ui-svelte) and extended toward
+all of Base UI. See [NOTICE.md](./NOTICE.md).
 
-## Install
+> Status: pre-release. Nothing is published yet. A module ships only once it passes the Base UI
+> tests ported for it, in jsdom and in real Chromium. Progress per module is in
+> [`.upstream/map.json`](./.upstream/map.json).
 
-```bash
-bun add base-ui-svelte
-# or
-npm i base-ui-svelte
-```
+## How it stays in sync
 
-Peer dependency: `svelte` `^5`.
+Base UI's React source is the spec. Each Base UI release is triaged entry by entry
+(`.upstream/base-ui.json`), and every entry that applies to Svelte is ported tests first. Agents do
+the porting and review; a person approves every merge.
 
-Optional styles package:
-
-```bash
-bun add @base-ui-svelte/styles tailwindcss
-```
-
-## Usage
-
-```svelte
-<script lang="ts">
-	import { Dialog } from 'base-ui-svelte/dialog';
-</script>
-
-<Dialog.Root>
-	<Dialog.Trigger>Open</Dialog.Trigger>
-	<Dialog.Portal>
-		<Dialog.Backdrop />
-		<Dialog.Popup>
-			<!-- … -->
-		</Dialog.Popup>
-	</Dialog.Portal>
-</Dialog.Root>
-```
-
-See the monorepo [README](../../README.md) and docs app for the full component list and handbook.
-
-## Development
-
-From the monorepo root:
+## Develop
 
 ```bash
-bun install
-bun run test
-bun run build
-bun run dev
+pnpm install
+pnpm test             # jsdom
+pnpm test:browser     # real Chromium (pnpm exec playwright install chromium first)
+pnpm check            # svelte-check, warnings fail
+pnpm lint && pnpm fmt:check
+pnpm autofix          # Svelte's official autofixer on changed files
+pnpm build && pnpm publint
 ```
 
 ## License
 
-MIT
+MIT. See [LICENSE](./LICENSE).

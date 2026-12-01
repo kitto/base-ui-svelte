@@ -7,6 +7,6 @@
 		"src/**/*.test.svelte",
 		"tests",
 		"vitest-setup.ts",
-		"vitest-axe.d.ts"
+		"vitest-matchers.d.ts"
 	]
 }

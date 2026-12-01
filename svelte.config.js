@@ -6,6 +6,14 @@ const config = {
 	compilerOptions: {
 		runes: true,
 	},
+	vitePlugin: {
+		// Runes mode is forced for our own files only. Dependencies (testing-library's
+		// legacy wrapper, for example) compile in whatever mode they declare.
+		dynamicCompileOptions({ filename }) {
+			if (filename.includes('/node_modules/')) return { runes: undefined };
+			return undefined;
+		},
+	},
 };
 
 export default config;

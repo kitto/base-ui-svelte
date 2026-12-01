@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/svelte';
 import userEvent from '@testing-library/user-event';
-import { axe } from 'vitest-axe';
+import { axe } from './utils/axe.js';
 import { describe, expect, it, vi } from 'vitest';
 import ToggleTest from './toggle.test.svelte';
 

@@ -1,0 +1,4 @@
+{
+	"$comment": "One record per Base UI changelog entry: {version, component, pr, summary, triage: applies | react-only | already-true | deferred, note, ourCommit}.",
+	"entries": []
+}

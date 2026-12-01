@@ -1,0 +1,12 @@
+# Divergences from Base UI
+
+Every place our public API differs from Base UI React, and why. One line each, grouped by module.
+The API parity script reads this file.
+
+## All modules
+
+- `className` is `class`, and accepts Svelte's `ClassValue` (string, array, object) as well as a state function. Svelte's attribute name.
+- `style` also accepts a CSS string. Svelte elements take string styles.
+- `render` takes a tag name or a snippet `(props, state)`. React elements cannot be cloned in Svelte.
+- DOM event props are lowercase (`onclick`). Svelte's event attribute names. Component callbacks (`onOpenChange`) keep Base UI's names.
+- `ref` is a bindable prop. Svelte has no forwardRef.

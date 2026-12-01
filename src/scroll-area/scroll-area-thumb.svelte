@@ -41,7 +41,7 @@
 		event.stopPropagation();
 		const target = event.currentTarget;
 		if (!(target instanceof HTMLElement)) return;
-		target.setPointerCapture(event.pointerId);
+		target.setPointerCapture?.(event.pointerId);
 		dragging = true;
 		if (scrollbar.orientation === 'vertical') {
 			dragStartPointer = event.clientY;
@@ -80,7 +80,7 @@
 		const target = event.currentTarget;
 		if (!(target instanceof HTMLElement)) return;
 		if (target.hasPointerCapture(event.pointerId)) {
-			target.releasePointerCapture(event.pointerId);
+			target.releasePointerCapture?.(event.pointerId);
 		}
 	}
 

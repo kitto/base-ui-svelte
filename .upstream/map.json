@@ -1,0 +1,299 @@
+{
+	"$comment": "Base UI module -> our module. status: missing | snapshot (inherited, unproven) | hardening | proven (passes ported Base UI tests in jsdom and Chromium). Only proven modules are exported in a release.",
+	"modules": {
+		"accordion": {
+			"baseUi": "packages/react/src/accordion",
+			"ours": "src/accordion",
+			"group": "first-20",
+			"status": "snapshot",
+			"baseUiVersion": null
+		},
+		"alert-dialog": {
+			"baseUi": "packages/react/src/alert-dialog",
+			"ours": "src/alert-dialog",
+			"group": "second-20",
+			"status": "snapshot",
+			"baseUiVersion": null
+		},
+		"autocomplete": {
+			"baseUi": "packages/react/src/autocomplete",
+			"ours": "src/autocomplete",
+			"group": "second-20",
+			"status": "snapshot",
+			"baseUiVersion": null
+		},
+		"avatar": {
+			"baseUi": "packages/react/src/avatar",
+			"ours": "src/avatar",
+			"group": "second-20",
+			"status": "snapshot",
+			"baseUiVersion": null
+		},
+		"button": {
+			"baseUi": "packages/react/src/button",
+			"ours": "src/button",
+			"group": "first-20",
+			"status": "snapshot",
+			"baseUiVersion": null
+		},
+		"checkbox": {
+			"baseUi": "packages/react/src/checkbox",
+			"ours": "src/checkbox",
+			"group": "first-20",
+			"status": "snapshot",
+			"baseUiVersion": null
+		},
+		"checkbox-group": {
+			"baseUi": "packages/react/src/checkbox-group",
+			"ours": "src/checkbox-group",
+			"group": "first-20",
+			"status": "snapshot",
+			"baseUiVersion": null
+		},
+		"collapsible": {
+			"baseUi": "packages/react/src/collapsible",
+			"ours": "src/collapsible",
+			"group": "first-20",
+			"status": "snapshot",
+			"baseUiVersion": null
+		},
+		"combobox": {
+			"baseUi": "packages/react/src/combobox",
+			"ours": "src/combobox",
+			"group": "first-20",
+			"status": "snapshot",
+			"baseUiVersion": null
+		},
+		"context-menu": {
+			"baseUi": "packages/react/src/context-menu",
+			"ours": "src/context-menu",
+			"group": "second-20",
+			"status": "snapshot",
+			"baseUiVersion": null
+		},
+		"csp-provider": {
+			"baseUi": "packages/react/src/csp-provider",
+			"ours": "src/csp-provider",
+			"group": "second-20",
+			"status": "snapshot",
+			"baseUiVersion": null
+		},
+		"dialog": {
+			"baseUi": "packages/react/src/dialog",
+			"ours": "src/dialog",
+			"group": "first-20",
+			"status": "snapshot",
+			"baseUiVersion": null
+		},
+		"direction-provider": {
+			"baseUi": "packages/react/src/direction-provider",
+			"ours": "src/direction-provider",
+			"group": "first-20",
+			"status": "snapshot",
+			"baseUiVersion": null
+		},
+		"drawer": {
+			"baseUi": "packages/react/src/drawer",
+			"ours": "src/drawer",
+			"group": "second-20",
+			"status": "snapshot",
+			"baseUiVersion": null
+		},
+		"field": {
+			"baseUi": "packages/react/src/field",
+			"ours": "src/field",
+			"group": "first-20",
+			"status": "snapshot",
+			"baseUiVersion": null
+		},
+		"fieldset": {
+			"baseUi": "packages/react/src/fieldset",
+			"ours": "src/fieldset",
+			"group": "second-20",
+			"status": "snapshot",
+			"baseUiVersion": null
+		},
+		"form": {
+			"baseUi": "packages/react/src/form",
+			"ours": "src/form",
+			"group": "second-20",
+			"status": "snapshot",
+			"baseUiVersion": null
+		},
+		"input": {
+			"baseUi": "packages/react/src/input",
+			"ours": "src/input",
+			"group": "second-20",
+			"status": "snapshot",
+			"baseUiVersion": null
+		},
+		"menu": {
+			"baseUi": "packages/react/src/menu",
+			"ours": "src/menu",
+			"group": "first-20",
+			"status": "snapshot",
+			"baseUiVersion": null
+		},
+		"menubar": {
+			"baseUi": "packages/react/src/menubar",
+			"ours": "src/menubar",
+			"group": "second-20",
+			"status": "snapshot",
+			"baseUiVersion": null
+		},
+		"merge-props": {
+			"baseUi": "packages/react/src/merge-props",
+			"ours": "src/merge-props",
+			"group": "utility",
+			"status": "snapshot",
+			"baseUiVersion": null
+		},
+		"meter": {
+			"baseUi": "packages/react/src/meter",
+			"ours": "src/meter",
+			"group": "second-20",
+			"status": "snapshot",
+			"baseUiVersion": null
+		},
+		"navigation-menu": {
+			"baseUi": "packages/react/src/navigation-menu",
+			"ours": "src/navigation-menu",
+			"group": "second-20",
+			"status": "snapshot",
+			"baseUiVersion": null
+		},
+		"number-field": {
+			"baseUi": "packages/react/src/number-field",
+			"ours": "src/number-field",
+			"group": "first-20",
+			"status": "snapshot",
+			"baseUiVersion": null
+		},
+		"otp-field": {
+			"baseUi": "packages/react/src/otp-field",
+			"ours": "src/otp-field",
+			"group": "second-20",
+			"status": "snapshot",
+			"baseUiVersion": null
+		},
+		"popover": {
+			"baseUi": "packages/react/src/popover",
+			"ours": "src/popover",
+			"group": "first-20",
+			"status": "snapshot",
+			"baseUiVersion": null
+		},
+		"preview-card": {
+			"baseUi": "packages/react/src/preview-card",
+			"ours": "src/preview-card",
+			"group": "second-20",
+			"status": "snapshot",
+			"baseUiVersion": null
+		},
+		"progress": {
+			"baseUi": "packages/react/src/progress",
+			"ours": "src/progress",
+			"group": "second-20",
+			"status": "snapshot",
+			"baseUiVersion": null
+		},
+		"radio": {
+			"baseUi": "packages/react/src/radio",
+			"ours": "src/radio",
+			"group": "first-20",
+			"status": "snapshot",
+			"baseUiVersion": null
+		},
+		"radio-group": {
+			"baseUi": "packages/react/src/radio-group",
+			"ours": "src/radio-group",
+			"group": "first-20",
+			"status": "snapshot",
+			"baseUiVersion": null
+		},
+		"scroll-area": {
+			"baseUi": "packages/react/src/scroll-area",
+			"ours": "src/scroll-area",
+			"group": "first-20",
+			"status": "snapshot",
+			"baseUiVersion": null
+		},
+		"select": {
+			"baseUi": "packages/react/src/select",
+			"ours": "src/select",
+			"group": "first-20",
+			"status": "snapshot",
+			"baseUiVersion": null
+		},
+		"separator": {
+			"baseUi": "packages/react/src/separator",
+			"ours": "src/separator",
+			"group": "second-20",
+			"status": "snapshot",
+			"baseUiVersion": null
+		},
+		"slider": {
+			"baseUi": "packages/react/src/slider",
+			"ours": "src/slider",
+			"group": "first-20",
+			"status": "snapshot",
+			"baseUiVersion": null
+		},
+		"switch": {
+			"baseUi": "packages/react/src/switch",
+			"ours": "src/switch",
+			"group": "first-20",
+			"status": "snapshot",
+			"baseUiVersion": null
+		},
+		"tabs": {
+			"baseUi": "packages/react/src/tabs",
+			"ours": "src/tabs",
+			"group": "first-20",
+			"status": "snapshot",
+			"baseUiVersion": null
+		},
+		"toast": {
+			"baseUi": "packages/react/src/toast",
+			"ours": "src/toast",
+			"group": "second-20",
+			"status": "snapshot",
+			"baseUiVersion": null
+		},
+		"toggle": {
+			"baseUi": "packages/react/src/toggle",
+			"ours": "src/toggle",
+			"group": "second-20",
+			"status": "snapshot",
+			"baseUiVersion": null
+		},
+		"toggle-group": {
+			"baseUi": "packages/react/src/toggle-group",
+			"ours": "src/toggle-group",
+			"group": "second-20",
+			"status": "snapshot",
+			"baseUiVersion": null
+		},
+		"toolbar": {
+			"baseUi": "packages/react/src/toolbar",
+			"ours": "src/toolbar",
+			"group": "second-20",
+			"status": "snapshot",
+			"baseUiVersion": null
+		},
+		"tooltip": {
+			"baseUi": "packages/react/src/tooltip",
+			"ours": "src/tooltip",
+			"group": "first-20",
+			"status": "snapshot",
+			"baseUiVersion": null
+		},
+		"use-render": {
+			"baseUi": "packages/react/src/use-render",
+			"ours": null,
+			"group": "utility",
+			"status": "missing",
+			"baseUiVersion": null
+		}
+	}
+}

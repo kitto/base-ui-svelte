@@ -1,0 +1,11 @@
+{
+	"upstream": "https://github.com/mui/base-ui",
+	"baseUiVersion": null,
+	"targetBaseUiVersion": "1.9.0",
+	"seed": {
+		"repo": "https://github.com/anatoliy-t7/base-ui-svelte",
+		"sha": "f13b764",
+		"date": "2026-11-08"
+	},
+	"$comment": "baseUiVersion is the newest Base UI release whose changelog has been fully triaged. It stays null until the first 20 modules are proven at targetBaseUiVersion."
+}

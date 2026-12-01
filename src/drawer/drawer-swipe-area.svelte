@@ -66,7 +66,7 @@
 		activePointerId = event.pointerId;
 		const target = event.currentTarget;
 		if (target instanceof HTMLElement) {
-			target.setPointerCapture(event.pointerId);
+			target.setPointerCapture?.(event.pointerId);
 		}
 		ctx.beginSwipe(event.pointerId, event.clientX, event.clientY, 'open');
 	}

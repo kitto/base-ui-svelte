@@ -39,8 +39,10 @@
 			}
 			updateCanScroll();
 			list.addEventListener('scroll', updateCanScroll, { passive: true });
-			observer = new ResizeObserver(updateCanScroll);
-			observer.observe(list);
+			if (typeof ResizeObserver === 'function') {
+				observer = new ResizeObserver(updateCanScroll);
+				observer.observe(list);
+			}
 		}
 
 		attach();

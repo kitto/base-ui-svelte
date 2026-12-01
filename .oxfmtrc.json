@@ -5,14 +5,11 @@
 	"semi": true,
 	"printWidth": 100,
 	"svelte": true,
-	"sortTailwindcss": {
-		"stylesheet": "./packages/styles/index.css"
-	},
 	"ignorePatterns": [
 		"**/.svelte-kit/**",
 		"**/build/**",
 		"**/dist/**",
 		"**/coverage/**",
-		"apps/docs/src/lib/api/registry.ts"
+		"pnpm-lock.yaml"
 	]
 }

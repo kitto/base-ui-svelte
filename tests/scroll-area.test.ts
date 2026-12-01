@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/svelte';
-import { axe } from 'vitest-axe';
+import { axe } from './utils/axe.js';
 import { describe, expect, it } from 'vitest';
 import ScrollAreaTest from './scroll-area.test.svelte';
 

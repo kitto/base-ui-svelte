@@ -26,7 +26,7 @@
 			...(teleportDistance !== undefined ? { teleportDistance } : {}),
 		});
 		try {
-			(event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
+			(event.currentTarget as HTMLElement).setPointerCapture?.(event.pointerId);
 		} catch {
 			// happy-dom / some environments may not support pointer capture
 		}

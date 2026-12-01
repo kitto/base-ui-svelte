@@ -35,7 +35,7 @@
 		if (ctx.disabled || event.button !== 0) return;
 		const target = event.currentTarget;
 		if (!(target instanceof HTMLElement)) return;
-		target.setPointerCapture(event.pointerId);
+		target.setPointerCapture?.(event.pointerId);
 		dragging = true;
 		const pointerValue = valueFromPointer(event.clientX, event.clientY);
 		const fromThumb =
@@ -61,7 +61,7 @@
 		const target = event.currentTarget;
 		if (!(target instanceof HTMLElement)) return;
 		if (target.hasPointerCapture(event.pointerId)) {
-			target.releasePointerCapture(event.pointerId);
+			target.releasePointerCapture?.(event.pointerId);
 		}
 		ctx.commitValue(event);
 	}
