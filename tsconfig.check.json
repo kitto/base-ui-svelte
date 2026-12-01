@@ -1,0 +1,12 @@
+{
+	"extends": "./tsconfig.json",
+	"exclude": [
+		"dist",
+		"node_modules",
+		"src/**/*.test.ts",
+		"src/**/*.test.svelte",
+		"tests",
+		"vitest-setup.ts",
+		"vitest-axe.d.ts"
+	]
+}

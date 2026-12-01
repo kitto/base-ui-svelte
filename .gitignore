@@ -1,0 +1,7 @@
+node_modules/
+dist/
+.svelte-kit/
+coverage/
+*.tgz
+.vitest-attachments/
+__screenshots__/
