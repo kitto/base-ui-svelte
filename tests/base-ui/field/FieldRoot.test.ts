@@ -2403,9 +2403,42 @@ describe('<Field.Root />', () => {
 				});
 			});
 
-			// PENDING(select): the Select snapshot does not register with Field yet.
-			// oxlint-disable-next-line vitest/no-disabled-tests
-			it.skip('should clear [data-dirty] when a Select returns to its null initial value', () => {});
+			it('should clear [data-dirty] when a Select returns to its null initial value', async () => {
+				await render(svelte`
+					<script lang="ts">
+						let value = $state<string | null>(null);
+					</script>
+					<div>
+						<Field.Root data-testid="root">
+							<Select.Root {value} onValueChange={(next) => (value = next)}>
+								<Select.Trigger />
+								<Select.Portal>
+									<Select.Positioner>
+										<Select.Popup>
+											<Select.Item value="a" />
+										</Select.Popup>
+									</Select.Positioner>
+								</Select.Portal>
+							</Select.Root>
+						</Field.Root>
+						<button type="button" onclick={() => (value = 'a')}>set</button>
+						<button type="button" onclick={() => (value = null)}>clear</button>
+					</div>
+				`);
+				const root = screen.getByTestId('root');
+
+				expect(root).not.toHaveAttribute('data-dirty');
+
+				fireEvent.click(screen.getByText('set'));
+				await waitFor(() => {
+					expect(root).toHaveAttribute('data-dirty', '');
+				});
+
+				fireEvent.click(screen.getByText('clear'));
+				await waitFor(() => {
+					expect(root).not.toHaveAttribute('data-dirty');
+				});
+			});
 
 			it('keeps [data-dirty] on a RadioGroup when returning to the first picked value', async () => {
 				await render(svelte`
