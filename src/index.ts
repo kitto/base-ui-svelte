@@ -433,8 +433,16 @@ export type {
 	SliderValue,
 } from './slider/index.js';
 
-export { Switch } from './switch/index.js';
-export type { SwitchRootProps, SwitchContext, SwitchThumbProps } from './switch/index.js';
+export { Switch, SwitchRootDataAttributes, SwitchThumbDataAttributes } from './switch/index.js';
+export type {
+	SwitchRootProps,
+	SwitchRootState,
+	SwitchRootChangeEventDetails,
+	SwitchRootChangeEventReason,
+	SwitchThumbProps,
+	SwitchThumbState,
+	SwitchContext,
+} from './switch/index.js';
 
 export { Tabs } from './tabs/index.js';
 export type {

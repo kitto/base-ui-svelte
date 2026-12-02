@@ -60,3 +60,10 @@ The API parity script reads this file.
 ## Separator
 
 - `SeparatorOrientation` is also exported, as an alias of `Orientation`. Kept for base-ui-svelte compatibility.
+
+## Switch
+
+- `Switch.Root` `checked` is bindable (PORTING.md). On change the new value is also written to the prop unless `onCheckedChange` cancels it; Base UI leaves the prop to the parent.
+- `Switch.Root` `children` snippet receives the root state. Kept for base-ui-svelte compatibility; Base UI's children take no arguments.
+- `Switch.Root` `inputRef` is a bindable element, not a React ref.
+- `SwitchContext` is also exported, as an alias of `SwitchRootState`. Kept for base-ui-svelte compatibility.
