@@ -249,13 +249,15 @@ export function useTypeahead(
 	);
 
 	const sharedProps = { onkeydown: onKeyDown, onfocusout: onBlur };
+	// A derived of its own, so readers of the props below don't re-run when other props change.
+	const enabled = $derived(props.enabled);
 
 	return {
 		get reference() {
-			return props.enabled ? sharedProps : undefined;
+			return enabled ? sharedProps : undefined;
 		},
 		get floating() {
-			return props.enabled ? sharedProps : undefined;
+			return enabled ? sharedProps : undefined;
 		},
 	};
 }

@@ -6,7 +6,8 @@
 // as its fresh pointer state fires no `mouseleave` on the previously hovered element.
 import { expect, vi, describe, beforeEach, it } from 'vitest';
 import { userEvent } from '@testing-library/user-event';
-import { Menu } from '../../../src/index.js';
+import { platform } from '../../../src/base/utils/platform/index.js';
+import type { MenuStore } from '../../../src/base/react/menu/store/MenuStore.js';
 import { REASONS } from '../../../src/base/react/internals/reasons.js';
 import { PATIENT_CLICK_THRESHOLD } from '../../../src/base/react/internals/constants.js';
 import {
@@ -15,6 +16,7 @@ import {
 	enterWithMouse,
 	fireEvent,
 	flushMicrotasks,
+	ignoreActWarnings,
 	isJSDOM,
 	isScrollLocked,
 	moveMouse,
@@ -2540,8 +2542,1031 @@ describe('<Menu.Root />', () => {
 			});
 		});
 
-		//@@NESTED@@
+		describe('submenu hover open', () => {
+			const { render: renderFakeTimers, clock } = createRenderer();
+
+			clock.withFakeTimers();
+
+			it('opens a submenu after a plain delay without waiting for the pointer to rest', async () => {
+				// The menu is opened programmatically, so `allowMouseEnter` starts
+				// `false`. Hovering the submenu trigger as the first item must still
+				// open it after a plain delay rather than collapsing to a rest-only
+				// path that requires the cursor to stop moving.
+				await renderFakeTimers(TestMenu, {
+					props: { mode, rootProps: { open: true }, submenuTriggerProps: { delay: 100 } },
+				});
+
+				const submenuTrigger = screen.getByTestId('submenu-trigger');
+
+				fireEvent.mouseEnter(submenuTrigger);
+				fireEvent.mouseMove(submenuTrigger, { movementX: 10 });
+
+				// Keep the pointer moving past the open delay so it never comes to rest.
+				await clock.tick(40);
+				fireEvent.mouseMove(submenuTrigger, { movementX: 10 });
+				await clock.tick(40);
+				fireEvent.mouseMove(submenuTrigger, { movementX: 10 });
+				await clock.tick(40);
+
+				await flushMicrotasks();
+
+				expect(screen.queryByTestId('submenu')).not.toBe(null);
+			});
+
+			it('cancels a pending submenu hover-open when the pointer leaves via mouseout', async () => {
+				// Chrome can drop a submenu trigger's non-bubbling `mouseleave` during a
+				// fast pointer sweep across adjacent triggers, but the bubbling
+				// `mouseout` still fires. The pending delayed open must be cancelled from
+				// that `mouseout`, otherwise a stale submenu opens for a trigger the
+				// pointer has already left (stranding the parent at
+				// `pointer-events: none`). See #5152.
+				await renderFakeTimers(TestMenu, {
+					props: { mode, rootProps: { open: true }, submenuTriggerProps: { delay: 100 } },
+				});
+
+				const submenuTrigger = screen.getByTestId('submenu-trigger');
+				const otherItem = screen.getByTestId('item-1');
+
+				// Arm the submenu's delayed open, then leave the trigger via `mouseout`
+				// (with `relatedTarget` outside it) but without delivering `mouseleave`.
+				fireEvent.mouseMove(submenuTrigger, { movementX: 10 });
+				fireEvent.mouseEnter(submenuTrigger);
+				fireEvent.mouseOut(submenuTrigger, { relatedTarget: otherItem });
+
+				// Let the open delay elapse.
+				await clock.tick(200);
+				await flushMicrotasks();
+
+				expect(screen.queryByTestId('submenu')).toBe(null);
+			});
+
+			it('keeps a pending submenu hover-open when mouseout stays within the trigger', async () => {
+				// `mouseout` bubbles and fires as the pointer moves between elements
+				// inside the trigger's own subtree. Those crossings (where
+				// `relatedTarget` is still inside the trigger) must not cancel the
+				// pending open, otherwise a plain hover would never open the submenu.
+				// See #5152.
+				await renderFakeTimers(TestMenu, {
+					props: { mode, rootProps: { open: true }, submenuTriggerProps: { delay: 100 } },
+				});
+
+				const submenuTrigger = screen.getByTestId('submenu-trigger');
+
+				// Arm the submenu's delayed open, then fire a `mouseout` whose
+				// `relatedTarget` is still inside the trigger (the trigger itself).
+				fireEvent.mouseMove(submenuTrigger, { movementX: 10 });
+				fireEvent.mouseEnter(submenuTrigger);
+				fireEvent.mouseOut(submenuTrigger, { relatedTarget: submenuTrigger });
+
+				// Let the open delay elapse.
+				await clock.tick(200);
+				await flushMicrotasks();
+
+				expect(screen.queryByTestId('submenu')).not.toBe(null);
+			});
+		});
+
+		describe.skipIf(isJSDOM)('mouse interaction', () => {
+			const NumberedItemsMenu = svelte`
+				<script lang="ts">
+					import TestMenu from './fixtures/TestMenu.svelte';
+					let { mode, onOpenChange, clickSpy = undefined, outside = false } = $props();
+				</script>
+				<div>
+					<TestMenu {mode} rootProps={{ onOpenChange }}>
+						{#snippet popupChildren()}
+							<Menu.Item data-testid="item-1">1</Menu.Item>
+							<Menu.Item data-testid="item-2" onclick={clickSpy}>2</Menu.Item>
+							<Menu.Item data-testid="item-3">3</Menu.Item>
+						{/snippet}
+					</TestMenu>
+					{#if outside}
+						<div data-testid="outside">Outside</div>
+					{/if}
+				</div>
+			`;
+
+			it('triggers a menu item and closes the menu on click, drag, release', async () => {
+				ignoreActWarnings();
+				const openChangeSpy = vi.fn();
+				const clickSpy = vi.fn();
+
+				await render(NumberedItemsMenu, {
+					props: { mode, onOpenChange: openChangeSpy, clickSpy },
+				});
+
+				const trigger = screen.getByRole('button', { name: 'Toggle' });
+
+				fireEvent.mouseDown(trigger);
+
+				await waitFor(() => {
+					expect(screen.queryByTestId('menu')).not.toBe(null);
+				});
+
+				await wait(200);
+
+				const item2 = screen.getByTestId('item-2');
+				fireEvent.mouseUp(item2);
+
+				await waitFor(() => {
+					expect(screen.queryByTestId('menu')).toBe(null);
+				});
+
+				expect(clickSpy.mock.calls.length).toBe(1);
+
+				expect(openChangeSpy.mock.calls.length).toBe(2);
+				expect(openChangeSpy.mock.calls[0][0]).toBe(true);
+				expect(openChangeSpy.mock.lastCall?.[0]).toBe(false);
+				expect(openChangeSpy.mock.lastCall?.[1].reason).toBe(REASONS.itemPress);
+				// The synthesized drag-release click must carry `detail: 1` so MenuRoot does
+				// not classify it as a keyboard (`detail === 0`) activation.
+				expect((openChangeSpy.mock.lastCall![1].event as MouseEvent).detail).toBe(1);
+			});
+
+			it('closes the menu on click, drag outside, release', async () => {
+				const { userEvent: browserUser, page } = await import('vitest/browser');
+
+				const openChangeSpy = vi.fn();
+
+				await render(NumberedItemsMenu, {
+					props: { mode, onOpenChange: openChangeSpy, outside: true },
+				});
+
+				const trigger = screen.getByRole('button', { name: 'Toggle' });
+				// oxlint-disable-next-line testing-library/prefer-screen-queries -- The browser locator must resolve after pointer-down.
+				const backdrop = page.getByRole('presentation').first();
+
+				await browserUser.dragAndDrop(trigger, backdrop);
+
+				await waitFor(() => {
+					expect(screen.queryByTestId('menu')).toBe(null);
+				});
+
+				expect(openChangeSpy.mock.calls.length).toBe(2);
+				expect(openChangeSpy.mock.calls[0][0]).toBe(true);
+				expect(openChangeSpy.mock.lastCall?.[0]).toBe(false);
+				expect(openChangeSpy.mock.lastCall?.[1].reason).toBe(REASONS.cancelOpen);
+			});
+		});
+
+		describe('BaseUIChangeEventDetails', () => {
+			it('unmounts on a later normal close after a preventUnmountOnClose cycle and reopen', async () => {
+				let preventNextUnmount = true;
+				const { user } = await render(TestMenu, {
+					props: {
+						mode,
+						rootProps: {
+							onOpenChange: (open: boolean, details: { preventUnmountOnClose(): void }) => {
+								if (!open && preventNextUnmount) {
+									preventNextUnmount = false;
+									details.preventUnmountOnClose();
+								}
+							},
+						},
+					},
+				});
+
+				const trigger = screen.getByRole('button', { name: 'Toggle' });
+
+				await user.click(trigger);
+				await waitFor(() => {
+					expect(screen.queryByRole('menu')).not.toBe(null);
+				});
+
+				await user.click(trigger);
+				await waitFor(() => {
+					expect(trigger).not.toHaveAttribute('data-popup-open');
+				});
+				expect(screen.queryByRole('menu')).not.toBe(null);
+
+				await user.click(trigger);
+				await waitFor(() => {
+					expect(trigger).toHaveAttribute('data-popup-open');
+				});
+
+				await user.click(trigger);
+				await waitFor(() => {
+					expect(screen.queryByRole('menu')).toBe(null);
+				});
+			});
+		});
 	});
 
-	//@@AFTER_MODES@@
+	it('does not leave a tabbable item after tabbing out of a keepMounted menu before close', async () => {
+		const actionsRef = {
+			current: {
+				unmount: vi.fn(),
+				close: vi.fn(),
+			},
+		};
+
+		const { user } = await render(
+			svelte`
+				<script lang="ts">
+					import TestMenu from './fixtures/TestMenu.svelte';
+					let { actionsRef } = $props();
+				</script>
+				<div>
+					<input />
+					<TestMenu
+						mode="detached"
+						rootProps={{ modal: false, actionsRef }}
+						portalProps={{ keepMounted: true }}
+					/>
+					<input data-testid="after" />
+				</div>
+			`,
+			{ props: { actionsRef } },
+		);
+
+		const trigger = screen.getByRole('button', { name: 'Toggle' });
+		await act(async () => {
+			trigger.focus();
+		});
+		await user.keyboard('[Enter]');
+
+		const menuItem = await screen.findByTestId('item-1');
+		await waitFor(() => {
+			expect(menuItem).toHaveFocus();
+		});
+		expect(menuItem).toHaveAttribute('tabindex', '0');
+
+		await user.tab();
+
+		await waitFor(() => {
+			expect(screen.getByTestId('after')).toHaveFocus();
+		});
+
+		await act(async () => {
+			actionsRef.current.close();
+		});
+
+		await waitFor(() => {
+			expect(screen.getByTestId('menu')).not.toHaveAttribute('data-open');
+		});
+		expect(menuItem).toHaveAttribute('tabindex', '-1');
+	});
+
+	describe.skipIf(isJSDOM || !platform.engine.blink)('opening a dialog from an item', () => {
+		it('keeps the dialog open after a press-drag-release activation', async () => {
+			ignoreActWarnings();
+			const { cdp } = await import('vitest/browser');
+			const dialogOpenChangeSpy = vi.fn();
+			const documentClicks: MouseEvent[] = [];
+
+			await render(
+				svelte`
+					<script lang="ts">
+						let { dialogOpenChangeSpy } = $props();
+						let dialogOpen = $state(false);
+					</script>
+					<Menu.Root>
+						<Menu.Trigger>Open menu</Menu.Trigger>
+						<!-- keepMounted keeps the released item connected, like a real closing
+							transition does: the browser only synthesizes the gesture's click on the
+							common ancestor when the release target is still in the DOM. -->
+						<Menu.Portal keepMounted>
+							<Menu.Positioner>
+								<Menu.Popup>
+									<Menu.Item onclick={() => (dialogOpen = true)}>Open dialog</Menu.Item>
+								</Menu.Popup>
+							</Menu.Positioner>
+						</Menu.Portal>
+					</Menu.Root>
+					<Dialog.Root
+						open={dialogOpen}
+						onOpenChange={(nextOpen, eventDetails) => {
+							dialogOpenChangeSpy(nextOpen, eventDetails.reason);
+							dialogOpen = nextOpen;
+						}}
+					>
+						<Dialog.Portal>
+							<Dialog.Backdrop style="position: fixed; inset: 0" />
+							<Dialog.Popup data-testid="dialog-popup">Dialog</Dialog.Popup>
+						</Dialog.Portal>
+					</Dialog.Root>
+				`,
+				{ props: { dialogOpenChangeSpy } },
+			);
+
+			const trigger = screen.getByRole('button', { name: 'Open menu' });
+			const frame = window.frameElement as HTMLIFrameElement | null;
+			const frameRect = frame?.getBoundingClientRect();
+			const frameOffset = {
+				x: (frameRect?.left ?? 0) + (frame?.clientLeft ?? 0),
+				y: (frameRect?.top ?? 0) + (frame?.clientTop ?? 0),
+			};
+
+			function centerOf(element: Element) {
+				const rect = element.getBoundingClientRect();
+				return {
+					x: frameOffset.x + rect.left + rect.width / 2,
+					y: frameOffset.y + rect.top + rect.height / 2,
+				};
+			}
+
+			const session = cdp() as unknown as {
+				send(method: string, params: Record<string, unknown>): Promise<unknown>;
+			};
+
+			function recordClick(event: MouseEvent) {
+				documentClicks.push(event);
+			}
+
+			document.addEventListener('click', recordClick, true);
+
+			try {
+				const triggerCenter = centerOf(trigger);
+				await act(async () => {
+					await session.send('Input.dispatchMouseEvent', {
+						type: 'mouseMoved',
+						...triggerCenter,
+					});
+					await session.send('Input.dispatchMouseEvent', {
+						type: 'mousePressed',
+						...triggerCenter,
+						button: 'left',
+						buttons: 1,
+						clickCount: 1,
+					});
+				});
+
+				await waitFor(() => {
+					expect(screen.queryByRole('menu')).not.toBe(null);
+				});
+
+				// Exceed the impatient-click threshold so releasing over the item
+				// activates it instead of being treated as part of a quick click.
+				await wait(200);
+
+				const item = screen.getByRole('menuitem', { name: 'Open dialog' });
+				const itemCenter = centerOf(item);
+				await act(async () => {
+					await session.send('Input.dispatchMouseEvent', {
+						type: 'mouseMoved',
+						...itemCenter,
+						buttons: 1,
+					});
+					await session.send('Input.dispatchMouseEvent', {
+						type: 'mouseReleased',
+						...itemCenter,
+						button: 'left',
+						buttons: 0,
+						clickCount: 1,
+					});
+				});
+
+				// The item activates on release: the menu closes and the dialog opens.
+				await waitFor(() => {
+					expect(screen.queryByRole('menu')).toBe(null);
+				});
+				await waitFor(() => {
+					expect(screen.queryByTestId('dialog-popup')).not.toBe(null);
+				});
+
+				// The browser fires the gesture's native click on the common ancestor
+				// of the press and release targets after the dialog is open. It must
+				// not be treated as an intentional outside press on the dialog.
+				await waitFor(() => {
+					expect(documentClicks.some((event) => event.isTrusted)).toBe(true);
+				});
+
+				expect(screen.queryByTestId('dialog-popup')).not.toBe(null);
+				expect(dialogOpenChangeSpy).not.toHaveBeenCalledWith(false, REASONS.outsidePress);
+			} finally {
+				document.removeEventListener('click', recordClick, true);
+			}
+		});
+	});
+
+	describe('prop: highlightItemOnHover', () => {
+		const ThreeItemMenu = svelte`
+			<script lang="ts">let { rootProps } = $props();</script>
+			<Menu.Root open {...rootProps}>
+				<Menu.Portal>
+					<Menu.Positioner>
+						<Menu.Popup>
+							<Menu.Item data-testid="item-1">Item 1</Menu.Item>
+							<Menu.Item data-testid="item-2">Item 2</Menu.Item>
+							<Menu.Item data-testid="item-3">Item 3</Menu.Item>
+						</Menu.Popup>
+					</Menu.Positioner>
+				</Menu.Portal>
+			</Menu.Root>
+		`;
+
+		it('highlights an item on mouse move by default', async () => {
+			const onItemHighlighted = vi.fn();
+			await render(ThreeItemMenu, { props: { rootProps: { onItemHighlighted } } });
+
+			const item2 = screen.getByTestId('item-2');
+			fireEvent.mouseMove(item2);
+
+			await waitFor(() => {
+				expect(item2).toHaveFocus();
+			});
+			expect(onItemHighlighted).toHaveBeenLastCalledWith(item2, {
+				reason: REASONS.pointer,
+				label: 'Item 2',
+				event: expect.any(Event),
+			});
+		});
+
+		it('does not highlight items from mouse movement when disabled', async () => {
+			await render(ThreeItemMenu, { props: { rootProps: { highlightItemOnHover: false } } });
+
+			const item2 = screen.getByTestId('item-2');
+			fireEvent.mouseMove(item2);
+
+			await flushMicrotasks();
+
+			expect(item2).not.toHaveFocus();
+		});
+
+		it('does not highlight submenu triggers from mouse enter when disabled', async () => {
+			await render(svelte`
+				<script lang="ts">
+					import TestMenu from './fixtures/TestMenu.svelte';
+				</script>
+				<TestMenu mode="none" rootProps={{ open: true, highlightItemOnHover: false }}>
+					{#snippet popupChildren()}
+						<Menu.SubmenuRoot>
+							<Menu.SubmenuTrigger data-testid="submenu-trigger">Submenu</Menu.SubmenuTrigger>
+							<Menu.Portal>
+								<Menu.Positioner>
+									<Menu.Popup>
+										<Menu.Item>Nested item</Menu.Item>
+									</Menu.Popup>
+								</Menu.Positioner>
+							</Menu.Portal>
+						</Menu.SubmenuRoot>
+					{/snippet}
+				</TestMenu>
+			`);
+
+			const submenuTrigger = screen.getByTestId('submenu-trigger');
+			fireEvent.mouseEnter(submenuTrigger);
+
+			await flushMicrotasks();
+
+			expect(submenuTrigger).not.toHaveAttribute('data-highlighted');
+			expect(submenuTrigger).not.toHaveFocus();
+		});
+	});
+
+	describe('prop: disabled', () => {
+		it('marks items as disabled when controlled open', async () => {
+			await render(svelte`
+				<script lang="ts">
+					import TestMenu from './fixtures/TestMenu.svelte';
+				</script>
+				<TestMenu mode="none" rootProps={{ open: true, disabled: true }}>
+					{#snippet popupChildren()}
+						<Menu.Item data-testid="item">Item</Menu.Item>
+						<Menu.CheckboxItem data-testid="checkbox-item">Checkbox item</Menu.CheckboxItem>
+						<Menu.RadioGroup>
+							<Menu.RadioItem data-testid="radio-item" value="radio">Radio item</Menu.RadioItem>
+						</Menu.RadioGroup>
+					{/snippet}
+				</TestMenu>
+			`);
+
+			expect(screen.getByTestId('item')).toHaveAttribute('data-disabled');
+			expect(screen.getByTestId('checkbox-item')).toHaveAttribute('data-disabled');
+			expect(screen.getByTestId('radio-item')).toHaveAttribute('data-disabled');
+		});
+
+		it('does not highlight items with text navigation when controlled open', async () => {
+			const { user } = await render(svelte`
+				<script lang="ts">
+					import TestMenu from './fixtures/TestMenu.svelte';
+				</script>
+				<TestMenu mode="none" rootProps={{ open: true, disabled: true }}>
+					{#snippet popupChildren()}
+						<Menu.Item data-testid="alpha">Alpha</Menu.Item>
+						<Menu.Item data-testid="beta">Beta</Menu.Item>
+					{/snippet}
+				</TestMenu>
+			`);
+
+			const alpha = screen.getByTestId('alpha');
+			const beta = screen.getByTestId('beta');
+
+			await act(async () => {
+				alpha.focus();
+			});
+
+			await user.keyboard('b');
+			await flushMicrotasks();
+
+			expect(beta).not.toHaveAttribute('data-highlighted');
+			expect(beta).not.toHaveFocus();
+		});
+
+		it('does not close or activate items when controlled open', async () => {
+			const handleOpenChange = vi.fn();
+			const handleClick = vi.fn();
+			const { user } = await render(
+				svelte`
+					<script lang="ts">
+						import TestMenu from './fixtures/TestMenu.svelte';
+						let { handleOpenChange, handleClick } = $props();
+					</script>
+					<TestMenu
+						mode="none"
+						rootProps={{ open: true, disabled: true, onOpenChange: handleOpenChange }}
+					>
+						{#snippet popupChildren()}
+							<Menu.Item data-testid="item" onclick={handleClick}>Item</Menu.Item>
+						{/snippet}
+					</TestMenu>
+				`,
+				{ props: { handleOpenChange, handleClick } },
+			);
+
+			await user.click(screen.getByTestId('item'));
+
+			expect(handleClick).not.toHaveBeenCalled();
+			expect(handleOpenChange).not.toHaveBeenCalled();
+		});
+
+		it('disables submenu triggers when controlled open', async () => {
+			const { user } = await render(svelte`
+				<script lang="ts">
+					import TestMenu from './fixtures/TestMenu.svelte';
+				</script>
+				<TestMenu mode="none" rootProps={{ open: true, disabled: true }}>
+					{#snippet popupChildren()}
+						<Menu.SubmenuRoot>
+							<Menu.SubmenuTrigger data-testid="submenu-trigger" openOnHover={false}>
+								Submenu
+							</Menu.SubmenuTrigger>
+							<Menu.Portal>
+								<Menu.Positioner>
+									<Menu.Popup data-testid="submenu-popup">
+										<Menu.Item>Nested item</Menu.Item>
+									</Menu.Popup>
+								</Menu.Positioner>
+							</Menu.Portal>
+						</Menu.SubmenuRoot>
+					{/snippet}
+				</TestMenu>
+			`);
+
+			const submenuTrigger = screen.getByTestId('submenu-trigger');
+
+			expect(submenuTrigger).toHaveAttribute('data-disabled');
+
+			await user.click(submenuTrigger);
+
+			expect(screen.queryByTestId('submenu-popup')).toBe(null);
+		});
+	});
+
+	describe('dynamic items', () => {
+		const { render: renderFakeTimers, clock } = createRenderer({
+			clockOptions: {
+				shouldAdvanceTime: true,
+			},
+		});
+
+		clock.withFakeTimers();
+
+		it('skips null items when navigating', async () => {
+			const { user } = await renderFakeTimers(svelte`
+				<script lang="ts">
+					let itemsFiltered = $state(false);
+				</script>
+				<Menu.Root
+					onOpenChange={(newOpen) => {
+						if (newOpen) {
+							setTimeout(() => {
+								itemsFiltered = true;
+							}, 0);
+						}
+					}}
+					onOpenChangeComplete={(newOpen) => {
+						if (!newOpen) {
+							itemsFiltered = false;
+						}
+					}}
+				>
+					<Menu.Trigger>Toggle</Menu.Trigger>
+					<Menu.Portal>
+						<Menu.Positioner>
+							<Menu.Popup>
+								<Menu.Item>Add to Library</Menu.Item>
+								{#if !itemsFiltered}
+									<Menu.Item>Add to Playlist</Menu.Item>
+									<Menu.Item>Play Next</Menu.Item>
+									<Menu.Item>Play Last</Menu.Item>
+								{/if}
+								<Menu.Item>Favorite</Menu.Item>
+								<Menu.Item>Share</Menu.Item>
+							</Menu.Popup>
+						</Menu.Positioner>
+					</Menu.Portal>
+				</Menu.Root>
+			`);
+
+			const trigger = screen.getByText('Toggle');
+
+			await act(async () => {
+				trigger.focus();
+			});
+
+			await user.keyboard('{ArrowDown}');
+
+			await waitFor(() => {
+				expect(screen.queryByRole('menu')).not.toBe(null);
+			});
+
+			await user.keyboard('{ArrowDown}');
+			await user.keyboard('{ArrowDown}'); // Share
+			await user.keyboard('{ArrowDown}'); // loops back to Add to Library
+
+			expect(screen.queryByRole('menuitem', { name: 'Add to Library' })).toHaveFocus();
+		});
+	});
+
+	describe('trigger render cost', () => {
+		// Svelte: a render snippet has no render count. Its props are read in a template expression,
+		// which re-runs whenever the trigger's props object is rebuilt, the Svelte counterpart of a
+		// trigger re-render.
+		it('does not re-render the trigger while navigating the list', async () => {
+			const renders = { count: 0 };
+
+			const { user } = await render(
+				svelte`
+					<script lang="ts">
+						let { renders } = $props();
+						function countRender(props: object) {
+							void props;
+							renders.count += 1;
+							return undefined;
+						}
+					</script>
+					<Menu.Root>
+						<Menu.Trigger>
+							{#snippet render({ children, ...props })}
+								<button type="button" {...props} data-render={countRender(props)}>
+									{@render children?.()}
+								</button>
+							{/snippet}
+							Toggle
+						</Menu.Trigger>
+						<Menu.Portal>
+							<Menu.Positioner>
+								<Menu.Popup>
+									{#each Array.from({ length: 10 }, (_, index) => index) as index (index)}
+										<Menu.Item>Item {index}</Menu.Item>
+									{/each}
+								</Menu.Popup>
+							</Menu.Positioner>
+						</Menu.Portal>
+					</Menu.Root>
+				`,
+				{ props: { renders } },
+			);
+
+			await user.click(screen.getByRole('button', { name: 'Toggle' }));
+			await screen.findByRole('menu');
+			await flushMicrotasks();
+
+			renders.count = 0;
+			await user.keyboard('[ArrowDown][ArrowDown][ArrowDown]');
+			await flushMicrotasks();
+
+			// The trigger's props do not depend on which item is highlighted. Keeping this at zero is
+			// what stops `useListNavigation` from rebuilding them on every key, which re-rendered every
+			// trigger of every menu and select in the library.
+			expect(renders.count).toBe(0);
+		});
+	});
+
+	describe('prop: onItemHighlighted', () => {
+		const HighlightMenu = svelte`
+			<script lang="ts">let { onItemHighlighted } = $props();</script>
+			<Menu.Root {onItemHighlighted}>
+				<Menu.Trigger>Toggle</Menu.Trigger>
+				<Menu.Portal>
+					<Menu.Positioner>
+						<Menu.Popup>
+							<Menu.Item>One</Menu.Item>
+							<Menu.Item>Two</Menu.Item>
+							<Menu.SubmenuRoot>
+								<Menu.SubmenuTrigger>Three</Menu.SubmenuTrigger>
+								<Menu.Portal>
+									<Menu.Positioner>
+										<Menu.Popup>
+											<Menu.Item>Nested</Menu.Item>
+										</Menu.Popup>
+									</Menu.Positioner>
+								</Menu.Portal>
+							</Menu.SubmenuRoot>
+						</Menu.Popup>
+					</Menu.Positioner>
+				</Menu.Portal>
+			</Menu.Root>
+		`;
+
+		it('passes the keydown event for keyboard highlights', async () => {
+			const onItemHighlighted = vi.fn();
+			const { user } = await render(HighlightMenu, { props: { onItemHighlighted } });
+
+			const trigger = screen.getByRole('button', { name: 'Toggle' });
+			await act(async () => {
+				trigger.focus();
+			});
+			await user.keyboard('[Enter]');
+			await waitFor(() => {
+				expect(screen.getByRole('menuitem', { name: 'One' })).toHaveFocus();
+			});
+
+			await user.keyboard('{ArrowDown}');
+			await waitFor(() => {
+				expect(screen.getByRole('menuitem', { name: 'Two' })).toHaveFocus();
+			});
+
+			const details = onItemHighlighted.mock.lastCall?.[1];
+			expect(details.reason).toBe(REASONS.keyboard);
+			expect(details.event).toBeInstanceOf(KeyboardEvent);
+			expect(details.event.key).toBe('ArrowDown');
+		});
+
+		it('passes the keydown event for typeahead highlights', async () => {
+			const onItemHighlighted = vi.fn();
+			const { user } = await render(HighlightMenu, { props: { onItemHighlighted } });
+
+			const trigger = screen.getByRole('button', { name: 'Toggle' });
+			await act(async () => {
+				trigger.focus();
+			});
+			await user.keyboard('[Enter]');
+			await waitFor(() => {
+				expect(screen.getByRole('menuitem', { name: 'One' })).toHaveFocus();
+			});
+
+			await user.keyboard('t');
+			await waitFor(() => {
+				expect(screen.getByRole('menuitem', { name: 'Two' })).toHaveFocus();
+			});
+
+			const details = onItemHighlighted.mock.lastCall?.[1];
+			expect(details.reason).toBe(REASONS.keyboard);
+			expect(details.event).toBeInstanceOf(KeyboardEvent);
+			expect(details.event.key).toBe('t');
+		});
+
+		// DIVERGENCE: React derives `onPointerLeave` from native `pointerout`, so the dispatched
+		// `pointerout` reaches the item's leave handler there. Svelte listens to the native
+		// `pointerleave`, which a dispatched `pointerout` does not fire.
+		// oxlint-disable-next-line vitest/no-disabled-tests
+		it.skip('passes native mouse and pointer events for pointer highlights', async () => {
+			const onItemHighlighted = vi.fn();
+			await render(HighlightMenu, { props: { onItemHighlighted } });
+
+			fireEvent.click(screen.getByRole('button', { name: 'Toggle' }));
+			const item = await screen.findByRole('menuitem', { name: 'Two' });
+			const hoverEvent = new MouseEvent('mousemove', { bubbles: true });
+			fireEvent(item, hoverEvent);
+			await waitFor(() => {
+				expect(onItemHighlighted).toHaveBeenLastCalledWith(item, expect.anything());
+			});
+
+			const details = onItemHighlighted.mock.lastCall?.[1];
+			expect(details.reason).toBe(REASONS.pointer);
+			expect(details.event).toBeInstanceOf(MouseEvent);
+			expect(details.event).toBe(hoverEvent);
+			expect(details.event).not.toBeInstanceOf(PointerEvent);
+
+			const leaveEvent = new PointerEvent('pointerout', {
+				bubbles: true,
+				pointerType: 'mouse',
+			});
+			fireEvent(item, leaveEvent);
+			await waitFor(() => {
+				expect(onItemHighlighted).toHaveBeenLastCalledWith(
+					undefined,
+					expect.objectContaining({ reason: 'pointer', event: leaveEvent }),
+				);
+			});
+			expect(onItemHighlighted.mock.lastCall?.[1].event).toBe(leaveEvent);
+		});
+
+		it('passes the mouse event when a submenu trigger is hovered', async () => {
+			const onItemHighlighted = vi.fn();
+			await render(HighlightMenu, { props: { onItemHighlighted } });
+
+			fireEvent.click(screen.getByRole('button', { name: 'Toggle' }));
+			const submenuTrigger = await screen.findByRole('menuitem', { name: 'Three' });
+			fireEvent.mouseEnter(submenuTrigger);
+			await waitFor(() => {
+				expect(onItemHighlighted).toHaveBeenLastCalledWith(submenuTrigger, expect.anything());
+			});
+
+			const details = onItemHighlighted.mock.lastCall?.[1];
+			expect(details.reason).toBe(REASONS.pointer);
+			expect(details.event).toBeInstanceOf(MouseEvent);
+		});
+
+		describe('reporting after the callback or the list changes', () => {
+			const ReportingMenu = svelte`
+				<script lang="ts">let { onItemHighlighted = undefined, inserted = false } = $props();</script>
+				<Menu.Root {onItemHighlighted}>
+					<Menu.Trigger>Toggle</Menu.Trigger>
+					<Menu.Portal>
+						<Menu.Positioner>
+							<Menu.Popup>
+								{#if inserted}
+									<Menu.Item>Archive</Menu.Item>
+								{/if}
+								<Menu.Item>One</Menu.Item>
+								<Menu.Item>Two</Menu.Item>
+							</Menu.Popup>
+						</Menu.Positioner>
+					</Menu.Portal>
+				</Menu.Root>
+			`;
+
+			async function openWithKeyboard(user: { keyboard: (text: string) => Promise<void> }) {
+				const trigger = screen.getByRole('button', { name: 'Toggle' });
+				await act(async () => {
+					trigger.focus();
+				});
+				await user.keyboard('[Enter]');
+				await waitFor(() => {
+					expect(screen.getByRole('menuitem', { name: 'One' })).toHaveFocus();
+				});
+			}
+
+			it('does not report a stale highlight reason for a later list change', async () => {
+				const onItemHighlighted = vi.fn();
+				const { setProps, user } = await render(ReportingMenu, {
+					props: { onItemHighlighted, inserted: false },
+				});
+
+				await openWithKeyboard(user);
+				await user.keyboard('[ArrowDown]');
+				await waitFor(() => {
+					expect(screen.getByRole('menuitem', { name: 'Two' })).toHaveFocus();
+				});
+				expect(onItemHighlighted.mock.lastCall?.[1].reason).toBe(REASONS.keyboard);
+
+				onItemHighlighted.mockClear();
+				await setProps({ inserted: true });
+
+				await waitFor(() => {
+					expect(onItemHighlighted).toHaveBeenCalled();
+				});
+				expect(onItemHighlighted.mock.lastCall?.[1].reason).toBe(REASONS.none);
+			});
+
+			it('reports highlights correctly after onItemHighlighted is removed and added back', async () => {
+				const onItemHighlighted = vi.fn();
+				const { setProps, user } = await render(ReportingMenu, {
+					props: { onItemHighlighted },
+				});
+
+				await openWithKeyboard(user);
+				const one = screen.getByRole('menuitem', { name: 'One' });
+				const two = screen.getByRole('menuitem', { name: 'Two' });
+
+				// Moving while unobserved, then back once observed again, reports the keyboard move.
+				await setProps({ onItemHighlighted: undefined });
+				await user.keyboard('[ArrowDown]');
+				await waitFor(() => {
+					expect(two).toHaveFocus();
+				});
+				await setProps({ onItemHighlighted });
+				onItemHighlighted.mockClear();
+				await user.keyboard('[ArrowUp]');
+				await waitFor(() => {
+					expect(onItemHighlighted).toHaveBeenLastCalledWith(
+						one,
+						expect.objectContaining({ reason: REASONS.keyboard }),
+					);
+				});
+			});
+
+			it('reports clearing a highlight made before onItemHighlighted was added', async () => {
+				const onItemHighlighted = vi.fn();
+				const { setProps, user } = await render(ReportingMenu);
+
+				await user.click(screen.getByRole('button', { name: 'Toggle' }));
+				const one = await screen.findByRole('menuitem', { name: 'One' });
+				await user.hover(one);
+				await waitFor(() => {
+					expect(one).toHaveAttribute('data-highlighted');
+				});
+
+				await setProps({ onItemHighlighted });
+				await user.unhover(one);
+				await waitFor(() => {
+					expect(onItemHighlighted).toHaveBeenLastCalledWith(
+						undefined,
+						expect.objectContaining({ reason: REASONS.pointer }),
+					);
+				});
+			});
+		});
+	});
+
+	describe('submenu parent store subscription', () => {
+		function trackSubscriptions(store: MenuStore<unknown>) {
+			const subscribe = store.subscribe;
+			let active = 0;
+			store.subscribe = (listener) => {
+				const unsubscribe = subscribe(listener);
+				active += 1;
+				let subscribed = true;
+				return () => {
+					if (subscribed) {
+						subscribed = false;
+						active -= 1;
+					}
+					unsubscribe();
+				};
+			};
+			return () => active;
+		}
+
+		const StoreTestMenu = svelte`
+			<script lang="ts">
+				import StoreCapture from './fixtures/StoreCapture.svelte';
+				let { showSubmenu, onParentStore, onSubmenuStore = undefined } = $props();
+			</script>
+			<Menu.Root open>
+				<StoreCapture onStore={onParentStore} />
+				<Menu.Portal>
+					<Menu.Positioner>
+						<Menu.Popup>
+							{#if showSubmenu}
+								<Menu.SubmenuRoot>
+									{#if onSubmenuStore}
+										<StoreCapture onStore={onSubmenuStore} />
+									{/if}
+									<Menu.SubmenuTrigger>More</Menu.SubmenuTrigger>
+								</Menu.SubmenuRoot>
+							{/if}
+						</Menu.Popup>
+					</Menu.Positioner>
+				</Menu.Portal>
+			</Menu.Root>
+		`;
+
+		// Svelte has no StrictMode, and its subscriptions don't re-run on a same-props rerender, so
+		// the baseline needs no settling rerender.
+		async function leakedSubscriptionsAfterSubmenuUnmount() {
+			let parentStore: MenuStore<unknown> | undefined;
+			const onParentStore = (store: MenuStore<unknown>) => {
+				parentStore = store;
+			};
+			const { setProps } = await render(StoreTestMenu, {
+				props: { showSubmenu: false, onParentStore },
+			});
+			const activeSubscriptions = trackSubscriptions(parentStore!);
+			const baseline = activeSubscriptions();
+
+			await setProps({ showSubmenu: true });
+			expect(activeSubscriptions()).toBeGreaterThan(baseline);
+
+			await setProps({ showSubmenu: false });
+			return activeSubscriptions() - baseline;
+		}
+
+		it('releases the subscriptions a submenu adds to its parent store when it unmounts', async () => {
+			expect(await leakedSubscriptionsAfterSubmenuUnmount()).toBe(0);
+		});
+
+		// DIVERGENCE: Svelte has no StrictMode double-mount; the case above covers the release.
+		// oxlint-disable-next-line vitest/no-disabled-tests
+		it.skip('releases them under StrictMode', () => {});
+
+		// Svelte: no StrictMode wrapper, which Svelte lacks. The notification is what this asserts.
+		it('notifies submenu subscribers when shared parent state changes under StrictMode', async () => {
+			let parentStore: MenuStore<unknown> | undefined;
+			let submenuStore: MenuStore<unknown> | undefined;
+			await render(StoreTestMenu, {
+				props: {
+					showSubmenu: true,
+					onParentStore: (store: MenuStore<unknown>) => {
+						parentStore = store;
+					},
+					onSubmenuStore: (store: MenuStore<unknown>) => {
+						submenuStore = store;
+					},
+				},
+			});
+
+			const submenuListener = vi.fn();
+			const unsubscribe = submenuStore!.subscribe(submenuListener);
+			await act(async () => {
+				parentStore!.set('rootId', 'next-root-id');
+			});
+			unsubscribe();
+
+			expect(submenuListener).toHaveBeenCalled();
+		});
+	});
 });

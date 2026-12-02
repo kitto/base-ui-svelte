@@ -956,18 +956,20 @@ export function useListNavigation(
 		...trigger,
 	});
 
+	// A derived of its own, so readers of the props below don't re-run when other props change.
+	const enabled = $derived(props.enabled);
 	return {
 		get reference() {
-			return props.enabled ? reference : undefined;
+			return enabled ? reference : undefined;
 		},
 		get floating() {
-			return props.enabled ? floating : undefined;
+			return enabled ? floating : undefined;
 		},
 		get item() {
-			return props.enabled ? item : undefined;
+			return enabled ? item : undefined;
 		},
 		get trigger() {
-			return props.enabled ? trigger : undefined;
+			return enabled ? trigger : undefined;
 		},
 	};
 }

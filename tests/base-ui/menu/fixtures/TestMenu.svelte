@@ -1,6 +1,7 @@
 <!--
 	`ContainedTriggerMenu`, `DetachedTriggerMenu` and `TestMenuContents` from Base UI's
-	MenuRoot.test.tsx, as one component. `mode` picks the trigger placement. `popupChildren`
+	MenuRoot.test.tsx, as one component. `mode` picks the trigger placement; `none` renders
+	`TestMenuContents` alone, without a trigger. `popupChildren`
 	replaces `popupProps.children`, and `children` renders inside the Root before the Portal.
 -->
 <script lang="ts">
@@ -20,7 +21,7 @@
 		popupChildren,
 		children,
 	}: {
-		mode?: 'contained' | 'detached';
+		mode?: 'contained' | 'detached' | 'none';
 		rootProps?: Props;
 		portalProps?: Props;
 		popupProps?: Props;
@@ -86,9 +87,9 @@
 	</Menu.Root>
 {/snippet}
 
-{#if mode === 'contained'}
-	{@render contents({})}
-{:else}
+{#if mode === 'detached'}
 	{@render contents({ handle })}
 	<Menu.Trigger {handle} {...triggerProps}>Toggle</Menu.Trigger>
+{:else}
+	{@render contents({})}
 {/if}

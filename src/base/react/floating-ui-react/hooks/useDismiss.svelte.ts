@@ -846,16 +846,17 @@ export function useDismiss(
 		ontouchmovecapture: markInsideReactTree,
 	};
 
-	const enabled = () => readProps().enabled;
+	// A derived of its own, so readers of the props below don't re-run when other props change.
+	const enabled = $derived(readProps().enabled);
 	return {
 		get reference() {
-			return enabled() ? reference : undefined;
+			return enabled ? reference : undefined;
 		},
 		get floating() {
-			return enabled() ? floating : undefined;
+			return enabled ? floating : undefined;
 		},
 		get trigger() {
-			return enabled() ? reference : undefined;
+			return enabled ? reference : undefined;
 		},
 	};
 }
