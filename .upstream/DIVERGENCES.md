@@ -115,3 +115,10 @@ The API parity script reads this file.
 - `TabsContext` and `TabsOrientation` are also exported: the root context type and the orientation type. Kept for base-ui-svelte compatibility.
 - `Tabs.Indicator` `renderBeforeHydration` renders its inline script until the component mounts, so it is in the server HTML and in the first client render, then removed. Base UI stubs the script body out of client bundles through a `browser` export condition; here the script text ships to the client too (about 1.3 kB).
 - `Tabs.Tab` ignores `click` events from the secondary mouse button. React drops these before `onClick` runs, so Base UI never sees them; Svelte handlers do, so the tab checks `event.button` itself.
+
+## Tooltip
+
+- `Tooltip.Root` `children` is a snippet that receives `{ payload }`, in place of Base UI's payload render function.
+- `createHandle` is also exported at the module root as an alias of `createTooltipHandle`. `Tooltip.createHandle` is unchanged.
+- `TooltipContext` is also exported: the root context type. Kept for base-ui-svelte compatibility.
+- A trigger's delegated `onmouseover` runs only for events whose `composedPath()` includes the trigger. Svelte's event delegation walks the composed path; React's does not, so an event with an empty composed path reaches a Base UI trigger and not this one. Real events always carry a path.

@@ -580,11 +580,17 @@ export type {
 
 export { Tooltip } from './tooltip/index.js';
 export type {
+	TooltipProviderProps,
 	TooltipRootProps,
+	TooltipRootActions,
+	TooltipRootChangeEventDetails,
+	TooltipRootChangeEventReason,
 	TooltipTriggerProps,
 	TooltipPortalProps,
 	TooltipPositionerProps,
 	TooltipPopupProps,
 	TooltipArrowProps,
+	TooltipViewportProps,
 	TooltipContext,
+	TooltipHandle,
 } from './tooltip/index.js';

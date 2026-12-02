@@ -1,114 +1,98 @@
+<!-- Ported from mui/base-ui packages/react/src/tooltip/positioner/TooltipPositioner.tsx @ v1.9.0 -->
 <script lang="ts">
-	import { getContext, setContext } from 'svelte';
-	import { TOOLTIP_CONTEXT, TOOLTIP_POSITIONER_CONTEXT } from '../internal/context-keys.js';
-	import { createPositioner } from '../internal/floating.svelte.js';
-	import { legacyMergeProps as mergeProps } from '../internal/legacy-merge-props.js';
-	import type { TooltipContext, TooltipPositionerProps } from './types.js';
+	import { useTooltipRootContext } from '../base/react/tooltip/root/TooltipRootContext.svelte.js';
+	import { setTooltipPositionerContext } from '../base/react/tooltip/positioner/TooltipPositionerContext.svelte.js';
+	import { useAnchorPositioning } from '../base/react/internals/useAnchorPositioning.svelte.js';
+	import { useTooltipPortalContext } from '../base/react/tooltip/portal/TooltipPortalContext.svelte.js';
+	import { POPUP_COLLISION_AVOIDANCE } from '../base/react/internals/constants.js';
+	import { getPositionerProps } from '../base/react/utils/usePositioner.js';
+	import { popupStateMapping } from '../base/react/utils/popupStateMapping.js';
+	import { mergeProps } from '../internal/merge-props.js';
+	import RenderElement from '../internal/render-element.svelte';
+	import type { TooltipPositionerProps, TooltipPositionerState } from './types.js';
 
 	let {
+		render,
+		class: className,
+		anchor,
+		positionMethod = 'absolute',
 		side = 'top',
 		align = 'center',
-		sideOffset = 8,
+		sideOffset = 0,
 		alignOffset = 0,
-		collisionPadding = 8,
-		collisionBoundary = null,
-		collisionAvoidance,
-		arrowPadding = 4,
+		collisionBoundary = 'clipping-ancestors',
+		collisionPadding = 5,
+		arrowPadding = 5,
 		sticky = false,
-		positionMethod,
-		anchor = null,
 		disableAnchorTracking = false,
-		class: className,
+		collisionAvoidance = POPUP_COLLISION_AVOIDANCE,
 		style,
+		ref = $bindable(null),
 		children,
-		...rest
+		...elementProps
 	}: TooltipPositionerProps = $props();
 
-	const ctx = getContext<TooltipContext>(TOOLTIP_CONTEXT);
+	const store = useTooltipRootContext();
+	const keepMounted = useTooltipPortalContext();
 
-	let positionerEl = $state<HTMLElement | null>(null);
-	let arrowEl = $state<HTMLElement | null>(null);
+	const open = $derived(store.useState('open'));
+	const mounted = $derived(store.useState('mounted'));
+	const trackCursorAxis = $derived(store.useState('trackCursorAxis'));
+	const disableHoverablePopup = $derived(store.useState('disableHoverablePopup'));
+	const floatingRootContext = $derived(store.useState('floatingRootContext'));
+	const instantType = $derived(store.useState('instantType'));
+	const transitionStatus = $derived(store.useState('transitionStatus'));
+	const adaptiveOrigin = $derived(store.useState('adaptiveOrigin'));
 
-	$effect(() => {
-		ctx.refs.positioner = positionerEl;
-		return () => {
-			if (ctx.refs.positioner === positionerEl) {
-				ctx.refs.positioner = null;
-			}
-		};
+	const positioning = useAnchorPositioning(() => ({
+		anchor,
+		positionMethod,
+		floatingRootContext,
+		mounted,
+		side,
+		sideOffset,
+		align,
+		alignOffset,
+		collisionBoundary,
+		collisionPadding,
+		sticky,
+		arrowPadding,
+		disableAnchorTracking,
+		keepMounted: keepMounted(),
+		collisionAvoidance,
+		adaptiveOrigin,
+	}));
+
+	const state: TooltipPositionerState = $derived({
+		open,
+		side: positioning.side,
+		align: positioning.align,
+		anchorHidden: positioning.anchorHidden,
+		instant: trackCursorAxis !== 'none' ? 'tracking-cursor' : instantType,
 	});
 
-	setContext(TOOLTIP_POSITIONER_CONTEXT, {
-		get side() {
-			return side;
-		},
-		setArrow(el: HTMLElement | null) {
-			arrowEl = el;
-		},
-	});
+	const setPositionerElement = store.useStateSetter('positionerElement');
 
-	createPositioner({
-		get open() {
-			return ctx.open;
-		},
-		anchor: () => anchor ?? ctx.refs.trigger,
-		floating: () => positionerEl,
-		arrowEl: () => arrowEl,
-		get side() {
-			return side;
-		},
-		get align() {
-			return align;
-		},
-		get sideOffset() {
-			return sideOffset;
-		},
-		get alignOffset() {
-			return alignOffset;
-		},
-		get collisionPadding() {
-			return collisionPadding;
-		},
-		get collisionBoundary() {
-			return collisionBoundary;
-		},
-		get collisionAvoidance() {
-			return collisionAvoidance;
-		},
-		get arrowPadding() {
-			return arrowPadding;
-		},
-		get sticky() {
-			return sticky;
-		},
-		get positionMethod() {
-			return positionMethod;
-		},
-		get disableAnchorTracking() {
-			return disableAnchorTracking;
-		},
-	});
-
-	const mergedProps: Record<string, unknown> = $derived(
-		mergeProps(rest, {
-			class: className,
-			style,
-			role: 'presentation',
-			'data-open': ctx.open ? '' : undefined,
-			'data-closed': !ctx.open ? '' : undefined,
-			'data-side': side,
-		}),
-	);
+	setTooltipPositionerContext(positioning);
 </script>
 
-{#if ctx.presence.isPresent}
-	<div
-		{...mergedProps}
-		bind:this={positionerEl}
-		style={typeof mergedProps.style === 'string' ? mergedProps.style : undefined}
-	>
-		{#if children}
-			{@render children()}
-		{/if}
-	</div>
-{/if}
+<RenderElement
+	tag="div"
+	{render}
+	class={className}
+	{style}
+	{state}
+	bind:ref
+	refs={[setPositionerElement]}
+	stateAttributesMapping={popupStateMapping}
+	props={mergeProps(
+		...getPositionerProps({
+			styles: positioning.positionerStyles,
+			transitionStatus,
+			hidden: !mounted,
+			inert: !open || trackCursorAxis === 'both' || disableHoverablePopup,
+		}),
+		elementProps,
+	)}
+	{children}
+/>
