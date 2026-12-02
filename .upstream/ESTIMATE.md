@@ -31,12 +31,12 @@ port from Base UI's source, with the snapshot as a guide.
 | Still to port                        | React  | Svelte, projected |
 | ------------------------------------ | ------ | ----------------- |
 | The other 18 of the first 20 modules | 29,217 | 25,600            |
-| The other 20 modules                 | 17,844 | 15,600            |
+| The other 20 modules                 | 17,731 | 15,500            |
 | Shared internals                     | 6,303  | 6,500             |
-| Total                                | 53,364 | 47,700            |
+| Total                                | 53,251 | 47,600            |
 
 The plan estimated 7,000 to 11,000 Svelte lines for the first 20 modules and 2,000 to 3,500 for
-the rest. The measurement says about 25,600 and 15,600, plus 6,500 of internals the plan counted
+the rest. The measurement says about 25,600 and 15,500, plus 6,500 of internals the plan counted
 as mostly done. With Menu and Dialog, the whole package comes to about 68,000 lines of Svelte.
 
 Tests are on top. Base UI's tests for the first 20 modules are 127,138 lines. Menu's and Dialog's

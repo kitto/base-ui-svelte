@@ -84,7 +84,11 @@ export type {
 export { Button, ButtonDataAttributes } from './button/index.js';
 export type { ButtonProps, ButtonState } from './button/index.js';
 
-export { Checkbox } from './checkbox/index.js';
+export {
+	Checkbox,
+	CheckboxRootDataAttributes,
+	CheckboxIndicatorDataAttributes,
+} from './checkbox/index.js';
 export type {
 	CheckboxRootProps,
 	CheckboxRootState,
@@ -94,7 +98,7 @@ export type {
 	CheckboxIndicatorState,
 } from './checkbox/index.js';
 
-export { CheckboxGroup } from './checkbox-group/index.js';
+export { CheckboxGroup, CheckboxGroupDataAttributes } from './checkbox-group/index.js';
 export type {
 	CheckboxGroupProps,
 	CheckboxGroupState,
@@ -338,7 +342,16 @@ export type {
 	NavigationMenuOrientation,
 } from './navigation-menu/index.js';
 
-export { NumberField } from './number-field/index.js';
+export {
+	NumberField,
+	NumberFieldRootDataAttributes,
+	NumberFieldGroupDataAttributes,
+	NumberFieldIncrementDataAttributes,
+	NumberFieldDecrementDataAttributes,
+	NumberFieldInputDataAttributes,
+	NumberFieldScrubAreaDataAttributes,
+	NumberFieldScrubAreaCursorDataAttributes,
+} from './number-field/index.js';
 export type {
 	NumberFieldContext,
 	NumberFieldRootState,
@@ -361,7 +374,12 @@ export type {
 	NumberFieldScrubAreaCursorProps,
 } from './number-field/index.js';
 
-export { OTPField } from './otp-field/index.js';
+export {
+	OTPField,
+	OTPFieldRootDataAttributes,
+	OTPFieldInputDataAttributes,
+	OTPFieldSeparatorDataAttributes,
+} from './otp-field/index.js';
 export type {
 	OTPFieldContext,
 	OTPFieldRootState,
@@ -377,7 +395,18 @@ export type {
 	OTPFieldInputProps,
 } from './otp-field/index.js';
 
-export { Popover } from './popover/index.js';
+export {
+	Popover,
+	PopoverTriggerDataAttributes,
+	PopoverPositionerCssVariables,
+	PopoverPositionerDataAttributes,
+	PopoverPopupCssVariables,
+	PopoverPopupDataAttributes,
+	PopoverArrowDataAttributes,
+	PopoverBackdropDataAttributes,
+	PopoverViewportCssVariables,
+	PopoverViewportDataAttributes,
+} from './popover/index.js';
 export type {
 	PopoverRootProps,
 	PopoverTriggerProps,
@@ -397,7 +426,17 @@ export type {
 	PopoverHandle,
 } from './popover/index.js';
 
-export { PreviewCard } from './preview-card/index.js';
+export {
+	PreviewCard,
+	PreviewCardTriggerDataAttributes,
+	PreviewCardPositionerCssVariables,
+	PreviewCardPositionerDataAttributes,
+	PreviewCardPopupDataAttributes,
+	PreviewCardArrowDataAttributes,
+	PreviewCardBackdropDataAttributes,
+	PreviewCardViewportCssVariables,
+	PreviewCardViewportDataAttributes,
+} from './preview-card/index.js';
 export type {
 	PreviewCardRootProps,
 	PreviewCardRootActions,
@@ -453,7 +492,17 @@ export type {
 	RadioGroupChangeEventReason,
 } from './radio-group/index.js';
 
-export { ScrollArea } from './scroll-area/index.js';
+export {
+	ScrollArea,
+	ScrollAreaRootCssVariables,
+	ScrollAreaRootDataAttributes,
+	ScrollAreaViewportCssVariables,
+	ScrollAreaViewportDataAttributes,
+	ScrollAreaScrollbarCssVariables,
+	ScrollAreaScrollbarDataAttributes,
+	ScrollAreaContentDataAttributes,
+	ScrollAreaThumbDataAttributes,
+} from './scroll-area/index.js';
 export type {
 	ScrollAreaRootProps,
 	ScrollAreaRootState,
@@ -536,7 +585,15 @@ export type {
 export { Separator, SeparatorDataAttributes } from './separator/index.js';
 export type { SeparatorProps, SeparatorState, SeparatorOrientation } from './separator/index.js';
 
-export { Slider } from './slider/index.js';
+export {
+	Slider,
+	SliderRootDataAttributes,
+	SliderValueDataAttributes,
+	SliderControlDataAttributes,
+	SliderTrackDataAttributes,
+	SliderThumbDataAttributes,
+	SliderIndicatorDataAttributes,
+} from './slider/index.js';
 export type {
 	SliderContext,
 	SliderOrientation,
@@ -647,7 +704,15 @@ export type {
 	ToggleGroupOrientation,
 } from './toggle-group/index.js';
 
-export { Toolbar } from './toolbar/index.js';
+export {
+	Toolbar,
+	ToolbarSeparatorDataAttributes,
+	ToolbarRootDataAttributes,
+	ToolbarGroupDataAttributes,
+	ToolbarButtonDataAttributes,
+	ToolbarLinkDataAttributes,
+	ToolbarInputDataAttributes,
+} from './toolbar/index.js';
 export type {
 	ToolbarRootProps,
 	ToolbarRootState,
@@ -667,7 +732,16 @@ export type {
 	ToolbarOrientation,
 } from './toolbar/index.js';
 
-export { Tooltip } from './tooltip/index.js';
+export {
+	Tooltip,
+	TooltipTriggerDataAttributes,
+	TooltipPositionerCssVariables,
+	TooltipPositionerDataAttributes,
+	TooltipPopupDataAttributes,
+	TooltipArrowDataAttributes,
+	TooltipViewportCssVariables,
+	TooltipViewportDataAttributes,
+} from './tooltip/index.js';
 export type {
 	TooltipProviderProps,
 	TooltipRootProps,
