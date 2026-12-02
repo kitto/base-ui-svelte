@@ -32,5 +32,7 @@
 </script>
 
 {#if isHydrating}
+	<!-- The script is Base UI's own constant, and the nonce is escaped above. -->
+	<!-- eslint-disable-next-line svelte/no-at-html-tags -->
 	{@html html}
 {/if}
