@@ -26,8 +26,8 @@
 			"baseUi": "packages/react/src/avatar",
 			"ours": "src/avatar",
 			"group": "second-20",
-			"status": "snapshot",
-			"baseUiVersion": null
+			"status": "hardening",
+			"baseUiVersion": "1.9.0"
 		},
 		"button": {
 			"baseUi": "packages/react/src/button",

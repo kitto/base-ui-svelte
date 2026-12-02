@@ -1,47 +1,62 @@
+<!-- Ported from mui/base-ui packages/react/src/avatar/fallback/AvatarFallback.tsx @ v1.9.0 -->
 <script lang="ts">
-	import { getContext } from 'svelte';
-	import { AVATAR_CONTEXT } from '../internal/context-keys.js';
-	import { legacyMergeProps as mergeProps } from '../internal/legacy-merge-props.js';
-	import type { AvatarContext, AvatarFallbackProps } from './types.js';
+	import { untrack } from 'svelte';
+	import { useTimeout } from '../base/utils/useTimeout.js';
+	import { useAvatarRootContext } from '../base/react/avatar/root/AvatarRootContext.js';
+	import { avatarStateAttributesMapping } from '../base/react/avatar/root/stateAttributesMapping.js';
+	import RenderElement from '../internal/render-element.svelte';
+	import type { AvatarFallbackProps, AvatarFallbackState } from './types.js';
 
-	let { delay = 0, class: className, style, children, ...rest }: AvatarFallbackProps = $props();
+	/**
+	 * Rendered when the image fails to load or when no image is provided.
+	 * Renders a `<span>` element.
+	 *
+	 * Documentation: [Base UI Avatar](https://base-ui.com/react/components/avatar)
+	 */
+	let {
+		render,
+		class: className,
+		style,
+		ref = $bindable(null),
+		delay = 0,
+		children,
+		...elementProps
+	}: AvatarFallbackProps = $props();
 
-	const ctx = getContext<AvatarContext>(AVATAR_CONTEXT);
-
-	let delayElapsed = $state(false);
+	const context = useAvatarRootContext();
+	let delayPassed = $state(untrack(() => delay) === 0);
+	const timeout = useTimeout();
 
 	$effect(() => {
-		if (delay <= 0) {
-			delayElapsed = true;
-			return;
+		if (delay > 0) {
+			timeout.start(delay, () => {
+				delayPassed = true;
+			});
+		} else {
+			// Once the fallback is shown without a delay, keep it visible. Otherwise a later
+			// change from no delay to a number would re-hide an already-visible fallback.
+			delayPassed = true;
 		}
-
-		delayElapsed = false;
-		const timeoutId = window.setTimeout(() => {
-			delayElapsed = true;
-		}, delay);
-
-		return () => {
-			window.clearTimeout(timeoutId);
-		};
+		return timeout.clear;
 	});
 
-	const canShow = $derived(
-		delayElapsed && (ctx.imageLoadingStatus === 'idle' || ctx.imageLoadingStatus === 'error'),
-	);
+	const fallbackState: AvatarFallbackState = $derived({
+		imageLoadingStatus: context.imageLoadingStatus,
+	});
 
-	const fallbackProps: Record<string, unknown> = $derived(
-		mergeProps(rest, {
-			class: className,
-			style,
-		}),
-	);
+	const enabled = $derived(context.imageLoadingStatus !== 'loaded' && (delay === 0 || delayPassed));
 </script>
 
-{#if canShow}
-	<span {...fallbackProps}>
-		{#if children}
-			{@render children()}
-		{/if}
-	</span>
+{#if enabled}
+	<RenderElement
+		tag="span"
+		{render}
+		class={className}
+		{style}
+		state={fallbackState}
+		bind:ref
+		stateAttributesMapping={avatarStateAttributesMapping}
+		props={elementProps}
+		{children}
+	/>
 {/if}

@@ -88,3 +88,9 @@ The API parity script reads this file.
 
 - `Meter.Value` `children` is a snippet `(formattedValue, value)` in place of Base UI's render function. Svelte has no function children.
 - `MeterContext` is also exported, the type of the root context. Kept for base-ui-svelte compatibility.
+
+## Avatar
+
+- `Avatar.Image` takes Svelte's attribute names (`srcset`, `crossorigin`, `referrerpolicy`, `onload`, `onerror`) in place of React's (`srcSet`, `crossOrigin`, `referrerPolicy`, `onLoad`, `onError`).
+- `Avatar.Image` with `keepMounted` re-reads the rendered element when `render` changes. A render snippet is one function for the component's life, so a `src` set only inside the snippet does not reset the status; pass `src` to `Avatar.Image`.
+- `AvatarContext` is also exported, the type of the root context. Kept for base-ui-svelte compatibility.

@@ -52,13 +52,16 @@ export type {
 	AutocompleteGroupContext,
 } from './autocomplete/index.js';
 
-export { Avatar } from './avatar/index.js';
+export { Avatar, AvatarImageDataAttributes } from './avatar/index.js';
 export type {
-	AvatarRootProps,
-	AvatarImageProps,
-	AvatarFallbackProps,
-	AvatarContext,
 	ImageLoadingStatus,
+	AvatarRootProps,
+	AvatarRootState,
+	AvatarImageProps,
+	AvatarImageState,
+	AvatarFallbackProps,
+	AvatarFallbackState,
+	AvatarContext,
 } from './avatar/index.js';
 
 export { Button, ButtonDataAttributes } from './button/index.js';

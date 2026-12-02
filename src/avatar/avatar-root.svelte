@@ -1,34 +1,51 @@
+<!-- Ported from mui/base-ui packages/react/src/avatar/root/AvatarRoot.tsx @ v1.9.0 -->
 <script lang="ts">
-	import { setContext } from 'svelte';
-	import { AVATAR_CONTEXT } from '../internal/context-keys.js';
-	import { legacyMergeProps as mergeProps } from '../internal/legacy-merge-props.js';
-	import type { AvatarContext, AvatarRootProps, ImageLoadingStatus } from './types.js';
+	import { setAvatarRootContext } from '../base/react/avatar/root/AvatarRootContext.js';
+	import { avatarStateAttributesMapping } from '../base/react/avatar/root/stateAttributesMapping.js';
+	import type { SetStateAction } from '../base/shims/react.js';
+	import RenderElement from '../internal/render-element.svelte';
+	import type { AvatarRootProps, AvatarRootState, ImageLoadingStatus } from './types.js';
 
-	let { class: className, style, children, ...rest }: AvatarRootProps = $props();
+	/**
+	 * Displays a user's profile picture, initials, or fallback icon.
+	 * Renders a `<span>` element.
+	 *
+	 * Documentation: [Base UI Avatar](https://base-ui.com/react/components/avatar)
+	 */
+	let {
+		render,
+		class: className,
+		style,
+		ref = $bindable(null),
+		children,
+		...elementProps
+	}: AvatarRootProps = $props();
 
 	let imageLoadingStatus = $state<ImageLoadingStatus>('idle');
 
-	function setImageLoadingStatus(status: ImageLoadingStatus): void {
-		imageLoadingStatus = status;
+	function setImageLoadingStatus(action: SetStateAction<ImageLoadingStatus>) {
+		imageLoadingStatus = typeof action === 'function' ? action(imageLoadingStatus) : action;
 	}
 
-	setContext(AVATAR_CONTEXT, {
+	// Not `state`: a local of that name makes `$state` read as a store.
+	const rootState: AvatarRootState = $derived({ imageLoadingStatus });
+
+	setAvatarRootContext({
 		get imageLoadingStatus() {
 			return imageLoadingStatus;
 		},
 		setImageLoadingStatus,
-	} satisfies AvatarContext);
-
-	const rootProps: Record<string, unknown> = $derived(
-		mergeProps(rest, {
-			class: className,
-			style,
-		}),
-	);
+	});
 </script>
 
-<span {...rootProps}>
-	{#if children}
-		{@render children()}
-	{/if}
-</span>
+<RenderElement
+	tag="span"
+	{render}
+	class={className}
+	{style}
+	state={rootState}
+	bind:ref
+	stateAttributesMapping={avatarStateAttributesMapping}
+	props={elementProps}
+	{children}
+/>
