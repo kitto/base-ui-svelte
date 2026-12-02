@@ -1,0 +1,84 @@
+"""Measures the port: React lines ported against the Svelte lines that port them, and projects the rest.
+
+    BASE_UI_DIR=../base-ui python3 scripts/measure.py
+
+A Svelte file counts as ported when its header names `packages/react/src/<path>`; the React side
+is the files it names. Lines are physical lines (`wc -l`), comments included, tests excluded, on
+both sides. Base UI must be checked out at the version in .upstream/state.json.
+"""
+import json, os, re, sys
+from collections import defaultdict
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+BASE = os.path.join(os.environ.get('BASE_UI_DIR', '../base-ui'), 'packages/react/src')
+if not os.path.isdir(BASE):
+    sys.exit(f'measure: no Base UI source at {BASE}; set BASE_UI_DIR')
+SHARED = ['internals', 'floating-ui-react', 'utils', 'use-render', 'unstable-use-media-query', 'types']
+modules = json.load(open(os.path.join(ROOT, '.upstream/map.json')))
+modules = modules.get('modules', modules)
+
+
+def lines(path):
+    return open(path, encoding='utf-8').read().count('\n')
+
+
+def react_lines(d):
+    total = 0
+    for root, _, files in os.walk(os.path.join(BASE, d)):
+        if '/test' in root:
+            continue
+        for f in files:
+            if f.endswith(('.ts', '.tsx')) and not re.search(r'\.(test|spec)\.|\.d\.ts$', f):
+                total += lines(os.path.join(root, f))
+    return total
+
+
+ported = defaultdict(lambda: [set(), 0])
+for root, _, files in os.walk(os.path.join(ROOT, 'src')):
+    for f in files:
+        if not f.endswith(('.ts', '.svelte')) or '.test.' in f:
+            continue
+        path = os.path.join(root, f)
+        text = open(path, encoding='utf-8').read()
+        sources = re.findall(r'packages/react/src/([\w\-/.]+\.tsx?)', text[:600])
+        if not sources:
+            continue
+        group = sources[0].split('/')[0]
+        ported[group][0].update(sources)
+        ported[group][1] += lines(path)
+
+print(f"{'ported':22} {'react':>7} {'svelte':>7} ratio")
+done_react = done_svelte = 0
+by_kind = {'module': [0, 0], 'shared': [0, 0]}
+for group, (sources, svelte) in sorted(ported.items()):
+    react = sum(lines(os.path.join(BASE, s)) for s in sources if os.path.exists(os.path.join(BASE, s)))
+    done_react += react
+    done_svelte += svelte
+    kind = by_kind['shared' if group in SHARED else 'module']
+    kind[0] += react
+    kind[1] += svelte
+    print(f'{group:22} {react:7} {svelte:7} {svelte / max(react, 1):.2f}')
+print(f"{'total':22} {done_react:7} {done_svelte:7} {done_svelte / done_react:.2f}")
+ratio = {k: s / r for k, (r, s) in by_kind.items() if r}
+print('ratio:', ', '.join(f'{k} {v:.2f}' for k, v in ratio.items()))
+
+first = [m for m, v in modules.items() if v.get('group') == 'first-20']
+others = [m for m, v in modules.items() if v.get('group') != 'first-20' and os.path.isdir(os.path.join(BASE, m))]
+hardened = {m for m, v in modules.items() if v.get('baseUiVersion')}
+
+
+def todo(names):
+    return sum(react_lines(m) for m in names if m not in hardened)
+
+
+shared_total = sum(react_lines(s) for s in SHARED)
+shared_done = by_kind['shared'][0]
+rows = [
+    ('first 20 modules', todo(first), ratio.get('module', 1)),
+    ('other modules', todo(others), ratio.get('module', 1)),
+    ('shared internals', max(shared_total - shared_done, 0), ratio.get('shared', 1)),
+]
+print(f"\n{'still to port':22} {'react':>7} {'svelte':>7}")
+for name, react, r in rows:
+    print(f'{name:22} {react:7} {round(react * r):7}')
+print(f"{'total':22} {sum(r for _, r, _ in rows):7} {round(sum(r * x for _, r, x in rows)):7}")
