@@ -13029,8 +13029,7 @@ describe('<Combobox.Root />', () => {
 		describe('[data-focused] without a blur event', () => {
 			const Comboboxes = svelte`
       	<script lang="ts">
-      		let { ...props } = $props();
-      		const { firstMounted = true, firstDisabled = false } = $derived(props);
+      		let { firstMounted = true, firstDisabled = false } = $props();
       	</script>
       	<Field.Root data-testid="field">
       		{#if firstMounted}
@@ -13073,8 +13072,7 @@ describe('<Combobox.Root />', () => {
 
 			const Triggers = svelte`
       	<script lang="ts">
-      		let { ...props } = $props();
-      		const { disabled = false, mounted = true } = $derived(props);
+      		let { disabled = false, mounted = true } = $props();
       	</script>
       	<Field.Root data-testid="field">
       		<Combobox.Root disabled={disabled}>
