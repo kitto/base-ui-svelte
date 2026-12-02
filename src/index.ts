@@ -84,7 +84,11 @@ export type {
 export { Button, ButtonDataAttributes } from './button/index.js';
 export type { ButtonProps, ButtonState } from './button/index.js';
 
-export { Checkbox } from './checkbox/index.js';
+export {
+	Checkbox,
+	CheckboxRootDataAttributes,
+	CheckboxIndicatorDataAttributes,
+} from './checkbox/index.js';
 export type {
 	CheckboxRootProps,
 	CheckboxRootState,
@@ -94,7 +98,7 @@ export type {
 	CheckboxIndicatorState,
 } from './checkbox/index.js';
 
-export { CheckboxGroup } from './checkbox-group/index.js';
+export { CheckboxGroup, CheckboxGroupDataAttributes } from './checkbox-group/index.js';
 export type {
 	CheckboxGroupProps,
 	CheckboxGroupState,
@@ -377,7 +381,18 @@ export type {
 	OTPFieldInputProps,
 } from './otp-field/index.js';
 
-export { Popover } from './popover/index.js';
+export {
+	Popover,
+	PopoverTriggerDataAttributes,
+	PopoverPositionerCssVariables,
+	PopoverPositionerDataAttributes,
+	PopoverPopupCssVariables,
+	PopoverPopupDataAttributes,
+	PopoverArrowDataAttributes,
+	PopoverBackdropDataAttributes,
+	PopoverViewportCssVariables,
+	PopoverViewportDataAttributes,
+} from './popover/index.js';
 export type {
 	PopoverRootProps,
 	PopoverTriggerProps,
@@ -397,7 +412,17 @@ export type {
 	PopoverHandle,
 } from './popover/index.js';
 
-export { PreviewCard } from './preview-card/index.js';
+export {
+	PreviewCard,
+	PreviewCardTriggerDataAttributes,
+	PreviewCardPositionerCssVariables,
+	PreviewCardPositionerDataAttributes,
+	PreviewCardPopupDataAttributes,
+	PreviewCardArrowDataAttributes,
+	PreviewCardBackdropDataAttributes,
+	PreviewCardViewportCssVariables,
+	PreviewCardViewportDataAttributes,
+} from './preview-card/index.js';
 export type {
 	PreviewCardRootProps,
 	PreviewCardRootActions,
@@ -453,7 +478,17 @@ export type {
 	RadioGroupChangeEventReason,
 } from './radio-group/index.js';
 
-export { ScrollArea } from './scroll-area/index.js';
+export {
+	ScrollArea,
+	ScrollAreaRootCssVariables,
+	ScrollAreaRootDataAttributes,
+	ScrollAreaViewportCssVariables,
+	ScrollAreaViewportDataAttributes,
+	ScrollAreaScrollbarCssVariables,
+	ScrollAreaScrollbarDataAttributes,
+	ScrollAreaContentDataAttributes,
+	ScrollAreaThumbDataAttributes,
+} from './scroll-area/index.js';
 export type {
 	ScrollAreaRootProps,
 	ScrollAreaRootState,
@@ -631,7 +666,16 @@ export type {
 	ToolbarOrientation,
 } from './toolbar/index.js';
 
-export { Tooltip } from './tooltip/index.js';
+export {
+	Tooltip,
+	TooltipTriggerDataAttributes,
+	TooltipPositionerCssVariables,
+	TooltipPositionerDataAttributes,
+	TooltipPopupDataAttributes,
+	TooltipArrowDataAttributes,
+	TooltipViewportCssVariables,
+	TooltipViewportDataAttributes,
+} from './tooltip/index.js';
 export type {
 	TooltipProviderProps,
 	TooltipRootProps,
