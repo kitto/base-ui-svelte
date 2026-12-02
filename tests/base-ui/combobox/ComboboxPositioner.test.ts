@@ -141,7 +141,7 @@ describe('<Combobox.Positioner />', () => {
 				svelte`
 					<script lang="ts">let { probe, inputWidth, triggerWidth } = $props();</script>
 					<Combobox.Root open>
-						<Combobox.Input bind:ref={probe.input} style="width: {inputWidth}px" />
+						<Combobox.Input bind:ref={() => probe.input, (element) => (probe.input = element)} style="width: {inputWidth}px" />
 						<Combobox.Trigger style="width: {triggerWidth}px">Open</Combobox.Trigger>
 						<Combobox.Portal>
 							<Combobox.Positioner

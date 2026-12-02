@@ -299,9 +299,7 @@ describe('<Combobox.Clear />', () => {
 				svelte`
         	<script lang="ts"> let { style, notifyAnimationFinished } = $props(); </script>
         	<div>
-        		<!-- eslint-disable-next-line react/no-danger -->
-        		<style dangerouslySetInnerHTML={{ __html: style }}>
-        		</style>
+        		{@html '<style>' + style + '</style>'}
         		<Combobox.Root>
         			<Combobox.Input data-testid="input" />
         			<Combobox.Clear class="animation-test-indicator" data-testid="clear" ontransitionend={notifyAnimationFinished} />
@@ -356,9 +354,7 @@ describe('<Combobox.Clear />', () => {
 				svelte`
         	<script lang="ts"> let { style, notifyAnimationFinished } = $props(); </script>
         	<div>
-        		<!-- eslint-disable-next-line react/no-danger -->
-        		<style dangerouslySetInnerHTML={{ __html: style }}>
-        		</style>
+        		{@html '<style>' + style + '</style>'}
         		<Combobox.Root defaultValue="a">
         			<Combobox.Input data-testid="input" />
         			<Combobox.Clear class="animation-test-indicator" data-testid="clear" keepMounted ontransitionend={notifyAnimationFinished} />

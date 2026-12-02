@@ -172,7 +172,7 @@ describe('Combobox.createItems', () => {
       		return () => {
       		cancelled = true;
       		};
-      		}); /* PORT-TODO: effect deps [] */
+      		});
       		const items = $derived.by(() =>
       		Combobox.createItems(assignment?.users, {
       		getValue: (user) => user.id,

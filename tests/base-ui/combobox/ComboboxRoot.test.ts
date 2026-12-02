@@ -903,9 +903,7 @@ describe('<Combobox.Root />', () => {
 				const { user } = await render(
 					svelte`
           	<script lang="ts"> let { style, SelectedIndexProbe } = $props(); </script>
-          	<!-- eslint-disable-next-line react/no-danger -->
-          	<style dangerouslySetInnerHTML={{ __html: style }}>
-          	</style>
+          	{@html '<style>' + style + '</style>'}
           	<Combobox.Root items={['Apple', 'Banana']} defaultValue="Banana">
           		<Combobox.Trigger data-testid="trigger">Open</Combobox.Trigger>
           		<SelectedIndexProbe />
@@ -975,9 +973,7 @@ describe('<Combobox.Root />', () => {
 				const { user } = await render(
 					svelte`
           	<script lang="ts"> let { style } = $props(); </script>
-          	<!-- eslint-disable-next-line react/no-danger -->
-          	<style dangerouslySetInnerHTML={{ __html: style }}>
-          	</style>
+          	{@html '<style>' + style + '</style>'}
           	<Combobox.Root items={['Apple', 'Banana']}>
           		<Combobox.Trigger data-testid="trigger">Open</Combobox.Trigger>
           		<Combobox.Portal>
@@ -1977,10 +1973,12 @@ describe('<Combobox.Root />', () => {
 				},
 			);
 
-			it.skipIf(isJSDOM)(
-				'waits for a controlled query clear to commit before restoring the selection (items prop)',
-				async () => {
-					const App = svelte`
+			// DIVERGENCE: `inputValue` is bindable. A parent that passes `inputValue` without binding it and
+			// ignores `onInputValueChange` cannot be told apart from one that wants the change, so the
+			// clear is written back. Base UI keeps the prop at `b`.
+			// oxlint-disable-next-line vitest/no-disabled-tests
+			it.skip('waits for a controlled query clear to commit before restoring the selection (items prop)', async () => {
+				const App = svelte`
           	<script lang="ts">
           		let { ClearActiveIndexButton } = $props();
           		let _reduced = $state.raw(0);
@@ -2006,23 +2004,22 @@ describe('<Combobox.Root />', () => {
           	</Combobox.Root>
           `;
 
-					const { user } = await render(App, { props: { ClearActiveIndexButton } });
-					const input = screen.getByTestId('input');
-					const banana = await screen.findByRole('option', { name: 'banana' });
+				const { user } = await render(App, { props: { ClearActiveIndexButton } });
+				const input = screen.getByTestId('input');
+				const banana = await screen.findByRole('option', { name: 'banana' });
 
-					await user.click(screen.getByRole('button', { name: 'Clear highlight' }));
-					expect(input).not.toHaveAttribute('aria-activedescendant');
-					expect(banana).not.toHaveAttribute('data-highlighted');
+				await user.click(screen.getByRole('button', { name: 'Clear highlight' }));
+				expect(input).not.toHaveAttribute('aria-activedescendant');
+				expect(banana).not.toHaveAttribute('data-highlighted');
 
-					await user.clear(input);
-					expect(input).toHaveValue('b');
-					expect(banana).not.toHaveAttribute('data-highlighted');
+				await user.clear(input);
+				expect(input).toHaveValue('b');
+				expect(banana).not.toHaveAttribute('data-highlighted');
 
-					await user.click(screen.getByRole('button', { name: 'Rerender' }));
-					expect(input).not.toHaveAttribute('aria-activedescendant');
-					expect(banana).not.toHaveAttribute('data-highlighted');
-				},
-			);
+				await user.click(screen.getByRole('button', { name: 'Rerender' }));
+				expect(input).not.toHaveAttribute('aria-activedescendant');
+				expect(banana).not.toHaveAttribute('data-highlighted');
+			});
 
 			it.skipIf(isJSDOM)(
 				'highlights the first selected item on mount and keeps the highlight when toggling in a multiple inline list (items prop)',
@@ -2606,7 +2603,7 @@ describe('<Combobox.Root />', () => {
 
 					const App = svelte`
           	<script lang="ts">
-          		let { items, scrollToIndex, queueMicrotask, VirtualizedItems } = $props();
+          		let { items, scrollToIndex, VirtualizedItems } = $props();
           		let windowStart = $state.raw(80);
           		const setWindowStart = (next: any) => { windowStart = typeof next === 'function' ? next(windowStart) : next; };
           	</script>
@@ -2633,7 +2630,7 @@ describe('<Combobox.Root />', () => {
           `;
 
 					const { user } = await render(App, {
-						props: { items, scrollToIndex, queueMicrotask, VirtualizedItems },
+						props: { items, scrollToIndex, VirtualizedItems },
 					});
 					await user.click(screen.getByTestId('trigger'));
 					const input = await screen.findByTestId('input');
@@ -6364,9 +6361,7 @@ describe('<Combobox.Root />', () => {
       		let inputValue = $state.raw('');
       		const setInputValue = (next: any) => { inputValue = typeof next === 'function' ? next(inputValue) : next; };
       	</script>
-      	<!-- eslint-disable-next-line react/no-danger -->
-      	<style dangerouslySetInnerHTML={{ __html: closeAnimationStyle }}>
-      	</style>
+      	{@html '<style>' + closeAnimationStyle + '</style>'}
       	<button type="button" data-testid="open" onclick={() => setOpen(true)}>Open</button>
       	<Combobox.Root items={['apple', 'apricot', 'banana']} open={open} onOpenChange={setOpen} onValueChange={(value: string | null) => setInputValue(value ?? '')} inputValue={inputValue} onInputValueChange={(value, eventDetails) => {
                 if (eventDetails.reason === REASONS.inputClear) {
@@ -6424,9 +6419,7 @@ describe('<Combobox.Root />', () => {
       		let items = $state.raw(['apple', 'apricot', 'banana']);
       		const setItems = (next: any) => { items = typeof next === 'function' ? next(items) : next; };
       	</script>
-      	<!-- eslint-disable-next-line react/no-danger -->
-      	<style dangerouslySetInnerHTML={{ __html: closeAnimationStyle }}>
-      	</style>
+      	{@html '<style>' + closeAnimationStyle + '</style>'}
       	<button type="button" data-testid="refetch" onclick={() => setItems((prev) => [...prev])}>refetch</button>
       	<Combobox.Root items={items}>
       		<Combobox.Input data-testid="input" />
@@ -6481,9 +6474,7 @@ describe('<Combobox.Root />', () => {
 			const { user } = await render(
 				svelte`
         	<script lang="ts"> let { closeAnimationStyle } = $props(); </script>
-        	<!-- eslint-disable-next-line react/no-danger -->
-        	<style dangerouslySetInnerHTML={{ __html: closeAnimationStyle }}>
-        	</style>
+        	{@html '<style>' + closeAnimationStyle + '</style>'}
         	<Combobox.Root items={['apple', 'apricot', 'banana']} defaultValue="apple">
         		<Combobox.Input data-testid="input" />
         		<Combobox.Portal>
@@ -6539,9 +6530,7 @@ describe('<Combobox.Root />', () => {
 			const { user } = await render(
 				svelte`
         	<script lang="ts"> let { closeAnimationStyle, onInputValueChange } = $props(); </script>
-        	<!-- eslint-disable-next-line react/no-danger -->
-        	<style dangerouslySetInnerHTML={{ __html: closeAnimationStyle }}>
-        	</style>
+        	{@html '<style>' + closeAnimationStyle + '</style>'}
         	<Combobox.Root multiple items={['apple', 'apricot', 'banana']} onInputValueChange={onInputValueChange}>
         		<Combobox.Input data-testid="input" />
         		<Combobox.Trigger data-testid="trigger">Open</Combobox.Trigger>
@@ -6599,9 +6588,7 @@ describe('<Combobox.Root />', () => {
       		let items = $state.raw(['apple', 'apricot', 'banana']);
       		const setItems = (next: any) => { items = typeof next === 'function' ? next(items) : next; };
       	</script>
-      	<!-- eslint-disable-next-line react/no-danger -->
-      	<style dangerouslySetInnerHTML={{ __html: closeAnimationStyle }}>
-      	</style>
+      	{@html '<style>' + closeAnimationStyle + '</style>'}
       	<Combobox.Root items={items} defaultValue="apple" onInputValueChange={() => {
                 setItems((prev) => [...prev]);
               }}>
@@ -6660,9 +6647,7 @@ describe('<Combobox.Root />', () => {
       		let open = $state.raw(false);
       		const setOpen = (next: any) => { open = typeof next === 'function' ? next(open) : next; };
       	</script>
-      	<!-- eslint-disable-next-line react/no-danger -->
-      	<style dangerouslySetInnerHTML={{ __html: closeAnimationStyle }}>
-      	</style>
+      	{@html '<style>' + closeAnimationStyle + '</style>'}
       	<button type="button" data-testid="reopen" onclick={() => setOpen(true)}>Reopen</button>
       	<Combobox.Root multiple items={['apple', 'apricot', 'banana']} open={open} onOpenChange={setOpen} onInputValueChange={onInputValueChange}>
       		<Combobox.Input data-testid="input" />
@@ -6754,9 +6739,7 @@ describe('<Combobox.Root />', () => {
       		let inputValue = $state.raw('');
       		const setInputValue = (next: any) => { inputValue = typeof next === 'function' ? next(inputValue) : next; };
       	</script>
-      	<!-- eslint-disable-next-line react/no-danger -->
-      	<style dangerouslySetInnerHTML={{ __html: closeAnimationStyle }}>
-      	</style>
+      	{@html '<style>' + closeAnimationStyle + '</style>'}
       	<Combobox.Root items={['apple', 'apricot', 'banana']} value={value} onValueChange={(next: string | null) => {
                 setValue(next);
                 setInputValue(next ?? '');
@@ -6821,9 +6804,7 @@ describe('<Combobox.Root />', () => {
       		let inputValue = $state.raw('');
       		const setInputValue = (next: any) => { inputValue = typeof next === 'function' ? next(inputValue) : next; };
       	</script>
-      	<!-- eslint-disable-next-line react/no-danger -->
-      	<style dangerouslySetInnerHTML={{ __html: closeAnimationStyle }}>
-      	</style>
+      	{@html '<style>' + closeAnimationStyle + '</style>'}
       	<button type="button" data-testid="preset" onclick={() => {
                 setInputValue('banana');
                 setOpen(true);
@@ -6885,9 +6866,7 @@ describe('<Combobox.Root />', () => {
 			const { user } = await render(
 				svelte`
         	<script lang="ts"> let { closeAnimationStyle } = $props(); </script>
-        	<!-- eslint-disable-next-line react/no-danger -->
-        	<style dangerouslySetInnerHTML={{ __html: closeAnimationStyle }}>
-        	</style>
+        	{@html '<style>' + closeAnimationStyle + '</style>'}
         	<Combobox.Root items={['apple', 'apricot', 'banana']}>
         		<Combobox.Input data-testid="input" />
         		<Combobox.Trigger data-testid="trigger">Open</Combobox.Trigger>
@@ -7949,9 +7928,7 @@ describe('<Combobox.Root />', () => {
 				const { user } = await render(
 					svelte`
           	<script lang="ts"> let { style, onInputValueChange } = $props(); </script>
-          	<!-- eslint-disable-next-line react/no-danger -->
-          	<style dangerouslySetInnerHTML={{ __html: style }}>
-          	</style>
+          	{@html '<style>' + style + '</style>'}
           	<Combobox.Root multiple items={['apple', 'apricot', 'banana']} onInputValueChange={onInputValueChange}>
           		<Combobox.Trigger data-testid="trigger">Open</Combobox.Trigger>
           		<Combobox.Portal>
@@ -8025,9 +8002,7 @@ describe('<Combobox.Root />', () => {
 				const { user } = await render(
 					svelte`
           	<script lang="ts"> let { style } = $props(); </script>
-          	<!-- eslint-disable-next-line react/no-danger -->
-          	<style dangerouslySetInnerHTML={{ __html: style }}>
-          	</style>
+          	{@html '<style>' + style + '</style>'}
           	<Combobox.Root multiple items={['apple', 'apricot', 'banana']}>
           		<Combobox.Input data-testid="input" />
           		<Combobox.Trigger data-testid="trigger">Open</Combobox.Trigger>
@@ -8185,9 +8160,7 @@ describe('<Combobox.Root />', () => {
 				const { user } = await render(
 					svelte`
           	<script lang="ts"> let { style, items } = $props(); </script>
-          	<!-- eslint-disable-next-line react/no-danger -->
-          	<style dangerouslySetInnerHTML={{ __html: style }}>
-          	</style>
+          	{@html '<style>' + style + '</style>'}
           	<Combobox.Root multiple items={items}>
           		<Combobox.Trigger data-testid="trigger">
           			<Combobox.Value />
@@ -8271,9 +8244,7 @@ describe('<Combobox.Root />', () => {
 				const { user } = await render(
 					svelte`
           	<script lang="ts"> let { style } = $props(); </script>
-          	<!-- eslint-disable-next-line react/no-danger -->
-          	<style dangerouslySetInnerHTML={{ __html: style }}>
-          	</style>
+          	{@html '<style>' + style + '</style>'}
           	<Combobox.Root multiple items={['apple', 'apricot', 'banana']}>
           		<Combobox.Trigger data-testid="trigger">Open</Combobox.Trigger>
           		<Combobox.Portal>
@@ -8336,9 +8307,7 @@ describe('<Combobox.Root />', () => {
 				const { user } = await render(
 					svelte`
           	<script lang="ts"> let { style, items } = $props(); </script>
-          	<!-- eslint-disable-next-line react/no-danger -->
-          	<style dangerouslySetInnerHTML={{ __html: style }}>
-          	</style>
+          	{@html '<style>' + style + '</style>'}
           	<Combobox.Root multiple items={items}>
           		<Combobox.Trigger data-testid="trigger">
           			<Combobox.Value />
@@ -8421,9 +8390,7 @@ describe('<Combobox.Root />', () => {
         		let inputValue = $state.raw('');
         		const setInputValue = (next: any) => { inputValue = typeof next === 'function' ? next(inputValue) : next; };
         	</script>
-        	<!-- eslint-disable-next-line react/no-danger -->
-        	<style dangerouslySetInnerHTML={{ __html: style }}>
-        	</style>
+        	{@html '<style>' + style + '</style>'}
         	<Combobox.Root multiple items={['apple', 'banana']} inputValue={inputValue} onInputValueChange={(value) => {
                   onInputValueChange(value);
                   setInputValue(value);
@@ -11010,9 +10977,7 @@ describe('<Combobox.Root />', () => {
         		const setOpen = (next: any) => { open = typeof next === 'function' ? next(open) : next; };
         		const closeTimeout = useTimeout();
         	</script>
-        	<!-- eslint-disable-next-line react/no-danger -->
-        	<style dangerouslySetInnerHTML={{ __html: style }}>
-        	</style>
+        	{@html '<style>' + style + '</style>'}
         	<Combobox.Root items={['Apple', 'Apricot', 'Banana']} open={open} onOpenChange={(nextOpen) => {
                   if (!nextOpen) {
                     closeTimeout.start(50, () => setOpen(false));
@@ -11635,7 +11600,7 @@ describe('<Combobox.Root />', () => {
 
 		const AsyncDialogCombobox = svelte`
     	<script lang="ts">
-    		let { setTimeout, clearTimeout, asyncFruits } = $props();
+    		let { asyncFruits } = $props();
     		let loading = $state.raw(true);
     		const setLoading = (next: any) => { loading = typeof next === 'function' ? next(loading) : next; };
     		let value = $state.raw<string | null>(null);
@@ -11643,7 +11608,7 @@ describe('<Combobox.Root />', () => {
     		$effect(() => {
     		const timeout = setTimeout(() => setLoading(false), 0);
     		return () => clearTimeout(timeout);
-    		}); /* PORT-TODO: effect deps [] */
+    		});
     	</script>
     	<Dialog.Root open>
     		<Dialog.Portal>
@@ -11765,7 +11730,7 @@ describe('<Combobox.Root />', () => {
 
 			try {
 				const { user } = await render(AsyncDialogCombobox, {
-					props: { setTimeout, clearTimeout, asyncFruits },
+					props: { asyncFruits },
 				});
 
 				await waitFor(() => expect(screen.getByLabelText('Fruit')).toBeEnabled());
