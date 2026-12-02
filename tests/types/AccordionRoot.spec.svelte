@@ -4,7 +4,6 @@
 	generic, so the `<Accordion.Root<T>>` cases are in AccordionRoot.spec.ts.
 -->
 <script lang="ts">
-	/* eslint-disable @typescript-eslint/no-explicit-any */
 	import { Accordion } from '../../src/index.js';
 	import type { AccordionRootProps } from '../../src/index.js';
 	import { expectType } from './expectType.js';

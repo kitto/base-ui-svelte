@@ -4,7 +4,6 @@ export const SWITCH_CONTEXT = Symbol('base-ui-svelte.switch');
 export const TOGGLE_GROUP_CONTEXT = Symbol('base-ui-svelte.toggle-group');
 export const RADIO_GROUP_CONTEXT = Symbol('base-ui-svelte.radio-group');
 export const RADIO_CONTEXT = Symbol('base-ui-svelte.radio');
-export const TABS_CONTEXT = Symbol('base-ui-svelte.tabs');
 export const DIALOG_CONTEXT = Symbol('base-ui-svelte.dialog');
 export const DRAWER_CONTEXT = Symbol('base-ui-svelte.drawer');
 export const DRAWER_PROVIDER_CONTEXT = Symbol('base-ui-svelte.drawer-provider');

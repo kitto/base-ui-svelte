@@ -491,13 +491,35 @@ export type {
 	SwitchContext,
 } from './switch/index.js';
 
-export { Tabs } from './tabs/index.js';
+export {
+	Tabs,
+	TabsRootDataAttributes,
+	TabsTabDataAttributes,
+	TabsIndicatorCssVariables,
+	TabsIndicatorDataAttributes,
+	TabsPanelDataAttributes,
+	TabsListDataAttributes,
+} from './tabs/index.js';
 export type {
 	TabsRootProps,
-	TabsListProps,
-	TabsTabProps,
-	TabsPanelProps,
+	TabsRootState,
+	TabsRootOrientation,
+	TabsRootChangeEventReason,
+	TabsRootChangeEventDetails,
 	TabsIndicatorProps,
+	TabsIndicatorState,
+	TabsTabProps,
+	TabsTabState,
+	TabsTabValue,
+	TabsTabActivationDirection,
+	TabsTabPosition,
+	TabsTabSize,
+	TabsTabMetadata,
+	TabsPanelProps,
+	TabsPanelState,
+	TabsPanelMetadata,
+	TabsListProps,
+	TabsListState,
 	TabsContext,
 	TabsOrientation,
 } from './tabs/index.js';

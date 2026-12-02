@@ -107,3 +107,11 @@ The API parity script reads this file.
 - `Accordion.Root` `children` is a snippet that receives the root state, and `Accordion.Item` `children` one that receives the item state. Kept for base-ui-svelte compatibility; Base UI's children take no arguments.
 - `AccordionContext`, `AccordionItemContext` and `AccordionOrientation` are also exported: the root and item context types and the orientation type. Kept for base-ui-svelte compatibility.
 - `Accordion.Panel` has no `React.Activity` handling, as for `Collapsible.Panel`.
+
+## Tabs
+
+- `Tabs.Root` `value` is bindable (PORTING.md). On change the new value is also written to the prop unless `onValueChange` cancels it; Base UI leaves the prop to the parent.
+- `Tabs.Root` `children` is a snippet that receives the root state, and `Tabs.Tab` `children` one that receives the tab state. Kept for base-ui-svelte compatibility; Base UI's children take no arguments.
+- `TabsContext` and `TabsOrientation` are also exported: the root context type and the orientation type. Kept for base-ui-svelte compatibility.
+- `Tabs.Indicator` `renderBeforeHydration` renders its inline script until the component mounts, so it is in the server HTML and in the first client render, then removed. Base UI stubs the script body out of client bundles through a `browser` export condition; here the script text ships to the client too (about 1.3 kB).
+- `Tabs.Tab` ignores `click` events from the secondary mouse button. React drops these before `onClick` runs, so Base UI never sees them; Svelte handlers do, so the tab checks `event.button` itself.

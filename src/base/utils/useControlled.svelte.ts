@@ -55,6 +55,25 @@ export function useControlled<T = unknown>({
 				);
 			}
 		});
+
+		const initialDefault = untrack(defaultProp);
+
+		$effect(() => {
+			const nextDefault = defaultProp();
+			untrack(() => {
+				if (
+					!isControlled &&
+					serializeToDevModeString(initialDefault) !== serializeToDevModeString(nextDefault)
+				) {
+					error(
+						[
+							`A component is changing the default ${state} state of an uncontrolled ${name} after being initialized. ` +
+								`To suppress this warning opt to use a controlled ${name}.`,
+						].join('\n'),
+					);
+				}
+			});
+		});
 	}
 
 	return {
@@ -70,4 +89,33 @@ export function useControlled<T = unknown>({
 			}
 		},
 	};
+}
+
+function serializeToDevModeString(input: unknown) {
+	let nextId = 0;
+	const seen = new WeakMap<object, number>();
+
+	try {
+		const result = JSON.stringify(input, (_key, value) => {
+			if (typeof value === 'bigint') {
+				return `__bigint__:${value}`;
+			}
+
+			if (value !== null && typeof value === 'object') {
+				const id = seen.get(value);
+				if (id !== undefined) {
+					return `__object__:${id}`;
+				}
+
+				seen.set(value, nextId);
+				nextId += 1;
+			}
+
+			return value;
+		});
+
+		return result ?? `__top__:${typeof input}`;
+	} catch {
+		return '__unserializable__';
+	}
 }
