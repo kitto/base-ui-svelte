@@ -91,6 +91,12 @@ A snippet that draws a component can spread everything, `children` included:
 - A test that needs a module not yet ported at the target version is ported in full and skipped
   with `// PENDING(<module>):` and a `// oxlint-disable-next-line vitest/no-disabled-tests` line.
   Porting that module includes unskipping its PENDING tests elsewhere (`grep -rn 'PENDING(menu'`).
+  `PENDING(ssr-harness)` waits on test infrastructure instead: a `renderToString`/`hydrate` helper.
+- Base UI's `*.spec.tsx` type tests go to `tests/types/`, checked by `pnpm check`. Cases that
+  type-check are markup in a `.spec.svelte`; `@ts-expect-error` cases call the component's function
+  type in a `.spec.ts` (`Dialog.Trigger(internals, { handle, payload })`), which infers generics as
+  JSX does. A part that Base UI re-types (`AlertDialog.Trigger`) needs a generic wrapper component:
+  markup only infers generics for components, not for casts.
 
 ## Svelte specifics
 

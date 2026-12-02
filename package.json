@@ -241,7 +241,7 @@
 	},
 	"scripts": {
 		"build": "svelte-package -i src -o dist",
-		"check": "svelte-check --tsconfig ./tsconfig.check.json --fail-on-warnings",
+		"check": "svelte-check --tsconfig ./tsconfig.check.json --fail-on-warnings && svelte-check --tsconfig ./tsconfig.spec.json --fail-on-warnings",
 		"test": "vitest run --project unit",
 		"test:browser": "vitest run --project browser",
 		"test:all": "vitest run",
