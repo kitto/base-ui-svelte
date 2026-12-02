@@ -1,4 +1,6 @@
-import Menubar from './menubar-root.svelte';
+// Ported from mui/base-ui packages/react/src/menubar/index.ts @ v1.9.0
+export { default as Menubar } from './menubar-root.svelte';
 
-export { Menubar };
-export type { MenubarProps, MenubarContext, MenubarOrientation } from './types.js';
+export type { MenubarProps, MenubarState, MenubarOrientation } from './types.js';
+
+export * as MenubarDataAttributes from '../base/react/menubar/MenubarDataAttributes.js';

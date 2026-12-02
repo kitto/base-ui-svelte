@@ -1,6 +1,5 @@
 // Svelte port of packages/react/src/menubar/MenubarContext.ts @ v1.9.0
-// PORT: `Menubar` is not ported yet, so nothing sets this context and Menu reads `null`. The
-// ported Menubar will set it with getters for its reactive fields.
+// The Menubar sets it with getters for its reactive fields.
 import { getContext, setContext } from 'svelte';
 import type * as React from '../../shims/react.js';
 import type { MenuRoot } from '../menu/root/MenuRoot.js';

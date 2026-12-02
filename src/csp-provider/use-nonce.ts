@@ -1,13 +1,9 @@
-import { getContext, hasContext } from 'svelte';
-import { CSP_CONTEXT } from '../internal/context-keys.js';
-import type { CspContext } from './types.js';
+// base-ui-svelte helper, kept for compatibility. Base UI reads the nonce through its CSP context.
+import { useCSPContext } from '../base/react/internals/csp-context/CSPContext.js';
 
 /**
- * Reads the CSP nonce from the nearest CspProvider, if any.
+ * Reads the CSP nonce from the nearest CSPProvider, if any.
  */
 export function useNonce(): string | undefined {
-	if (!hasContext(CSP_CONTEXT)) {
-		return undefined;
-	}
-	return getContext<CspContext>(CSP_CONTEXT).nonce;
+	return useCSPContext().nonce;
 }

@@ -1,44 +1,52 @@
+// Public types for Menubar, following Base UI 1.9's `Menubar.Props` and `Menubar.State`.
+// Svelte differences are listed in .upstream/DIVERGENCES.md.
 import type { Snippet } from 'svelte';
 import type { HTMLAttributes } from 'svelte/elements';
-import type { OpenChangeReason } from '../internal/controllable.svelte.js';
+import type { BaseUIComponentProps } from '../internal/render.js';
+import type { MenuRootOrientation } from '../menu/types.js';
 
-export type MenubarOrientation = 'horizontal' | 'vertical';
+/** Kept from base-ui-svelte; the same as Base UI's `Menu.Root.Orientation`. */
+export type MenubarOrientation = MenuRootOrientation;
 
-export type MenubarMenuEntry = {
-	id: string;
-	setOpen: (open: boolean, reason: OpenChangeReason) => void;
-	getOpen: () => boolean;
-};
-
-export type MenubarTriggerEntry = {
-	menuId: string;
-	element: HTMLElement;
-};
-
-export type MenubarContext = {
-	readonly orientation: MenubarOrientation;
-	readonly openOnHover: boolean;
-	readonly closeDelay: number;
-	readonly modal: boolean;
-	registerMenu(entry: MenubarMenuEntry): () => void;
-	registerTrigger(menuId: string, element: HTMLElement): () => void;
-	moveFocus(fromMenuId: string, direction: 1 | -1): void;
-	onMenuOpenChange(menuId: string, open: boolean): void;
-	closeOthers(exceptMenuId: string): void;
-	cancelClose(): void;
-	closeWithDelay(): void;
-};
-
-export type MenubarProps = Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'role'> & {
-	orientation?: MenubarOrientation;
-	/** Force open-on-hover even when no menu is open. When omitted, follows open menu state. */
-	openOnHover?: boolean | undefined;
-	/** Delay before closing after pointer leaves (ms). @default 150 */
-	closeDelay?: number;
+export interface MenubarState {
 	/**
-	 * Whether menus in this menubar lock document scroll when open.
+	 * The orientation of the menubar.
+	 */
+	orientation: MenuRootOrientation;
+	/**
+	 * Whether the menubar is modal.
+	 */
+	modal: boolean;
+	/**
+	 * Whether any submenu within the menubar is open.
+	 */
+	hasSubmenuOpen: boolean;
+}
+
+export interface MenubarProps
+	extends
+		Omit<HTMLAttributes<HTMLDivElement>, 'class' | 'style' | 'children'>,
+		BaseUIComponentProps<MenubarState, HTMLDivElement> {
+	/**
+	 * Whether the menubar is modal.
 	 * @default true
 	 */
-	modal?: boolean;
-	children?: Snippet;
-};
+	modal?: boolean | undefined;
+	/**
+	 * Whether the whole menubar is disabled.
+	 * @default false
+	 */
+	disabled?: boolean | undefined;
+	/**
+	 * The orientation of the menubar.
+	 * @default 'horizontal'
+	 */
+	orientation?: MenuRootOrientation | undefined;
+	/**
+	 * Whether to loop keyboard focus back to the first item
+	 * when the end of the list is reached while using the arrow keys.
+	 * @default true
+	 */
+	loopFocus?: boolean | undefined;
+	children?: Snippet | undefined;
+}

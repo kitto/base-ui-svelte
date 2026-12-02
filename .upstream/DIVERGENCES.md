@@ -14,6 +14,16 @@ The API parity script reads this file.
 - Internal leave handlers listen to native `pointerleave` and `mouseleave`. React derives them from `pointerout` and `mouseout`, so a dispatched `pointerout` alone reaches them in Base UI and not here. Real pointers fire both, so user-facing behavior matches.
 - Namespaced types (`Dialog.Root.Props`, `Dialog.Root.Actions`) are flat exports (`DialogRootProps`, `DialogRootActions`). Svelte components cannot carry type namespaces.
 
+## CSPProvider
+
+- `CspProvider` is also exported as an alias of `CSPProvider`, with `CspContext` and `CspProviderProps` as aliases of the 1.9 types. Kept for base-ui-svelte compatibility.
+- `useNonce()` is also exported: it reads the nonce from the nearest `CSPProvider`. Base UI keeps its CSP context internal. Kept for base-ui-svelte compatibility.
+
+## DirectionProvider
+
+- `useDirection()` returns the direction when the calling component initialises, as base-ui-svelte's did, and does not update when the provider's `direction` changes. Base UI's hook re-renders the caller. Base UI parts read the direction through an internal getter and follow changes.
+- `DirectionContext` (the context's `{ direction }` shape) is also exported. Kept for base-ui-svelte compatibility.
+
 ## Dialog and AlertDialog
 
 - `createHandle` is also exported at the module root as an alias of `createDialogHandle` / `createAlertDialogHandle`, for base-ui-svelte compatibility. `Dialog.createHandle` is unchanged.
@@ -25,6 +35,19 @@ The API parity script reads this file.
 - `Menu.Root` `children` is a snippet that receives `{ payload }`, in place of Base UI's payload render function.
 - `createHandle` is also exported at the module root as an alias of `createMenuHandle`. `Menu.createHandle` is unchanged.
 - Not exported yet: `Menu.FilterProvider`, `Menu.Input`, `Menu.List`, `Menu.Clear`, `Menu.Empty`, `Menu.useFilter`. Pending the filter port.
+
+## ContextMenu
+
+- `ContextMenu.Viewport` (with `ContextMenuViewportProps` and `ContextMenuViewportState`) is also exported, as `Menu.Viewport`. Base UI 1.9's ContextMenu has no `Viewport` part. Kept for base-ui-svelte compatibility.
+- The `ContextMenuContext` type from base-ui-svelte is no longer exported. Base UI keeps its root context internal.
+- `ContextMenu.Separator` is the shared `Separator`, as in Base UI; base-ui-svelte had a ContextMenu-specific one.
+- Menu's divergences apply to the shared parts (bindable `checked` and `value`, item `children` snippets).
+
+## Menubar
+
+- `openOnHover` and `closeDelay` from base-ui-svelte are removed. Base UI 1.9 opens menubar menus on hover once one is open, and has no menubar close delay.
+- The `MenubarContext` type from base-ui-svelte is no longer exported. Base UI keeps it internal.
+- `MenubarOrientation` is also exported, as an alias of `Menu.Root.Orientation`. Kept for base-ui-svelte compatibility.
 
 ## Field
 
@@ -66,7 +89,6 @@ The API parity script reads this file.
 - `Select.Value` `children` is a snippet that receives the value, in place of Base UI's render function. `placeholder` is text or a snippet.
 - The types `SelectItemContext`, `SelectGroupContext`, `SelectValue`, `SelectItemsProp` and `SelectCollectionItem` from base-ui-svelte are no longer exported. `SelectContext` is kept and is now the root store type.
 - base-ui-svelte's behaviour changed to Base UI 1.9's: `Select.Value` shows the raw value unless Root gets `items` or `itemToStringLabel`, `onValueChange`'s second argument is change event details (not the DOM event), `Select.Separator` renders `role="presentation"`, and the closed popup stays mounted (hidden) after its first open.
-- `disableStyleElements` from the CSP provider is not read yet: the scrollbar style element always renders. PENDING(csp-provider).
 - Popup content portals into a separate Svelte root, which updates after the Root's effects. List navigation retries its first highlight once more than Base UI to wait for the portaled items to register.
 - A press on content that a nested portal (not a Base UI popup) moves out of `Select.Popup`'s DOM counts as an outside press. React portals keep their React parent, so Base UI treats it as inside.
 - A `disabled` change reaches items before their next click is handled. React runs descendant ref callbacks before the Root syncs `disabled` into its store, so one click can still commit in Base UI.
@@ -164,7 +186,6 @@ The API parity script reads this file.
 ## ScrollArea
 
 - The style element that hides the native scrollbar is rendered through `<svelte:head>`. Base UI renders `<style href precedence>`, which React 19 hoists into the head and deduplicates; here each Root adds its own copy. Same rules and nonce.
-- `disableStyleElements` from the CSP provider is not read yet: the style element always renders. PENDING(csp-provider).
 - `ScrollAreaContext` is also exported: the root context type. Kept for base-ui-svelte compatibility. `ScrollAreaOrientation` is kept for the same reason.
 - `ScrollArea.Root` hover tracking listens for the native `pointerenter`, so a dispatched `pointerover` alone does not set `data-hovering`. React derives `onPointerEnter` from `pointerover`.
 

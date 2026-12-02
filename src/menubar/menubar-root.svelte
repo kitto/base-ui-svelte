@@ -1,171 +1,110 @@
-<script lang="ts">
-	import { setContext } from 'svelte';
-	import { useId } from '../internal/controllable.svelte.js';
-	import { MENUBAR_CONTEXT } from '../internal/context-keys.js';
-	import { createHoverDelay } from '../internal/hover-delay.svelte.js';
-	import { legacyMergeProps as mergeProps } from '../internal/legacy-merge-props.js';
-	import type {
-		MenubarContext,
-		MenubarMenuEntry,
-		MenubarProps,
-		MenubarTriggerEntry,
-	} from './types.js';
+<!-- Ported from mui/base-ui packages/react/src/menubar/Menubar.tsx @ v1.9.0 -->
+<script lang="ts" module>
+	import type { StateAttributesMapping } from '../base/react/internals/getStateAttributesProps.js';
+	import * as MenubarDataAttributes from '../base/react/menubar/MenubarDataAttributes.js';
+	import type { MenubarState } from './types.js';
 
+	const menubarStateAttributesMapping: StateAttributesMapping<MenubarState> = {
+		hasSubmenuOpen(value) {
+			return value ? { [MenubarDataAttributes.hasSubmenuOpen]: '' } : null;
+		},
+	};
+</script>
+
+<script lang="ts">
+	import FloatingTree from '../base/react/floating-ui-react/components/FloatingTree.component.svelte';
+	import CompositeRoot from '../base/react/internals/composite/root/CompositeRoot.svelte';
+	import { useBaseUiId } from '../base/react/internals/useBaseUiId.js';
+	import { setMenubarContext } from '../base/react/menubar/MenubarContext.svelte.js';
+	import MenubarContent from '../base/react/menubar/MenubarContent.svelte';
+	import type { MenubarProps } from './types.js';
+
+	/**
+	 * The container for menus.
+	 *
+	 * Documentation: [Base UI Menubar](https://base-ui.com/react/components/menubar)
+	 */
 	let {
 		orientation = 'horizontal',
-		openOnHover: openOnHoverProp,
-		closeDelay = 150,
-		modal = true,
+		loopFocus = true,
+		render,
 		class: className,
+		modal = true,
+		disabled = false,
+		id: idProp,
 		style,
-		id = useId('menubar'),
+		ref = $bindable(null),
 		children,
-		...rest
+		...elementProps
 	}: MenubarProps = $props();
 
-	let menus = $state<MenubarMenuEntry[]>([]);
-	let triggers = $state<MenubarTriggerEntry[]>([]);
-	let openMenuId = $state<string | null>(null);
+	let contentElement = $state.raw<HTMLElement | null>(null);
+	let hasSubmenuOpen = $state(false);
 
-	const openOnHover = $derived(
-		openOnHoverProp !== undefined ? openOnHoverProp : openMenuId != null,
-	);
-	const hover = createHoverDelay(
-		() => 0,
-		() => closeDelay,
-	);
+	const uid = $props.id();
+	const id = $derived(useBaseUiId(idProp ?? undefined, uid));
 
-	function registerMenu(entry: MenubarMenuEntry): () => void {
-		queueMicrotask(() => {
-			const index = menus.findIndex((menu) => menu.id === entry.id);
-			if (index >= 0) {
-				menus[index] = entry;
-			} else {
-				menus.push(entry);
-			}
-		});
-		return () => {
-			menus = menus.filter((menu) => menu.id !== entry.id);
-			if (openMenuId === entry.id) {
-				openMenuId = null;
-			}
-		};
-	}
-
-	function registerTrigger(menuId: string, element: HTMLElement): () => void {
-		queueMicrotask(() => {
-			const index = triggers.findIndex((trigger) => trigger.menuId === menuId);
-			const entry: MenubarTriggerEntry = { menuId, element };
-			if (index >= 0) {
-				triggers[index] = entry;
-			} else {
-				triggers.push(entry);
-			}
-		});
-		return () => {
-			triggers = triggers.filter((trigger) => trigger.menuId !== menuId);
-		};
-	}
-
-	function closeOthers(exceptMenuId: string): void {
-		for (const menu of menus) {
-			if (menu.id !== exceptMenuId && menu.getOpen()) {
-				menu.setOpen(false, 'imperative-action');
-			}
-		}
-	}
-
-	function onMenuOpenChange(menuId: string, open: boolean): void {
-		if (open) {
-			hover.cancel();
-			closeOthers(menuId);
-			openMenuId = menuId;
-			return;
-		}
-		if (openMenuId === menuId) {
-			openMenuId = menus.some((menu) => menu.id !== menuId && menu.getOpen())
-				? (menus.find((menu) => menu.id !== menuId && menu.getOpen())?.id ?? null)
-				: null;
-		}
-	}
-
-	function cancelClose(): void {
-		hover.cancel();
-	}
-
-	function closeWithDelay(): void {
-		hover.closeWithDelay(() => {
-			const idToClose = openMenuId;
-			if (idToClose == null) return;
-			const menu = menus.find((entry) => entry.id === idToClose);
-			menu?.setOpen(false, 'trigger-hover');
-		});
-	}
-
-	function moveFocus(fromMenuId: string, direction: 1 | -1): void {
-		if (triggers.length === 0) return;
-		const currentIndex = triggers.findIndex((trigger) => trigger.menuId === fromMenuId);
-		if (currentIndex < 0) return;
-
-		const nextIndex = (currentIndex + direction + triggers.length) % triggers.length;
-		const next = triggers[nextIndex];
-		if (!next) return;
-
-		const shouldOpen = openMenuId != null || menus.some((menu) => menu.getOpen());
-		hover.cancel();
-		closeOthers(next.menuId);
-		if (shouldOpen) {
-			const nextMenu = menus.find((menu) => menu.id === next.menuId);
-			nextMenu?.setOpen(true, 'imperative-action');
-			openMenuId = next.menuId;
-		} else {
-			openMenuId = null;
-		}
-		next.element.focus();
-	}
-
-	$effect(() => {
-		return () => {
-			hover.dispose();
-		};
+	const menubarState: MenubarState = $derived({
+		orientation,
+		modal,
+		hasSubmenuOpen,
 	});
 
-	setContext(MENUBAR_CONTEXT, {
-		get orientation() {
-			return orientation;
+	const allowMouseUpTriggerRef = { current: false };
+
+	function setContentElement(element: HTMLElement | null) {
+		contentElement = element;
+	}
+
+	setMenubarContext({
+		get contentElement() {
+			return contentElement;
 		},
-		get openOnHover() {
-			return openOnHover;
+		setContentElement,
+		setHasSubmenuOpen(open: boolean) {
+			hasSubmenuOpen = open;
 		},
-		get closeDelay() {
-			return closeDelay;
+		get hasSubmenuOpen() {
+			return hasSubmenuOpen;
 		},
 		get modal() {
 			return modal;
 		},
-		registerMenu,
-		registerTrigger,
-		moveFocus,
-		onMenuOpenChange,
-		closeOthers,
-		cancelClose,
-		closeWithDelay,
-	} satisfies MenubarContext);
+		get disabled() {
+			return disabled;
+		},
+		get orientation() {
+			return orientation;
+		},
+		allowMouseUpTriggerRef,
+		get rootId() {
+			return id;
+		},
+	});
 
-	const rootProps: Record<string, unknown> = $derived(
-		mergeProps(rest, {
-			id,
-			role: 'menubar',
-			class: className,
-			style,
-			'aria-orientation': orientation,
-			'data-orientation': orientation,
-		}),
-	);
+	const defaultProps = $derived({ role: 'menubar', id, 'aria-orientation': orientation });
 </script>
 
-<div {...rootProps} style={typeof rootProps.style === 'string' ? rootProps.style : undefined}>
-	{#if children}
-		{@render children()}
-	{/if}
-</div>
+{#snippet content()}
+	{@render children?.()}
+{/snippet}
+
+<FloatingTree>
+	<MenubarContent>
+		<CompositeRoot
+			{render}
+			class={className}
+			{style}
+			state={menubarState}
+			stateAttributesMapping={menubarStateAttributesMapping}
+			bind:ref
+			refs={[setContentElement]}
+			props={[defaultProps, elementProps]}
+			{orientation}
+			{loopFocus}
+			enableHomeAndEndKeys
+			highlightItemOnHover={hasSubmenuOpen}
+			children={children ? content : undefined}
+		/>
+	</MenubarContent>
+</FloatingTree>

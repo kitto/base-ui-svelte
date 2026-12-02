@@ -91,7 +91,7 @@
 	import { SCROLL_EDGE_TOLERANCE_PX } from '../base/react/utils/scrollEdges.js';
 	import { useDirection } from '../base/react/internals/direction-context/DirectionContext.svelte.js';
 	import * as SelectPositionerCssVars from '../base/react/select/positioner/SelectPositionerCssVars.js';
-	import { useNonce } from '../csp-provider/use-nonce.js';
+	import { useCSPContext } from '../base/react/internals/csp-context/CSPContext.js';
 	import { mergeProps } from '../internal/merge-props.js';
 	import RenderElement from '../internal/render-element.svelte';
 	import type { SelectPopupProps, SelectPopupState } from './types.js';
@@ -121,9 +121,7 @@
 	const insideToolbar = useToolbarRootContext(true) != null;
 	const direction = useDirection();
 
-	// PENDING(csp-provider): Base UI reads `nonce` and `disableStyleElements` from its CSP context.
-	// The snapshot CSPProvider only carries `nonce`.
-	const nonce = useNonce();
+	const csp = useCSPContext();
 
 	const id = $derived(store.useState('id'));
 	const open = $derived(store.useState('open'));
@@ -547,7 +545,9 @@
 	});
 </script>
 
-<DisableScrollbarStyle {nonce} />
+{#if !csp.disableStyleElements}
+	<DisableScrollbarStyle nonce={csp.nonce} />
+{/if}
 <FloatingFocusManager
 	context={floatingRootContext}
 	modal={false}

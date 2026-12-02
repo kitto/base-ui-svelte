@@ -94,17 +94,76 @@ describe('<Menu.Positioner />', () => {
 		refInstanceof: window.HTMLDivElement,
 	}));
 
-	// PENDING(context-menu): ContextMenu is still the inherited snapshot, which does not render
-	// through the ported Menu parts.
 	describe('layout viewport', () => {
-		// oxlint-disable-next-line vitest/no-disabled-tests
-		it.skip('uses the layout viewport for a root context menu', async () => {});
-		// oxlint-disable-next-line vitest/no-disabled-tests
-		it.skip('disables cross-axis shifting when side collision avoidance is flip', async () => {});
-		// oxlint-disable-next-line vitest/no-disabled-tests
-		it.skip('preserves explicit context-menu placement and offsets', async () => {});
-		// oxlint-disable-next-line vitest/no-disabled-tests
-		it.skip('uses the visual viewport for a context menu submenu', async () => {});
+		it('uses the layout viewport for a root context menu', async () => {
+			await render(svelte`
+				<ContextMenu.Root open>
+					<ContextMenu.Portal>
+						<ContextMenu.Positioner>
+							<ContextMenu.Popup>Popup</ContextMenu.Popup>
+						</ContextMenu.Positioner>
+					</ContextMenu.Portal>
+				</ContextMenu.Root>
+			`);
+
+			expect(useAnchorPositioningSpy.mock.lastCall?.[0].shift).toEqual({
+				crossAxis: true,
+				rootBoundary: 'layoutViewport',
+			});
+		});
+
+		it('disables cross-axis shifting when side collision avoidance is flip', async () => {
+			await render(svelte`
+				<ContextMenu.Root open>
+					<ContextMenu.Portal>
+						<ContextMenu.Positioner collisionAvoidance={{ side: 'flip' }}>
+							<ContextMenu.Popup>Popup</ContextMenu.Popup>
+						</ContextMenu.Positioner>
+					</ContextMenu.Portal>
+				</ContextMenu.Root>
+			`);
+
+			expect(useAnchorPositioningSpy.mock.lastCall?.[0].shift).toEqual({
+				crossAxis: false,
+				rootBoundary: 'layoutViewport',
+			});
+		});
+
+		it('preserves explicit context-menu placement and offsets', async () => {
+			await render(svelte`
+				<ContextMenu.Root open>
+					<ContextMenu.Portal>
+						<ContextMenu.Positioner side="right" align="center" sideOffset={11} alignOffset={13}>
+							<ContextMenu.Popup>Popup</ContextMenu.Popup>
+						</ContextMenu.Positioner>
+					</ContextMenu.Portal>
+				</ContextMenu.Root>
+			`);
+
+			expect(useAnchorPositioningSpy.mock.lastCall?.[0]).toMatchObject({
+				side: 'right',
+				align: 'center',
+				sideOffset: 11,
+				alignOffset: 13,
+			});
+		});
+
+		it('uses the visual viewport for a context menu submenu', async () => {
+			await render(svelte`
+				<ContextMenu.Root open>
+					<ContextMenu.SubmenuRoot defaultOpen>
+						<ContextMenu.Portal>
+							<ContextMenu.Positioner>
+								<ContextMenu.Popup>Popup</ContextMenu.Popup>
+							</ContextMenu.Positioner>
+						</ContextMenu.Portal>
+					</ContextMenu.SubmenuRoot>
+				</ContextMenu.Root>
+			`);
+
+			expect(useAnchorPositioningSpy).toHaveBeenCalled();
+			expect(useAnchorPositioningSpy.mock.lastCall?.[0].shift).toBe(undefined);
+		});
 	});
 
 	it('closes an open submenu with a sibling reason when its controlled parent closes', async () => {

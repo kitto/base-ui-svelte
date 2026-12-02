@@ -16,7 +16,6 @@ export const MENU_GROUP_CONTEXT = Symbol('base-ui-svelte.menu-group');
 export const MENU_CHECKBOX_ITEM_CONTEXT = Symbol('base-ui-svelte.menu-checkbox-item');
 export const MENU_RADIO_GROUP_CONTEXT = Symbol('base-ui-svelte.menu-radio-group');
 export const MENU_RADIO_ITEM_CONTEXT = Symbol('base-ui-svelte.menu-radio-item');
-export const MENUBAR_CONTEXT = Symbol('base-ui-svelte.menubar');
 export const CONTEXT_MENU_CONTEXT = Symbol('base-ui-svelte.context-menu');
 export const CONTEXT_MENU_GROUP_CONTEXT = Symbol('base-ui-svelte.context-menu-group');
 export const CONTEXT_MENU_CHECKBOX_ITEM_CONTEXT = Symbol(
