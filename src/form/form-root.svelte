@@ -88,11 +88,13 @@
 		untrack(focusFirstInvalid);
 	});
 
+	// `useImperativeHandle(actionsRef, …)`, which also clears the ref on unmount.
 	$effect.pre(() => {
-		if (!actionsRef) {
-			return;
+		const ref = actionsRef;
+		if (!ref) {
+			return undefined;
 		}
-		actionsRef.current = {
+		ref.current = {
 			validate(fieldName?: string) {
 				if (fieldName) {
 					Array.from(formRef.current.fields.values())
@@ -104,6 +106,9 @@
 					});
 				}
 			},
+		};
+		return () => {
+			ref.current = null;
 		};
 	});
 

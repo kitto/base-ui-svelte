@@ -1,0 +1,31 @@
+// Svelte-only: the relay that stands in for React's event bubbling through portals
+// (src/base/react/internals/portalEventRelay.ts).
+import { describe, expect, it, vi } from 'vitest';
+import { relayNestedPopupEvents } from '../src/base/react/internals/portalEventRelay.js';
+
+describe('relayNestedPopupEvents', () => {
+	it('relays events from a nested popup in an iframe document', () => {
+		const iframe = document.createElement('iframe');
+		document.body.appendChild(iframe);
+		try {
+			const win = iframe.contentWindow as Window & typeof globalThis;
+			const doc = win.document;
+			doc.body.innerHTML =
+				'<div id="container"><button aria-controls="popup">Open</button></div>' +
+				'<div id="popup"><input id="inside" /></div>';
+			const handler = vi.fn();
+			const cleanup = relayNestedPopupEvents(['keydown'], () => ({ keydown: handler }))(
+				doc.getElementById('container')!,
+			);
+
+			doc
+				.getElementById('inside')!
+				.dispatchEvent(new win.KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+
+			expect(handler).toHaveBeenCalledTimes(1);
+			cleanup?.();
+		} finally {
+			iframe.remove();
+		}
+	});
+});
