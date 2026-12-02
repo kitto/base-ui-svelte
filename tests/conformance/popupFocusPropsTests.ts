@@ -72,8 +72,10 @@ export function popupFocusPropsTests(config: PopupFocusPropsTestsConfig) {
 
 	function expectClosed() {
 		if (alwaysMounted) {
+			// oxlint-disable-next-line vitest/no-conditional-expect
 			expect(screen.getByText('Close')).toBeInaccessible();
 		} else {
+			// oxlint-disable-next-line vitest/no-conditional-expect
 			expect(screen.queryByText('Close')).toBe(null);
 		}
 	}

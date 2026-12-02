@@ -12,7 +12,6 @@
 		parentContext,
 		isDrawer,
 	}: {
-		// eslint-disable-next-line @typescript-eslint/no-explicit-any
 		store: DialogStore<any>;
 		parentContext: DialogStore<unknown>['context'] | undefined;
 		isDrawer: boolean;
