@@ -1,10 +1,25 @@
 import '@testing-library/jest-dom/vitest';
 import { cleanup } from '@testing-library/svelte';
-import { afterEach, expect } from 'vitest';
+import { afterEach, expect, vi } from 'vitest';
 import { toHaveNoViolations } from './tests/utils/axe.js';
+import { resetAnimationFrameScheduler } from './src/base/utils/useAnimationFrame.js';
 
 expect.extend({ toHaveNoViolations });
 
+// Mirrors mui/base-ui test/setupVitest.ts: animations are off unless a test turns them on, and
+// jsdom's requestAnimationFrame runs on a timer.
+globalThis.BASE_UI_ANIMATIONS_DISABLED = true;
+
+if (typeof window !== 'undefined' && window.navigator?.userAgent?.includes('jsdom')) {
+	globalThis.requestAnimationFrame = (cb) => {
+		setTimeout(() => cb(0), 0);
+		return 0;
+	};
+}
+
 afterEach(() => {
 	cleanup();
+	vi.resetAllMocks();
+	globalThis.BASE_UI_ANIMATIONS_DISABLED = true;
+	resetAnimationFrameScheduler();
 });
