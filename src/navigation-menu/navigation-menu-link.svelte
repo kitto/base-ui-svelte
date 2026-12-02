@@ -1,27 +1,69 @@
+<!-- Ported from mui/base-ui packages/react/src/navigation-menu/link/NavigationMenuLink.tsx @ v1.9.0 -->
 <script lang="ts">
-	import { getContext } from 'svelte';
-	import { NAVIGATION_MENU_CONTEXT } from '../internal/context-keys.js';
-	import { legacyMergeProps as mergeProps } from '../internal/legacy-merge-props.js';
-	import type { NavigationMenuContext, NavigationMenuLinkProps } from './types.js';
+	import { useFloatingTree } from '../base/react/floating-ui-react/components/FloatingTree.svelte.js';
+	import {
+		useNavigationMenuRootContext,
+		useNavigationMenuTreeContext,
+	} from '../base/react/navigation-menu/root/NavigationMenuRootContext.svelte.js';
+	import { isOutsideMenuEvent } from '../base/react/navigation-menu/utils/isOutsideMenuEvent.js';
+	import CompositeItem from '../base/react/internals/composite/item/CompositeItem.svelte';
+	import { createChangeEventDetails } from '../base/react/internals/createBaseUIEventDetails.js';
+	import { REASONS } from '../base/react/internals/reasons.js';
+	import type { NavigationMenuLinkProps, NavigationMenuLinkState } from './types.js';
 
-	let { class: className, style, children, ...rest }: NavigationMenuLinkProps = $props();
+	let {
+		render,
+		class: className,
+		style,
+		active = false,
+		closeOnClick = false,
+		ref = $bindable(null),
+		children,
+		...elementProps
+	}: NavigationMenuLinkProps = $props();
 
-	const root = getContext<NavigationMenuContext>(NAVIGATION_MENU_CONTEXT);
+	const root = useNavigationMenuRootContext();
+	const getNodeId = useNavigationMenuTreeContext();
+	const tree = useFloatingTree();
 
-	const mergedProps: Record<string, unknown> = $derived(
-		mergeProps(rest, {
-			class: className,
-			style,
-			role: 'menuitem',
-			onpointerenter: () => {
-				root.close();
-			},
-		}),
-	);
+	const linkState: NavigationMenuLinkState = $derived({
+		active,
+	});
+
+	const defaultProps = $derived({
+		'aria-current': active ? ('page' as const) : undefined,
+		tabindex: undefined,
+		onclick(event: MouseEvent) {
+			if (closeOnClick) {
+				root.setValue(null, createChangeEventDetails(REASONS.linkPress, event));
+			}
+		},
+		onfocusout(event: FocusEvent) {
+			const popupElement = root.popupElement;
+			if (
+				root.positionerElement &&
+				popupElement &&
+				isOutsideMenuEvent(
+					{
+						currentTarget: event.currentTarget as HTMLElement,
+						relatedTarget: event.relatedTarget as HTMLElement | null,
+					},
+					{ popupElement, rootRef: root.rootRef, tree, nodeId: getNodeId() },
+				)
+			) {
+				root.setValue(null, createChangeEventDetails(REASONS.focusOut, event));
+			}
+		},
+	});
 </script>
 
-<a {...mergedProps} style={typeof mergedProps.style === 'string' ? mergedProps.style : undefined}>
-	{#if children}
-		{@render children()}
-	{/if}
-</a>
+<CompositeItem
+	tag="a"
+	{render}
+	class={className}
+	{style}
+	state={linkState}
+	bind:ref
+	props={[defaultProps, elementProps]}
+	{children}
+/>

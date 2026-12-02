@@ -1,48 +1,47 @@
-import Root from './navigation-menu-root.svelte';
-import List from './navigation-menu-list.svelte';
-import Item from './navigation-menu-item.svelte';
-import Trigger from './navigation-menu-trigger.svelte';
-import Icon from './navigation-menu-icon.svelte';
-import Content from './navigation-menu-content.svelte';
-import Link from './navigation-menu-link.svelte';
-import Portal from './navigation-menu-portal.svelte';
-import Backdrop from './navigation-menu-backdrop.svelte';
-import Positioner from './navigation-menu-positioner.svelte';
-import Popup from './navigation-menu-popup.svelte';
-import Arrow from './navigation-menu-arrow.svelte';
-import Viewport from './navigation-menu-viewport.svelte';
-
-export const NavigationMenu = {
-	Root,
-	List,
-	Item,
-	Trigger,
-	Icon,
-	Content,
-	Link,
-	Portal,
-	Backdrop,
-	Positioner,
-	Popup,
-	Arrow,
-	Viewport,
-};
+export * as NavigationMenu from './index.parts.js';
 
 export type {
 	NavigationMenuRootProps,
+	NavigationMenuRootState,
+	NavigationMenuRootActions,
+	NavigationMenuRootChangeEventReason,
+	NavigationMenuRootChangeEventDetails,
 	NavigationMenuListProps,
+	NavigationMenuListState,
 	NavigationMenuItemProps,
+	NavigationMenuItemState,
 	NavigationMenuTriggerProps,
+	NavigationMenuTriggerState,
 	NavigationMenuIconProps,
+	NavigationMenuIconState,
 	NavigationMenuContentProps,
+	NavigationMenuContentState,
 	NavigationMenuLinkProps,
+	NavigationMenuLinkState,
 	NavigationMenuPortalProps,
+	NavigationMenuPortalState,
 	NavigationMenuBackdropProps,
+	NavigationMenuBackdropState,
 	NavigationMenuPositionerProps,
+	NavigationMenuPositionerState,
 	NavigationMenuPopupProps,
+	NavigationMenuPopupState,
 	NavigationMenuArrowProps,
+	NavigationMenuArrowState,
 	NavigationMenuViewportProps,
+	NavigationMenuViewportState,
 	NavigationMenuContext,
 	NavigationMenuItemContext,
 	NavigationMenuOrientation,
 } from './types.js';
+
+export * as NavigationMenuContentDataAttributes from '../base/react/navigation-menu/content/NavigationMenuContentDataAttributes.js';
+export * as NavigationMenuTriggerDataAttributes from '../base/react/navigation-menu/trigger/NavigationMenuTriggerDataAttributes.js';
+export * as NavigationMenuPositionerCssVariables from '../base/react/navigation-menu/positioner/NavigationMenuPositionerCssVars.js';
+export * as NavigationMenuPositionerDataAttributes from '../base/react/navigation-menu/positioner/NavigationMenuPositionerDataAttributes.js';
+export * as NavigationMenuBackdropDataAttributes from '../base/react/navigation-menu/backdrop/NavigationMenuBackdropDataAttributes.js';
+export * as NavigationMenuPopupCssVariables from '../base/react/navigation-menu/popup/NavigationMenuPopupCssVars.js';
+export * as NavigationMenuPopupDataAttributes from '../base/react/navigation-menu/popup/NavigationMenuPopupDataAttributes.js';
+export * as NavigationMenuArrowDataAttributes from '../base/react/navigation-menu/arrow/NavigationMenuArrowDataAttributes.js';
+export * as NavigationMenuLinkDataAttributes from '../base/react/navigation-menu/link/NavigationMenuLinkDataAttributes.js';
+export * as NavigationMenuIconDataAttributes from '../base/react/navigation-menu/icon/NavigationMenuIconDataAttributes.js';

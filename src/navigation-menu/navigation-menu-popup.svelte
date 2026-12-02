@@ -1,74 +1,73 @@
+<!-- Ported from mui/base-ui packages/react/src/navigation-menu/popup/NavigationMenuPopup.tsx @ v1.9.0 -->
 <script lang="ts">
-	import { getContext } from 'svelte';
-	import { NAVIGATION_MENU_CONTEXT } from '../internal/context-keys.js';
-	import { createDismiss } from '../internal/dismiss.svelte.js';
-	import { legacyMergeProps as mergeProps } from '../internal/legacy-merge-props.js';
-	import type { NavigationMenuContext, NavigationMenuPopupProps } from './types.js';
+	import { useNavigationMenuRootContext } from '../base/react/navigation-menu/root/NavigationMenuRootContext.svelte.js';
+	import { useNavigationMenuPositionerContext } from '../base/react/navigation-menu/positioner/NavigationMenuPositionerContext.svelte.js';
+	import { useDirection } from '../base/react/internals/direction-context/DirectionContext.svelte.js';
+	import { useBaseUiId } from '../base/react/internals/useBaseUiId.js';
+	import { popupTransitionStateMapping } from '../base/react/utils/popupStateMapping.js';
+	import { getDisabledMountTransitionStyles } from '../base/react/internals/getDisabledMountTransitionStyles.js';
+	import { mergeProps } from '../internal/merge-props.js';
+	import RenderElement from '../internal/render-element.svelte';
+	import type { NavigationMenuPopupProps, NavigationMenuPopupState } from './types.js';
 
-	let { class: className, style, children, ...rest }: NavigationMenuPopupProps = $props();
+	let {
+		render,
+		class: className,
+		style,
+		id: idProp,
+		ref = $bindable(null),
+		children,
+		...elementProps
+	}: NavigationMenuPopupProps = $props();
 
-	const ctx = getContext<NavigationMenuContext>(NAVIGATION_MENU_CONTEXT);
+	const uid = $props.id();
+	const root = useNavigationMenuRootContext();
+	const positioning = useNavigationMenuPositionerContext();
+	const direction = useDirection();
 
-	let popupEl = $state<HTMLElement | null>(null);
+	const id = $derived(useBaseUiId(idProp ?? undefined, uid));
 
-	$effect(() => {
-		ctx.refs.popup = popupEl;
-		return () => {
-			if (ctx.refs.popup === popupEl) {
-				ctx.refs.popup = null;
-			}
-		};
+	const popupState: NavigationMenuPopupState = $derived({
+		open: root.open,
+		transitionStatus: root.transitionStatus,
+		side: positioning.side,
+		align: positioning.align,
+		anchorHidden: positioning.anchorHidden,
 	});
 
-	$effect(() => {
-		ctx.presence.setNode(popupEl);
-		return () => ctx.presence.setNode(null);
-	});
-
-	createDismiss({
-		get enabled() {
-			return ctx.open;
-		},
-		refs: () => [
-			ctx.refs.popup,
-			ctx.refs.positioner,
-			ctx.refs.list,
-			...Array.from(ctx.refs.triggers.values()),
-		],
-		onDismiss: () => {
-			ctx.close();
-		},
-		dismissOnEscape: true,
-		dismissOnOutsidePress: true,
-	});
-
-	const mergedProps: Record<string, unknown> = $derived(
-		mergeProps(rest, {
-			id: ctx.popupId,
-			class: className,
-			style,
-			'data-open': ctx.open ? '' : undefined,
-			'data-closed': !ctx.open || ctx.presence.isEnding ? '' : undefined,
-			'data-starting-style': ctx.presence.isStarting ? '' : undefined,
-			'data-ending-style': ctx.presence.isEnding ? '' : undefined,
-			onpointerenter: () => {
-				ctx.cancelClose();
-			},
-			onpointerleave: () => {
-				ctx.closeWithDelay();
-			},
-		}),
+	// Ensure popup size transitions correctly when anchored to `bottom` (side=top) or `right` (side=left).
+	const isPhysicalLeft = $derived(
+		positioning.side === 'left' ||
+			(direction() === 'rtl'
+				? positioning.side === 'inline-end'
+				: positioning.side === 'inline-start'),
 	);
+	const isOriginSide = $derived(positioning.side === 'top' || isPhysicalLeft);
 </script>
 
-{#if ctx.presence.isPresent}
-	<div
-		{...mergedProps}
-		bind:this={popupEl}
-		style={typeof mergedProps.style === 'string' ? mergedProps.style : undefined}
-	>
-		{#if children}
-			{@render children()}
-		{/if}
-	</div>
-{/if}
+<RenderElement
+	tag="nav"
+	{render}
+	class={className}
+	{style}
+	state={popupState}
+	bind:ref
+	refs={[root.setPopupElement]}
+	stateAttributesMapping={popupTransitionStateMapping}
+	props={mergeProps(
+		{
+			id,
+			tabindex: -1,
+			style: isOriginSide
+				? {
+						position: 'absolute',
+						[positioning.side === 'top' ? 'bottom' : 'top']: '0',
+						[isPhysicalLeft ? 'right' : 'left']: '0',
+					}
+				: {},
+		},
+		getDisabledMountTransitionStyles(root.transitionStatus),
+		elementProps,
+	)}
+	{children}
+/>

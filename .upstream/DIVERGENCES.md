@@ -192,6 +192,12 @@ The API parity script reads this file.
 - `ScrollAreaContext` is also exported: the root context type. Kept for base-ui-svelte compatibility. `ScrollAreaOrientation` is kept for the same reason.
 - `ScrollArea.Root` hover tracking listens for the native `pointerenter`, so a dispatched `pointerover` alone does not set `data-hovering`. React derives `onPointerEnter` from `pointerover`.
 
+## NavigationMenu
+
+- `NavigationMenu.Root` `value` is bindable (PORTING.md). On change the new value is also written to the prop, so a controlled `value` that is not bound is overridden locally until the parent passes a new value; Base UI keeps it fixed.
+- `NavigationMenuContext` (the root context type), `NavigationMenuItemContext` and `NavigationMenuOrientation` are also exported as types. Kept for base-ui-svelte compatibility.
+- `NavigationMenu.Content` moves into the viewport by mounting its subtree there with `mount()`, as `FloatingPortal` does. Events inside it follow the DOM; presses in popups nested in it count as inside the menu through the React tree scope (see `reactTreeScope.ts`).
+
 ## NumberField
 
 - `NumberField.Root` `value` is bindable (PORTING.md). On change the new value is also written to the prop unless `onValueChange` cancels it; Base UI leaves the prop to the parent. A parent that passes `value` without binding it and never mirrors `onValueChange` sees typed text stick, so blur reports no further change where Base UI reports the typed value again.
