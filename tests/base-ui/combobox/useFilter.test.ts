@@ -78,7 +78,7 @@ describe('useComboboxFilter', () => {
     	<script lang="ts">
     		import { useComboboxFilter } from '../../../src/base/react/combobox/root/utils/useFilter.js';
     		let { multiple } = $props();
-    		const filter = useComboboxFilter({ locale: 'en', multiple, value: 'Apple' });
+    		const filter = $derived(useComboboxFilter({ locale: 'en', multiple, value: 'Apple' }));
     	</script>
     	<div>
     		<span data-testid="selected-match">

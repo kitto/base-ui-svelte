@@ -137,7 +137,7 @@
 			{
 				id: popupId,
 				role: inputInsidePopup ? 'dialog' : 'presentation',
-				onfocus(event: FocusEvent) {
+				onfocusin(event: FocusEvent) {
 					const target = getTarget(event) as Element | null;
 					if (
 						openMethod !== 'touch' &&

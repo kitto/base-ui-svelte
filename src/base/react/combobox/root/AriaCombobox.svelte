@@ -1539,7 +1539,7 @@
 			// Combobox keeps focus on the input; item focus would incorrectly sync
 			// list navigation state from DOM focus.
 			props: listNavigationItemProps
-				? { ...listNavigationItemProps, onfocus: undefined }
+				? { ...listNavigationItemProps, onfocusin: undefined }
 				: (EMPTY_OBJECT as HTMLProps),
 			id,
 			selectionMode,

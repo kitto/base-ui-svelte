@@ -19,22 +19,39 @@
 		value = $bindable(),
 		onValueChange,
 		inputValue = $bindable(),
+		onInputValueChange,
 		autoComplete,
 		inputRef = $bindable(),
 		...other
 	}: ComboboxRootProps<Value, Multiple, Item> = $props();
 
+	// The props as they were before the change callbacks ran. A parent that updates its state in
+	// `onValueChange` (accepting, remapping or reverting the change) has answered it, so its value is
+	// left alone, as Base UI leaves a controlled prop to the parent.
+	let valueBeforeChange: unknown;
+	let inputValueBeforeChange: unknown;
+
+	function handleValueChange(...args: Parameters<NonNullable<typeof onValueChange>>) {
+		valueBeforeChange = value;
+		onValueChange?.(...args);
+	}
+
+	function handleInputValueChange(...args: Parameters<NonNullable<typeof onInputValueChange>>) {
+		inputValueBeforeChange = inputValue;
+		onInputValueChange?.(...args);
+	}
+
 	function commitValue(nextValue: any) {
 		// DIVERGENCE: `value` is bindable (PORTING.md), so a controlled combobox writes the new value
 		// back to the parent's binding.
-		if (value !== undefined) {
+		if (value !== undefined && value === valueBeforeChange) {
 			value = nextValue;
 		}
 	}
 
 	function commitInputValue(nextValue: string) {
 		// DIVERGENCE: `inputValue` is bindable, as `value` is.
-		if (inputValue !== undefined) {
+		if (inputValue !== undefined && inputValue === inputValueBeforeChange) {
 			inputValue = nextValue;
 		}
 	}
@@ -45,9 +62,10 @@
 	selectionMode={multiple ? 'multiple' : 'single'}
 	selectedValue={value}
 	defaultSelectedValue={defaultValue}
-	onSelectedValueChange={onValueChange}
+	onSelectedValueChange={handleValueChange}
 	onSelectedValueCommit={commitValue}
 	{inputValue}
+	onInputValueChange={handleInputValueChange}
 	onInputValueCommit={commitInputValue}
 	formAutoComplete={autoComplete}
 	bind:inputRef
