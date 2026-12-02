@@ -738,6 +738,33 @@ describe('<Select.Root />', () => {
 			expect(hiddenInputs[1]).toHaveValue('CA');
 		});
 
+		// Svelte: React keys the per-value inputs by the serialized value and only warns on a
+		// duplicate. A keyed Svelte each block throws on one, so the inputs are not keyed.
+		it('submits values that serialize to the same string', async () => {
+			const items = [
+				{ country: 'United States', code: 'US' },
+				{ country: 'US Virgin Islands', code: 'US' },
+			];
+
+			const { container } = await render(
+				svelte`
+						<script lang="ts">let { items } = $props();</script>
+						<Select.Root name="countries" multiple defaultValue={items} itemToStringValue={(item) => item.code}>
+							<Select.Trigger>
+								<Select.Value />
+							</Select.Trigger>
+						</Select.Root>
+				`,
+				{ props: { items } },
+			);
+
+			// eslint-disable-next-line testing-library/no-container -- No appropriate method on screen since it's a type=hidden input
+			const hiddenInputs = container.querySelectorAll('input[name="countries"]');
+			expect(hiddenInputs).toHaveLength(2);
+			expect(hiddenInputs[0]).toHaveValue('US');
+			expect(hiddenInputs[1]).toHaveValue('US');
+		});
+
 		it('does not invoke itemToStringValue with the value array in multiple mode', async () => {
 			const items = [
 				{ country: 'United States', code: 'US' },
