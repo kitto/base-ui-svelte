@@ -2,11 +2,11 @@ import '@testing-library/jest-dom/vitest';
 import { cleanup } from '@testing-library/svelte';
 import { afterEach, beforeEach, expect, vi } from 'vitest';
 import { toHaveNoViolations } from './tests/utils/axe.js';
-import { toBeInaccessible } from './tests/utils/matchers.js';
+import { toBeInaccessible, toBeVisible } from './tests/utils/matchers.js';
 import { resetAnimationFrameScheduler } from './src/base/utils/useAnimationFrame.js';
 import { reset as resetLoggedMessages } from './src/base/utils/createLogOnce.js';
 
-expect.extend({ toHaveNoViolations, toBeInaccessible });
+expect.extend({ toHaveNoViolations, toBeInaccessible, toBeVisible });
 
 // Vitest's browser mode replaces `process.env.NODE_ENV` reads at build time but has no global
 // `process`, so Base UI tests that save and restore NODE_ENV would throw on the write.

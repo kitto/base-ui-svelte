@@ -1,117 +1,152 @@
+<!-- Ported from mui/base-ui packages/react/src/combobox/positioner/ComboboxPositioner.tsx @ v1.9.0 -->
 <script lang="ts">
-	import { getContext } from 'svelte';
-	import { COMBOBOX_CONTEXT } from '../internal/context-keys.js';
-	import { createPositioner } from '../internal/floating.svelte.js';
-	import { legacyMergeProps as mergeProps } from '../internal/legacy-merge-props.js';
+	import { inertValue } from '../base/utils/inertValue.js';
+	import { useIsoLayoutEffect } from '../base/utils/useIsoLayoutEffect.svelte.js';
 	import {
-		createAnchoredPopupScrollLock,
-		isCoarsePointer,
-	} from '../internal/scroll-lock.svelte.js';
-	import type { ComboboxContext, ComboboxPositionerProps } from './types.js';
+		useComboboxFloatingContext,
+		useComboboxRootContext,
+	} from '../base/react/combobox/root/ComboboxRootContext.js';
+	import {
+		setComboboxPositionerContext,
+		type ComboboxPositionerContext,
+	} from '../base/react/combobox/positioner/ComboboxPositionerContext.js';
+	import { useListEmpty } from '../base/react/combobox/utils/parts.js';
+	import { useAnchorPositioning } from '../base/react/internals/useAnchorPositioning.svelte.js';
+	import { useComboboxPortalContext } from '../base/react/combobox/portal/ComboboxPortalContext.js';
+	import { DROPDOWN_COLLISION_AVOIDANCE } from '../base/react/internals/constants.js';
+	import InternalBackdrop from '../base/react/utils/InternalBackdrop.svelte';
+	import { getPositionerProps } from '../base/react/utils/usePositioner.js';
+	import { popupStateMapping } from '../base/react/utils/popupStateMapping.js';
+	import { useAnchoredPopupScrollLock } from '../base/react/utils/useAnchoredPopupScrollLock.svelte.js';
+	import { mergeProps } from '../internal/merge-props.js';
+	import RenderElement from '../internal/render-element.svelte';
+	import type { ComboboxPositionerProps, ComboboxPositionerState } from './types.js';
 
+	/**
+	 * Positions the popup against the trigger.
+	 * Renders a `<div>` element.
+	 *
+	 * Documentation: [Base UI Combobox](https://base-ui.com/react/components/combobox)
+	 */
 	let {
-		side = 'bottom',
-		align = 'start',
-		sideOffset = 4,
-		alignOffset = 0,
-		collisionPadding = 8,
-		collisionBoundary = null,
-		collisionAvoidance,
-		arrowPadding = 4,
-		sticky = false,
-		positionMethod,
-		anchor = null,
-		disableAnchorTracking = false,
+		render,
 		class: className,
+		anchor,
+		// `useAnchorPositioning` applies the same defaults to the undefined values; the names
+		// remain destructured to exclude the props from `elementProps`.
+		positionMethod,
+		side,
+		align,
+		sideOffset,
+		alignOffset,
+		collisionBoundary = 'clipping-ancestors',
+		collisionPadding,
+		arrowPadding,
+		sticky,
+		disableAnchorTracking = false,
+		collisionAvoidance = DROPDOWN_COLLISION_AVOIDANCE,
 		style,
+		ref = $bindable(null),
 		children,
-		...rest
+		...elementProps
 	}: ComboboxPositionerProps = $props();
 
-	const ctx = getContext<ComboboxContext>(COMBOBOX_CONTEXT);
+	const store = useComboboxRootContext();
+	const floatingRootContext = useComboboxFloatingContext();
+	const keepMounted = useComboboxPortalContext();
 
-	let positionerEl = $state<HTMLElement | null>(null);
+	const modal = $derived(store.useState('modal'));
+	const open = $derived(store.useState('open'));
+	const mounted = $derived(store.useState('mounted'));
+	const openMethod = $derived(store.useState('openMethod'));
+	const positionerElement = $derived(store.useState('positionerElement'));
+	const triggerElement = $derived(store.useState('triggerElement'));
+	const inputElement = $derived(store.useState('inputElement'));
+	const inputGroupElement = $derived(store.useState('inputGroupElement'));
+	const inputInsidePopup = $derived(store.useState('inputInsidePopup'));
+	const transitionStatus = $derived(store.useState('transitionStatus'));
 
-	$effect(() => {
-		ctx.refs.positioner = positionerEl;
-		return () => {
-			if (ctx.refs.positioner === positionerEl) {
-				ctx.refs.positioner = null;
-			}
-		};
+	const getEmpty = useListEmpty();
+	const empty = $derived(getEmpty());
+	const resolvedAnchor = $derived(
+		anchor ?? (inputInsidePopup ? triggerElement : (inputGroupElement ?? inputElement)),
+	);
+
+	const positioning = useAnchorPositioning(() => ({
+		anchor: resolvedAnchor,
+		floatingRootContext,
+		positionMethod,
+		mounted,
+		side,
+		sideOffset,
+		align,
+		alignOffset,
+		arrowPadding,
+		collisionBoundary,
+		collisionPadding,
+		sticky,
+		disableAnchorTracking,
+		keepMounted: keepMounted.current,
+		collisionAvoidance,
+		lazyFlip: true,
+	}));
+
+	useAnchoredPopupScrollLock(
+		() => open && modal,
+		() => openMethod === 'touch',
+		() => positionerElement,
+		() => triggerElement,
+	);
+
+	const positionerState: ComboboxPositionerState = $derived({
+		open,
+		side: positioning.side,
+		align: positioning.align,
+		anchorHidden: positioning.anchorHidden,
+		empty,
 	});
 
-	createPositioner({
-		get open() {
-			return ctx.open;
+	useIsoLayoutEffect(
+		() => {
+			store.set('popupSide', positioning.side);
 		},
-		anchor: () => anchor ?? ctx.refs.input ?? ctx.refs.trigger,
-		floating: () => ctx.refs.positioner,
-		arrowEl: () => ctx.refs.arrow,
-		get side() {
-			return side;
-		},
-		get align() {
-			return align;
-		},
-		get sideOffset() {
-			return sideOffset;
-		},
-		get alignOffset() {
-			return alignOffset;
-		},
-		get collisionPadding() {
-			return collisionPadding;
-		},
-		get collisionBoundary() {
-			return collisionBoundary;
-		},
-		get collisionAvoidance() {
-			return collisionAvoidance;
-		},
-		get arrowPadding() {
-			return arrowPadding;
-		},
-		get sticky() {
-			return sticky;
-		},
-		get positionMethod() {
-			return positionMethod;
-		},
-		get disableAnchorTracking() {
-			return disableAnchorTracking;
-		},
-	});
+		() => [store, positioning.side],
+	);
 
-	createAnchoredPopupScrollLock({
-		get enabled() {
-			return ctx.open && ctx.modal;
-		},
-		get touchOpen() {
-			return isCoarsePointer();
-		},
-		positioner: () => positionerEl,
-		reference: () => ctx.refs.input ?? ctx.refs.trigger,
-	});
+	const setPositionerElement = store.useStateSetter('positionerElement');
 
-	const mergedProps: Record<string, unknown> = $derived(
-		mergeProps(rest, {
-			class: className,
-			style,
-			'data-open': ctx.open ? '' : undefined,
-			'data-closed': !ctx.open ? '' : undefined,
-		}),
+	// Svelte: React passes `positioning` as the context value; here the context reads through it.
+	setComboboxPositionerContext(
+		Object.defineProperties(
+			{} as ComboboxPositionerContext,
+			Object.getOwnPropertyDescriptors(positioning),
+		),
 	);
 </script>
 
-{#if ctx.presence.isPresent}
-	<div
-		{...mergedProps}
-		bind:this={positionerEl}
-		style={typeof mergedProps.style === 'string' ? mergedProps.style : undefined}
-	>
-		{#if children}
-			{@render children()}
-		{/if}
-	</div>
+{#if mounted && modal}
+	<InternalBackdrop
+		inert={inertValue(!open)}
+		cutout={inputGroupElement ?? inputElement ?? triggerElement}
+	/>
 {/if}
+<RenderElement
+	tag="div"
+	{render}
+	class={className}
+	{style}
+	state={positionerState}
+	bind:ref
+	refs={[setPositionerElement as (element: HTMLElement | null) => void]}
+	stateAttributesMapping={popupStateMapping}
+	props={mergeProps(
+		...getPositionerProps({
+			styles: positioning.positionerStyles,
+			transitionStatus,
+			hidden: !mounted,
+			inert: !open,
+		}),
+		elementProps,
+	)}
+	{children}
+/>

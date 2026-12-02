@@ -121,7 +121,30 @@ export type {
 	CollapsibleContext,
 } from './collapsible/index.js';
 
-export { Combobox, useFilter } from './combobox/index.js';
+export {
+	Combobox,
+	useFilter,
+	ComboboxInputDataAttributes,
+	ComboboxInputGroupDataAttributes,
+	ComboboxTriggerDataAttributes,
+	ComboboxBackdropDataAttributes,
+	ComboboxPositionerCssVariables,
+	ComboboxPositionerDataAttributes,
+	ComboboxPopupDataAttributes,
+	ComboboxArrowDataAttributes,
+	ComboboxItemDataAttributes,
+	ComboboxItemIndicatorDataAttributes,
+	ComboboxClearDataAttributes,
+	ComboboxSeparatorDataAttributes,
+} from './combobox/index.js';
+export type * from './combobox/types.js';
+export type {
+	ComboboxFilter,
+	ComboboxFilterOptions,
+	ComboboxPrimitiveValue,
+	CreateComboboxItemsOptions,
+	ComboboxItemCollection,
+} from './combobox/index.js';
 export type {
 	ComboboxRootProps,
 	ComboboxLabelProps,
@@ -150,12 +173,6 @@ export type {
 	ComboboxRowProps,
 	ComboboxCollectionProps,
 	ComboboxContext,
-	ComboboxItemContext,
-	ComboboxChipContext,
-	ComboboxGroupContext,
-	ComboboxValue,
-	ComboboxCollectionItem,
-	ComboboxItemsProp,
 } from './combobox/index.js';
 
 export {

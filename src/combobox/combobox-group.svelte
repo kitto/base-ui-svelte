@@ -1,36 +1,74 @@
+<!-- Ported from mui/base-ui packages/react/src/combobox/group/ComboboxGroup.tsx @ v1.9.0 -->
 <script lang="ts">
-	import { getContext, setContext } from 'svelte';
-	import { COMBOBOX_CONTEXT, COMBOBOX_GROUP_CONTEXT } from '../internal/context-keys.js';
-	import { legacyMergeProps as mergeProps } from '../internal/legacy-merge-props.js';
-	import type { ComboboxContext, ComboboxGroupContext, ComboboxGroupProps } from './types.js';
+	import { untrack } from 'svelte';
+	import { setComboboxGroupContext } from '../base/react/combobox/group/ComboboxGroupContext.js';
+	import { setGroupCollectionContext } from '../base/react/combobox/collection/GroupCollectionContext.js';
+	import { useComboboxRootContext } from '../base/react/combobox/root/ComboboxRootContext.js';
+	import { mergeProps } from '../internal/merge-props.js';
+	import RenderElement from '../internal/render-element.svelte';
+	import type { ComboboxGroupProps, ComboboxGroupState } from './types.js';
 
-	let { class: className, style, children, ...rest }: ComboboxGroupProps = $props();
+	/**
+	 * Groups related items with the corresponding label.
+	 * Renders a `<div>` element.
+	 *
+	 * Documentation: [Base UI Combobox](https://base-ui.com/react/components/combobox)
+	 */
+	let {
+		render,
+		class: className,
+		style,
+		items,
+		ref = $bindable(null),
+		children,
+		...elementProps
+	}: ComboboxGroupProps = $props();
 
-	getContext<ComboboxContext>(COMBOBOX_CONTEXT);
+	const store = useComboboxRootContext();
+	const grid = $derived(store.useState('grid'));
 
 	let labelId = $state<string | undefined>(undefined);
 
-	setContext(COMBOBOX_GROUP_CONTEXT, {
+	setComboboxGroupContext({
 		get labelId() {
 			return labelId;
 		},
-		setLabelId: (id) => {
-			labelId = id;
+		setLabelId(value) {
+			labelId = typeof value === 'function' ? value(labelId) : value;
 		},
-	} satisfies ComboboxGroupContext);
+		get items() {
+			return items;
+		},
+	});
 
-	const mergedProps: Record<string, unknown> = $derived(
-		mergeProps(rest, {
-			role: 'group',
-			class: className,
-			style,
-			'aria-labelledby': labelId,
-		}),
-	);
+	// Svelte: the provider is set when the group first renders with `items`; a group that gains
+	// `items` later keeps reading the root's filtered items, as React remounts the subtree there.
+	if (untrack(() => items)) {
+		setGroupCollectionContext({
+			get items() {
+				return items ?? [];
+			},
+		});
+	}
+
+	const groupState: ComboboxGroupState = {};
 </script>
 
-<div {...mergedProps} style={typeof mergedProps.style === 'string' ? mergedProps.style : undefined}>
-	{#if children}
-		{@render children()}
-	{/if}
-</div>
+<RenderElement
+	tag="div"
+	{render}
+	class={className}
+	{style}
+	state={groupState}
+	bind:ref
+	props={mergeProps(
+		{
+			// `group` is not a valid owned element of `grid`, and `row` must be owned
+			// by `grid`, `rowgroup`, or `treegrid`.
+			role: grid ? 'rowgroup' : 'group',
+			'aria-labelledby': labelId,
+		},
+		elementProps,
+	)}
+	{children}
+/>
