@@ -1,139 +1,115 @@
+<!--
+	Ported from mui/base-ui packages/react/src/menu/radio-item/MenuRadioItem.tsx @ v1.9.0
+	(`MenuRadioItemPlain`).
+	PORT(pending filter-dropdown): Base UI hides items a filter root filters out.
+-->
 <script lang="ts">
-	import { getContext, setContext } from 'svelte';
-	import { useId } from '../internal/controllable.svelte.js';
-	import {
-		MENU_CONTEXT,
-		MENU_RADIO_GROUP_CONTEXT,
-		MENU_RADIO_ITEM_CONTEXT,
-	} from '../internal/context-keys.js';
-	import { legacyMergeProps as mergeProps } from '../internal/legacy-merge-props.js';
-	import type {
-		MenuContext,
-		MenuRadioGroupContext,
-		MenuRadioItemContext,
-		MenuRadioItemProps,
-	} from './types.js';
+	import { NOOP } from '../base/utils/empty.js';
+	import { useMenuRootContext } from '../base/react/menu/root/MenuRootContext.svelte.js';
+	import { useBaseUiId } from '../base/react/internals/useBaseUiId.js';
+	import { useMenuRadioGroupContext } from '../base/react/menu/radio-group/MenuRadioGroupContext.svelte.js';
+	import { setMenuRadioItemContext } from '../base/react/menu/radio-item/MenuRadioItemContext.svelte.js';
+	import { itemMapping } from '../base/react/menu/utils/stateAttributesMapping.js';
+	import { useCompositeListItem } from '../base/react/internals/composite/list/useCompositeListItem.svelte.js';
+	import { REGULAR_ITEM, useMenuItem } from '../base/react/menu/item/useMenuItem.svelte.js';
+	import { createChangeEventDetails } from '../base/react/internals/createBaseUIEventDetails.js';
+	import { REASONS } from '../base/react/internals/reasons.js';
+	import type { MenuRoot } from '../base/react/menu/root/MenuRoot.js';
+	import { mergeProps } from '../internal/merge-props.js';
+	import RenderElement from '../internal/render-element.svelte';
+	import type { MenuRadioItemProps, MenuRadioItemState } from './types.js';
 
 	let {
-		value,
-		disabled = false,
+		render,
 		class: className,
 		style,
+		ref = $bindable(null),
 		id: idProp,
+		label,
+		nativeButton = false,
+		disabled: disabledProp = false,
+		closeOnClick = false,
+		value,
 		children,
-		...rest
+		...elementProps
 	}: MenuRadioItemProps = $props();
 
-	const fallbackId = useId('menu-radio-item');
-	const id = $derived(idProp ?? fallbackId);
+	const uid = $props.id();
+	const { store } = useMenuRootContext();
+	const group = useMenuRadioGroupContext();
 
-	const ctx = getContext<MenuContext>(MENU_CONTEXT);
-	const group = getContext<MenuRadioGroupContext>(MENU_RADIO_GROUP_CONTEXT);
+	const listItem = useCompositeListItem(() => ({ guess: true, label }));
+	const id = $derived(useBaseUiId(idProp, uid));
 
-	const isDisabled = $derived(Boolean(disabled || group.disabled));
-	const isChecked = $derived(group.value === value);
+	const highlighted = $derived(store.useState('isActive', listItem.index));
+	const nodeId = $derived(store.useState('floatingNodeId'));
+	const itemProps = $derived(store.useState('itemProps'));
+	const rootDisabled = $derived(store.useState('disabled'));
 
-	let itemEl = $state<HTMLElement | null>(null);
+	const disabled = $derived(disabledProp || group.disabled || rootDisabled);
+	const checked = $derived(group.value === value);
 
-	$effect(() => {
-		if (!itemEl) return;
-		return ctx.registerItem(id, itemEl, isDisabled);
+	const menuItem = useMenuItem(() => ({
+		closeOnClick,
+		disabled,
+		highlighted,
+		id,
+		store,
+		nativeButton,
+		nodeId,
+		itemMetadata: REGULAR_ITEM,
+	}));
+
+	const state: MenuRadioItemState = $derived({
+		disabled,
+		highlighted,
+		checked,
 	});
 
-	const highlighted = $derived(ctx.highlightedId === id);
-
-	setContext(MENU_RADIO_ITEM_CONTEXT, {
+	setMenuRadioItemContext({
 		get checked() {
-			return isChecked;
+			return checked;
+		},
+		get highlighted() {
+			return highlighted;
 		},
 		get disabled() {
-			return isDisabled;
+			return disabled;
 		},
-	} satisfies MenuRadioItemContext);
+	});
 
-	function closeSubmenuOnLeft(event: KeyboardEvent): void {
-		if (!ctx.isSubmenu) return;
-		event.preventDefault();
-		ctx.setOpen(false, 'escape-key');
-		ctx.parentMenu?.setHighlighted(ctx.triggerId);
+	function handleClick(event: MouseEvent) {
+		const details = createChangeEventDetails(REASONS.itemPress, event, undefined, {
+			preventUnmountOnClose: NOOP,
+		}) as MenuRoot.ChangeEventDetails;
+
+		group.setValue(value, details);
 	}
-
-	function select(event: Event): void {
-		if (isDisabled) return;
-		group.setValue(value, event);
-	}
-
-	const mergedProps: Record<string, unknown> = $derived(
-		mergeProps(rest, {
-			id,
-			role: 'menuitemradio',
-			class: className,
-			style,
-			tabindex: highlighted ? 0 : -1,
-			'aria-checked': isChecked,
-			'aria-disabled': isDisabled ? 'true' : undefined,
-			'data-checked': isChecked ? '' : undefined,
-			'data-unchecked': !isChecked ? '' : undefined,
-			'data-highlighted': highlighted ? '' : undefined,
-			'data-disabled': isDisabled ? '' : undefined,
-			onpointermove: () => {
-				if (isDisabled) return;
-				ctx.setHighlighted(id);
-				ctx.closeSubmenus();
-			},
-			onclick: (event: MouseEvent) => {
-				if (isDisabled) {
-					event.preventDefault();
-					return;
-				}
-				select(event);
-			},
-			onkeydown: (event: KeyboardEvent) => {
-				switch (event.key) {
-					case 'ArrowDown':
-						event.preventDefault();
-						ctx.highlightNext();
-						break;
-					case 'ArrowUp':
-						event.preventDefault();
-						ctx.highlightPrevious();
-						break;
-					case 'ArrowLeft':
-						closeSubmenuOnLeft(event);
-						break;
-					case 'Home':
-						event.preventDefault();
-						ctx.highlightFirst();
-						break;
-					case 'End':
-						event.preventDefault();
-						ctx.highlightLast();
-						break;
-					case 'Enter':
-					case ' ':
-						event.preventDefault();
-						select(event);
-						break;
-					case 'Escape':
-						event.preventDefault();
-						ctx.setOpen(false, 'escape-key');
-						break;
-					case 'Tab':
-						event.preventDefault();
-						ctx.setOpen(false, 'imperative-action');
-						break;
-				}
-			},
-		}),
-	);
 </script>
 
-<div
-	{...mergedProps}
-	bind:this={itemEl}
-	style={typeof mergedProps.style === 'string' ? mergedProps.style : undefined}
->
-	{#if children}
-		{@render children({ checked: isChecked })}
-	{/if}
-</div>
+{#snippet content()}
+	{@render children?.(state)}
+{/snippet}
+
+<RenderElement
+	tag="div"
+	{render}
+	class={className}
+	{style}
+	{state}
+	bind:ref
+	refs={[menuItem.itemRef, listItem.ref]}
+	stateAttributesMapping={itemMapping}
+	props={menuItem.getItemProps(
+		mergeProps(
+			itemProps,
+			{
+				role: 'menuitemradio',
+				'aria-checked': checked,
+				onclick: handleClick,
+			},
+			elementProps,
+		),
+	)}
+	children={content}
+/>

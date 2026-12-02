@@ -1,38 +1,51 @@
+<!-- Ported from mui/base-ui packages/react/src/menu/group-label/MenuGroupLabel.tsx @ v1.9.0 -->
 <script lang="ts">
-	import { getContext } from 'svelte';
-	import { useId } from '../internal/controllable.svelte.js';
-	import { MENU_GROUP_CONTEXT } from '../internal/context-keys.js';
-	import { legacyMergeProps as mergeProps } from '../internal/legacy-merge-props.js';
-	import type { MenuGroupContext, MenuGroupLabelProps } from './types.js';
+	import { useIsoLayoutEffect } from '../base/utils/useIsoLayoutEffect.svelte.js';
+	import { useBaseUiId } from '../base/react/internals/useBaseUiId.js';
+	import { useMenuGroupRootContext } from '../base/react/menu/group/MenuGroupContext.svelte.js';
+	import RenderElement from '../internal/render-element.svelte';
+	import type { MenuGroupLabelProps, MenuGroupLabelState } from './types.js';
 
-	let { class: className, style, id: idProp, children, ...rest }: MenuGroupLabelProps = $props();
+	let {
+		render,
+		class: className,
+		style,
+		ref = $bindable(null),
+		id: idProp,
+		children,
+		...elementProps
+	}: MenuGroupLabelProps = $props();
 
-	const fallbackId = useId('menu-group-label');
-	const id = $derived(idProp ?? fallbackId);
+	const uid = $props.id();
+	const id = $derived(useBaseUiId(idProp ?? undefined, uid));
 
-	const group = getContext<MenuGroupContext>(MENU_GROUP_CONTEXT);
+	const setLabelId = useMenuGroupRootContext();
 
-	$effect(() => {
-		group.setLabelId(id);
-		return () => {
-			if (group.labelId === id) {
-				group.setLabelId(undefined);
-			}
-		};
-	});
-
-	const mergedProps: Record<string, unknown> = $derived(
-		mergeProps(rest, {
-			id,
-			class: className,
-			style,
-			'aria-hidden': 'true',
-		}),
+	useIsoLayoutEffect(
+		() => {
+			const currentLabelId = id;
+			setLabelId(currentLabelId);
+			return () => {
+				setLabelId((currentId) => (currentId === currentLabelId ? undefined : currentId));
+			};
+		},
+		() => [id],
 	);
+
+	const state: MenuGroupLabelState = {};
 </script>
 
-<div {...mergedProps} style={typeof mergedProps.style === 'string' ? mergedProps.style : undefined}>
-	{#if children}
-		{@render children()}
-	{/if}
-</div>
+<RenderElement
+	tag="div"
+	{render}
+	class={className}
+	{style}
+	{state}
+	bind:ref
+	props={{
+		id,
+		'aria-hidden': true,
+		...elementProps,
+	}}
+	{children}
+/>

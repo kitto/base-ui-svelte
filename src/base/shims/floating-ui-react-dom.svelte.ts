@@ -162,6 +162,11 @@ export function useFloating<RT extends ReferenceType = ReferenceType>(
 		}
 
 		computePosition(referenceRef.current, floatingRef.current, config).then((computed) => {
+			// Svelte: reading `open` after unmount reads a destroyed derived. React reads it and then
+			// drops the result below, so returning first is the same outcome.
+			if (!isMountedRef.current) {
+				return;
+			}
 			const fullData = {
 				...computed,
 				// The floating element's position may be recomputed while it's closed
@@ -170,7 +175,7 @@ export function useFloating<RT extends ReferenceType = ReferenceType>(
 				// setting it to `true` when `open === false` (must be specified).
 				isPositioned: untrack(() => open) !== false,
 			};
-			if (isMountedRef.current && !deepEqual(dataRef.current, fullData)) {
+			if (!deepEqual(dataRef.current, fullData)) {
 				dataRef.current = fullData;
 				data = fullData;
 				flushSync();

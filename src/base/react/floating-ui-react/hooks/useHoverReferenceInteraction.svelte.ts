@@ -158,7 +158,6 @@ export function useHoverReferenceInteraction(
 	// Base UI assigns this during render.
 	$effect.pre(() => {
 		if (props.isActiveTrigger) {
-			// eslint-disable-next-line no-underscore-dangle
 			instance.handleCloseOptions = props.handleClose?.__options;
 		}
 	});

@@ -15,3 +15,11 @@ The API parity script reads this file.
 ## Dialog and AlertDialog
 
 - `createHandle` is also exported at the module root as an alias of `createDialogHandle` / `createAlertDialogHandle`, for base-ui-svelte compatibility. `Dialog.createHandle` is unchanged.
+
+## Menu
+
+- `Menu.CheckboxItem` `checked` and `Menu.RadioGroup` `value` are bindable (PORTING.md). On change the new value is also written to the prop, so a controlled prop that is not bound is overridden locally until the parent passes a new value; Base UI keeps it fixed.
+- `Menu.CheckboxItem` and `Menu.RadioItem` `children` snippets receive the item state. Kept for base-ui-svelte compatibility; Base UI's children take no arguments.
+- `Menu.Root` `children` is a snippet that receives `{ payload }`, in place of Base UI's payload render function.
+- `createHandle` is also exported at the module root as an alias of `createMenuHandle`. `Menu.createHandle` is unchanged.
+- Not exported yet: `Menu.FilterProvider`, `Menu.Input`, `Menu.List`, `Menu.Clear`, `Menu.Empty`, `Menu.useFilter`. Pending the filter port.

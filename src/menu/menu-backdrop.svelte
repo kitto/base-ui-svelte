@@ -1,44 +1,56 @@
+<!-- Ported from mui/base-ui packages/react/src/menu/backdrop/MenuBackdrop.tsx @ v1.9.0 -->
 <script lang="ts">
-	import { getContext } from 'svelte';
-	import { MENU_CONTEXT } from '../internal/context-keys.js';
-	import { legacyMergeProps as mergeProps } from '../internal/legacy-merge-props.js';
-	import type { MenuBackdropProps, MenuContext } from './types.js';
+	import { useMenuRootContext } from '../base/react/menu/root/MenuRootContext.svelte.js';
+	import { useContextMenuRootContext } from '../base/react/context-menu/root/ContextMenuRootContext.svelte.js';
+	import { popupTransitionStateMapping } from '../base/react/utils/popupStateMapping.js';
+	import { REASONS } from '../base/react/internals/reasons.js';
+	import { mergeProps } from '../internal/merge-props.js';
+	import RenderElement from '../internal/render-element.svelte';
+	import type { MenuBackdropProps, MenuBackdropState } from './types.js';
 
 	let {
-		render = 'div',
-		dismissible = true,
+		render,
 		class: className,
 		style,
+		ref = $bindable(null),
 		children,
-		...rest
+		...elementProps
 	}: MenuBackdropProps = $props();
 
-	const ctx = getContext<MenuContext>(MENU_CONTEXT);
+	const { store } = useMenuRootContext();
+	const open = $derived(store.useState('open'));
+	const mounted = $derived(store.useState('mounted'));
+	const transitionStatus = $derived(store.useState('transitionStatus'));
+	const lastOpenChangeReason = $derived(store.useState('lastOpenChangeReason'));
 
-	const mergedProps: Record<string, unknown> = $derived(
-		mergeProps(rest, {
-			class: className,
-			style: ['position:fixed;inset:0;', typeof style === 'string' ? style : undefined]
-				.filter(Boolean)
-				.join(';'),
-			'data-open': ctx.open ? '' : undefined,
-			'data-closed': !ctx.open ? '' : undefined,
-			onclick: () => {
-				if (!dismissible) return;
-				ctx.setOpen(false, 'outside-press');
-			},
-		}),
-	);
+	const contextMenuContext = useContextMenuRootContext();
+
+	const state: MenuBackdropState = $derived({
+		open,
+		transitionStatus,
+	});
 </script>
 
-{#if ctx.presence.isPresent}
-	<svelte:element
-		this={render}
-		{...mergedProps}
-		style={typeof mergedProps.style === 'string' ? mergedProps.style : undefined}
-	>
-		{#if children}
-			{@render children()}
-		{/if}
-	</svelte:element>
-{/if}
+<RenderElement
+	tag="div"
+	{render}
+	class={className}
+	{style}
+	{state}
+	bind:ref
+	refs={contextMenuContext?.backdropRef ? [contextMenuContext.backdropRef] : []}
+	stateAttributesMapping={popupTransitionStateMapping}
+	props={mergeProps(
+		{
+			role: 'presentation',
+			hidden: !mounted,
+			style: {
+				pointerEvents: lastOpenChangeReason === REASONS.triggerHover ? 'none' : undefined,
+				userSelect: 'none',
+				WebkitUserSelect: 'none',
+			},
+		},
+		elementProps,
+	)}
+	{children}
+/>

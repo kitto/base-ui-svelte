@@ -1,26 +1,53 @@
+<!-- Ported from mui/base-ui packages/react/src/menu/viewport/MenuViewport.tsx @ v1.9.0 -->
 <script lang="ts">
-	import { getContext } from 'svelte';
-	import { MENU_CONTEXT } from '../internal/context-keys.js';
-	import { legacyMergeProps as mergeProps } from '../internal/legacy-merge-props.js';
-	import type { MenuContext, MenuViewportProps } from './types.js';
+	import { useMenuRootContext } from '../base/react/menu/root/MenuRootContext.svelte.js';
+	import { useMenuPositionerContext } from '../base/react/menu/positioner/MenuPositionerContext.svelte.js';
+	import {
+		popupViewportStateMapping,
+		usePopupViewport,
+	} from '../base/react/utils/usePopupViewport.svelte.js';
+	import PopupViewportContent from '../base/react/utils/PopupViewportContent.svelte';
+	import RenderElement from '../internal/render-element.svelte';
+	import type { MenuViewportProps, MenuViewportState } from './types.js';
 
-	let { class: className, style, children, ...rest }: MenuViewportProps = $props();
+	let {
+		render,
+		class: className,
+		style,
+		ref = $bindable(null),
+		children,
+		...elementProps
+	}: MenuViewportProps = $props();
 
-	getContext<MenuContext>(MENU_CONTEXT);
+	const { store } = useMenuRootContext();
+	const positioner = useMenuPositionerContext();
 
-	const mergedProps: Record<string, unknown> = $derived(
-		mergeProps(rest, {
-			role: 'presentation',
-			class: className,
-			style: ['overflow:auto;max-height:inherit;', typeof style === 'string' ? style : undefined]
-				.filter(Boolean)
-				.join(';'),
-		}),
-	);
+	const instantType = $derived(store.useState('instantType'));
+
+	const viewport = usePopupViewport(() => ({
+		store,
+		side: positioner.side,
+	}));
+
+	const state: MenuViewportState = $derived({
+		activationDirection: viewport.state.activationDirection,
+		transitioning: viewport.state.transitioning,
+		instant: instantType,
+	});
 </script>
 
-<div {...mergedProps} style={typeof mergedProps.style === 'string' ? mergedProps.style : undefined}>
-	{#if children}
-		{@render children()}
-	{/if}
-</div>
+{#snippet content()}
+	<PopupViewportContent {viewport} {children} />
+{/snippet}
+
+<RenderElement
+	tag="div"
+	{render}
+	class={className}
+	{style}
+	{state}
+	bind:ref
+	stateAttributesMapping={popupViewportStateMapping}
+	props={elementProps}
+	children={content}
+/>
