@@ -39,6 +39,7 @@ export { describeConformance } from '../conformance/describeConformance.js';
 export { popupFocusPropsTests } from '../conformance/popupFocusPropsTests.js';
 export { dialogRootSharedTests } from '../conformance/dialogRootSharedTests.js';
 export { popupConformanceTests } from '../conformance/popupConformanceTests.js';
+export { popupListConformanceTests } from '../conformance/popupListConformanceTests.js';
 export { detachedTriggersConformanceTests } from '../conformance/detachedTriggersConformanceTests.js';
 export { viewportConformanceTests } from '../conformance/viewportConformanceTests.js';
 export { positionerConformanceTests } from '../conformance/positionerConformanceTests.js';

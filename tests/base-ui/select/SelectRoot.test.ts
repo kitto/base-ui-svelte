@@ -17,6 +17,7 @@ import {
 	ignoreActWarnings,
 	isScrollLocked,
 	popupConformanceTests,
+	popupListConformanceTests,
 	pressWithTouch,
 } from '../../utils/index.js';
 import { REASONS } from '../../../src/base/react/internals/reasons.js';
@@ -429,11 +430,40 @@ describe('<Select.Root />', () => {
 			alwaysMounted: 'only-after-open',
 		});
 
-		// PENDING(popup-list-conformance): Base UI registers `popupListConformanceTests` here (with
-		// `alignItemWithTrigger={false}`, since the suite owns the scroller geometry). The shared suite
-		// is not ported to tests/conformance yet.
-		// oxlint-disable-next-line vitest/no-disabled-tests
-		it.skip('popupListConformanceTests', () => {});
+		popupListConformanceTests({
+			createComponent: svelte`
+				<script lang="ts">
+					let { root, items, disabledItems, scrollerStyle, itemStyle, onItemClick } = $props();
+				</script>
+				<Select.Root {...root}>
+					<Select.Trigger data-testid="trigger">
+						<Select.Value />
+					</Select.Trigger>
+					<Select.Portal>
+						<Select.Positioner alignItemWithTrigger={false}>
+							<Select.Popup data-testid="popup">
+								<Select.List data-testid="scroller" style={scrollerStyle}>
+									{#each items as item (item)}
+										<Select.Item
+											value={item}
+											disabled={disabledItems.includes(item)}
+											style={itemStyle}
+											onclick={onItemClick}
+										>
+											<Select.ItemText>{item}</Select.ItemText>
+										</Select.Item>
+									{/each}
+								</Select.List>
+							</Select.Popup>
+						</Select.Positioner>
+					</Select.Portal>
+				</Select.Root>
+			`,
+			render,
+			itemRole: 'option',
+			selectable: true,
+			listEnd: 'stop',
+		});
 	});
 
 	describe('server-side rendering', () => {
