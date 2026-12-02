@@ -1,7 +1,8 @@
 <script lang="ts">
 	import { Toast, createToastManager } from '../src/toast/index.js';
 
-	const toaster = createToastManager();
+	// base-ui-svelte API (`toaster`, `toaster.toasts`); the tests using this fixture are skipped.
+	const toaster: any = createToastManager();
 
 	function addToast(): void {
 		toaster.add({
@@ -18,7 +19,7 @@
 	}
 </script>
 
-<Toast.Provider {toaster}>
+<Toast.Provider {...{ toaster }}>
 	<button type="button" data-testid="trigger" onclick={addToast}>Notify</button>
 	<Toast.Portal>
 		<Toast.Viewport data-testid="viewport">

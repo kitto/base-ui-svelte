@@ -1,26 +1,43 @@
+<!-- Ported from mui/base-ui packages/react/src/toast/title/ToastTitle.tsx @ v1.9.0 -->
 <script lang="ts">
-	import { getContext } from 'svelte';
-	import { TOAST_CONTEXT } from '../internal/context-keys.js';
-	import { legacyMergeProps as mergeProps } from '../internal/legacy-merge-props.js';
-	import type { ToastContext, ToastTitleProps } from './types.js';
+	import { useToastLabelPart } from '../base/react/toast/utils/useToastLabelPart.svelte.js';
+	import ToastNodeContent from '../base/react/toast/utils/ToastNodeContent.svelte';
+	import { mergeProps } from '../internal/merge-props.js';
+	import RenderElement from '../internal/render-element.svelte';
+	import type { ToastTitleProps, ToastTitleState } from './types.js';
 
-	let { class: className, style, children, ...rest }: ToastTitleProps = $props();
+	let {
+		render,
+		class: className,
+		style,
+		ref = $bindable(null),
+		id: idProp,
+		children: childrenProp,
+		...elementProps
+	}: ToastTitleProps = $props();
 
-	const ctx = getContext<ToastContext>(TOAST_CONTEXT);
+	const uid = $props.id();
 
-	const titleProps: Record<string, unknown> = $derived(
-		mergeProps(rest, {
-			class: className,
-			style,
-			'data-type': ctx.toast?.type,
-		}),
+	const label = useToastLabelPart(
+		() => ({ idProp: idProp ?? undefined, children: childrenProp, render }),
+		'title',
+		uid,
 	);
+
+	const partState: ToastTitleState = $derived({ type: label.type });
 </script>
 
-<h2 {...titleProps}>
-	{#if children}
-		{@render children()}
-	{:else if ctx.toast?.title}
-		{ctx.toast.title}
-	{/if}
-</h2>
+{#snippet content()}<ToastNodeContent node={label.children} />{/snippet}
+
+{#if label.shouldRender}
+	<RenderElement
+		tag="h2"
+		{render}
+		class={className}
+		{style}
+		state={partState}
+		bind:ref
+		props={mergeProps(elementProps, { id: label.id })}
+		children={content}
+	/>
+{/if}

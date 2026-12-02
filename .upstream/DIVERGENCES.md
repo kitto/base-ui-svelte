@@ -209,6 +209,14 @@ The API parity script reads this file.
 - `NumberFieldContext` is also exported: the root context type. Its base-ui-svelte shape (`increment`, `startScrub`, `canIncrement`, …) is gone.
 - base-ui-svelte's defaults differed and now follow Base UI: `smallStep` is 0.1 (was 1), `snapOnStep` is `false` (was `true`), the hidden input is `type="number"` (was `type="hidden"`), and the input's `inputmode` is `numeric` except on iOS (was `decimal`).
 
+## Toast
+
+- Toast content that Base UI types as a React node (`title`, `description`, `actionProps.children`, and the `children` of `Toast.Title`, `Toast.Description` and `Toast.Action`) is a `ToastNode` here: text, a number or a snippet. `ToastNode` is exported as a type.
+- `Toast.Title`, `Toast.Description` and `Toast.Action` decide whether to render from their `render` and content: a `render` snippet always counts as content (what it draws is only known once it runs), and Base UI's childless render element (`render={<div />}`) is a tag-name `render`, which renders only with content.
+- `useToastManager().toasts` is a getter. Destructuring `toasts` from the result loses reactivity; destructure inside `$derived` or read `manager.toasts`.
+- `createToastManager` and `useToastManager` are also exported at the package root, and `ToastData`, `ToastAddInput`, `ToastUpdateInput`, `ToastUpdateArg`, `ToastPromiseOptions`, `ToastActionPropsData` and `ToastTransitionStatus` stay as type aliases of the 1.9 types. `ToastContext` (the provider store type) and `ToastObjectActionProps` are also exported. Kept for base-ui-svelte compatibility.
+- base-ui-svelte's own manager API is gone: `Toast.Provider` takes `toastManager` (not `toaster`), a manager no longer holds `toasts` or takes options (`ToastManagerOptions` is removed), and a string promise result fills `description`, not `title`, as in Base UI.
+
 ## Toolbar
 
 - `Toolbar.Root` `children` is a snippet that receives the root state (`{ disabled, orientation }`), as base-ui-svelte passed `{ orientation }`.

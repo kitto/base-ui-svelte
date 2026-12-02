@@ -1,12 +1,9 @@
+<!-- Ported from mui/base-ui packages/react/src/toast/portal/ToastPortal.tsx @ v1.9.0 -->
 <script lang="ts">
-	import { portal } from '../internal/portal.js';
+	import FloatingPortalLite from '../base/react/utils/FloatingPortalLite.svelte';
 	import type { ToastPortalProps } from './types.js';
 
-	let { children }: ToastPortalProps = $props();
+	let { ref = $bindable(null), ...props }: ToastPortalProps = $props();
 </script>
 
-<div {@attach portal()}>
-	{#if children}
-		{@render children()}
-	{/if}
-</div>
+<FloatingPortalLite bind:ref {...props} />

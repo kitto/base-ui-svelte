@@ -1,74 +1,62 @@
+<!-- Ported from mui/base-ui packages/react/src/toast/provider/ToastProvider.tsx @ v1.9.0 -->
 <script lang="ts">
-	import { setContext } from 'svelte';
-	import { TOAST_CONTEXT } from '../internal/context-keys.js';
-	import { createToastManager } from './manager.svelte.js';
-	import type { ToastContext, ToastProviderProps } from './types.js';
+	import { onMount, untrack } from 'svelte';
+	import { ToastStore } from '../base/react/toast/store.js';
+	import { setToastProviderContext } from '../base/react/toast/provider/ToastProviderContext.svelte.js';
+	import type { ToastProviderProps } from './types.js';
 
-	let { toaster, timeout = 5000, limit = 3, children }: ToastProviderProps = $props();
+	let { children, timeout = 5000, limit = 3, toastManager }: ToastProviderProps = $props();
 
-	const fallback = createToastManager();
+	const store = untrack(
+		() =>
+			new ToastStore({
+				timeout,
+				limit,
+				viewport: null,
+				toasts: [],
+				hovering: false,
+				focused: false,
+				isWindowFocused: true,
+				prevFocusElement: null,
+			}),
+	);
 
-	function resolveManager() {
-		return toaster ?? fallback;
-	}
+	onMount(store.disposeEffect);
 
 	$effect(() => {
-		resolveManager().syncOptions({ timeout, limit });
+		const manager = toastManager;
+		if (!manager) {
+			return undefined;
+		}
+
+		return untrack(() =>
+			manager[' subscribe'](({ action, options }) => {
+				const id = options.id;
+
+				if (action === 'promise' && options.promise) {
+					store.promiseToast(options.promise, options);
+				} else if (action === 'update' && id) {
+					store.updateToast(id, options.updates);
+				} else if (action === 'close') {
+					store.closeToast(id);
+				} else {
+					store.addToast(options);
+				}
+			}),
+		);
 	});
 
-	setContext(TOAST_CONTEXT, {
-		get toasts() {
-			return resolveManager().toasts;
-		},
-		get expanded() {
-			return resolveManager().expanded;
-		},
-		get timeout() {
-			return resolveManager().timeout;
-		},
-		get limit() {
-			return resolveManager().limit;
-		},
-		add: (data) => resolveManager().add(data),
-		close: (id) => resolveManager().close(id),
-		remove: (id) => resolveManager().remove(id),
-		update: (id, updates) => resolveManager().update(id, updates),
-		updateHeight: (id, height) => resolveManager().updateHeight(id, height),
-		promise: (pending, options) => resolveManager().promise(pending, options),
-		setHovering: (value) => resolveManager().setHovering(value),
-		setFocused: (value) => resolveManager().setFocused(value),
-		pauseTimers: () => resolveManager().pauseTimers(),
-		resumeTimers: () => resolveManager().resumeTimers(),
-		setWindowFocused: (value) => resolveManager().setWindowFocused(value),
-		syncOptions: (options) => resolveManager().syncOptions(options),
-		getDomIndex: (id) => resolveManager().getDomIndex(id),
-		getVisibleIndex: (id) => resolveManager().getVisibleIndex(id),
-		getOffsetY: (id) => resolveManager().getOffsetY(id),
-		getFrontmostHeight: () => resolveManager().getFrontmostHeight(),
-		get toast() {
-			return null;
-		},
-		get toastIndex() {
-			return -1;
-		},
-		get toastVisibleIndex() {
-			return -1;
-		},
-		get toastOffsetY() {
-			return 0;
-		},
-		get toastOpen() {
-			return false;
-		},
-		get presenceStarting() {
-			return false;
-		},
-		get presenceEnding() {
-			return false;
-		},
-	} satisfies ToastContext);
+	// `limit` needs custom syncing because changing it must also recompute each
+	// toast's `limited` flag; `useSyncedValues` would only update the raw value.
+	// Svelte: a pre effect, so the sync lands before descendant layout effects (`$effect`), as
+	// Base UI's synchronizer sibling renders before `children`.
+	$effect.pre(() => {
+		const nextTimeout = timeout;
+		const nextLimit = limit;
+		untrack(() => store.syncProviderProps(nextTimeout, nextLimit));
+	});
+
+	setToastProviderContext(store);
 </script>
 
-{#if children}
-	{@render children()}
-{/if}
+{@render children?.()}
