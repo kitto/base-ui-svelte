@@ -51,6 +51,10 @@ export { expectEmptyDOMElement } from './emptyDOMElement.js';
 
 export const isJSDOM = typeof navigator !== 'undefined' && /jsdom/.test(navigator.userAgent);
 
+// Captured before any test spies on `requestAnimationFrame`, so `render` can still wait for a frame
+// when a test queues the component's frames itself.
+const requestFrame = globalThis.requestAnimationFrame.bind(globalThis);
+
 /**
  * A macrotask that fake timers leave alone. React's async `act` waits on one (`enqueueTask`)
  * before it finishes, so promise chains started during the work, such as floating-ui's
@@ -217,12 +221,13 @@ export function createRenderer(options: CreateRendererOptions = {}) {
 			...(renderOptions.container ? { target: renderOptions.container } : {}),
 		});
 		await flushMicrotasks();
-		// jsdom's requestAnimationFrame (vitest-setup.ts) is a 0ms timer, which Node runs no sooner
-		// than 1ms later, while `flushMicrotasks` waits on a MessageChannel message that can land
-		// first. React's slower first render lets that frame (an initial focus, say) run before the
-		// test continues; wait for it here so a fast mount does not leave it to race the test.
-		if (isJSDOM && !vi.isFakeTimers()) {
-			await new Promise((resolve) => setTimeout(resolve, 0));
+		// Let the animation frames the mount scheduled (an initial focus, say) run before the test
+		// continues. React's slower first render gives them that time upstream; a fast Svelte mount
+		// leaves them to race the test's first interaction. In jsdom (vitest-setup.ts) a frame is a 0ms
+		// timer, which Node runs no sooner than 1ms later, so `flushMicrotasks` alone can return first.
+		// Frames run in the order they were requested, so waiting for one more covers them.
+		if (!vi.isFakeTimers()) {
+			await new Promise((resolve) => requestFrame(resolve));
 			await flushMicrotasks();
 		}
 		// As in `@mui/internal-test-utils`, a clock that follows real time leaves user-event's pauses to

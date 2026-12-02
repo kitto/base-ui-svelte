@@ -381,6 +381,9 @@ export type {
 export { PreviewCard } from './preview-card/index.js';
 export type {
 	PreviewCardRootProps,
+	PreviewCardRootActions,
+	PreviewCardRootChangeEventDetails,
+	PreviewCardRootChangeEventReason,
 	PreviewCardTriggerProps,
 	PreviewCardPortalProps,
 	PreviewCardBackdropProps,
@@ -389,6 +392,7 @@ export type {
 	PreviewCardArrowProps,
 	PreviewCardViewportProps,
 	PreviewCardContext,
+	PreviewCardHandle,
 } from './preview-card/index.js';
 
 export {

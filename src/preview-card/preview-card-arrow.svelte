@@ -1,41 +1,46 @@
+<!-- Ported from mui/base-ui packages/react/src/preview-card/arrow/PreviewCardArrow.tsx @ v1.9.0 -->
 <script lang="ts">
-	import { getContext } from 'svelte';
-	import { PREVIEW_CARD_CONTEXT } from '../internal/context-keys.js';
-	import { legacyMergeProps as mergeProps } from '../internal/legacy-merge-props.js';
-	import type { PreviewCardArrowProps, PreviewCardContext } from './types.js';
+	import { usePreviewCardRootContext } from '../base/react/preview-card/root/PreviewCardContext.svelte.js';
+	import { usePreviewCardPositionerContext } from '../base/react/preview-card/positioner/PreviewCardPositionerContext.svelte.js';
+	import { popupStateMapping } from '../base/react/utils/popupStateMapping.js';
+	import RenderElement from '../internal/render-element.svelte';
+	import type { PreviewCardArrowProps, PreviewCardArrowState } from './types.js';
 
-	let { class: className, style, children, ...rest }: PreviewCardArrowProps = $props();
+	let {
+		render,
+		class: className,
+		style,
+		ref = $bindable(null),
+		children,
+		...elementProps
+	}: PreviewCardArrowProps = $props();
 
-	const ctx = getContext<PreviewCardContext>(PREVIEW_CARD_CONTEXT);
+	const store = usePreviewCardRootContext();
+	const positioner = usePreviewCardPositionerContext();
 
-	let arrowEl = $state<HTMLElement | null>(null);
+	const open = $derived(store.useState('open'));
 
-	$effect(() => {
-		ctx.refs.arrow = arrowEl;
-		return () => {
-			if (ctx.refs.arrow === arrowEl) {
-				ctx.refs.arrow = null;
-			}
-		};
+	const state: PreviewCardArrowState = $derived({
+		open,
+		side: positioner.side,
+		align: positioner.align,
+		uncentered: positioner.arrowUncentered,
 	});
-
-	const mergedProps: Record<string, unknown> = $derived(
-		mergeProps(rest, {
-			class: className,
-			style,
-			'aria-hidden': 'true',
-			'data-open': ctx.open ? '' : undefined,
-			'data-closed': !ctx.open ? '' : undefined,
-		}),
-	);
 </script>
 
-<span
-	{...mergedProps}
-	bind:this={arrowEl}
-	style={typeof mergedProps.style === 'string' ? mergedProps.style : undefined}
->
-	{#if children}
-		{@render children()}
-	{/if}
-</span>
+<RenderElement
+	tag="div"
+	{render}
+	class={className}
+	{style}
+	{state}
+	bind:ref
+	refs={[positioner.arrowRef as { current: HTMLElement | null }]}
+	stateAttributesMapping={popupStateMapping}
+	props={{
+		style: positioner.arrowStyles,
+		'aria-hidden': true,
+		...elementProps,
+	}}
+	{children}
+/>

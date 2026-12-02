@@ -1,35 +1,53 @@
+<!-- Ported from mui/base-ui packages/react/src/preview-card/viewport/PreviewCardViewport.tsx @ v1.9.0 -->
 <script lang="ts">
-	import { getContext } from 'svelte';
-	import { PREVIEW_CARD_CONTEXT } from '../internal/context-keys.js';
-	import { legacyMergeProps as mergeProps } from '../internal/legacy-merge-props.js';
-	import type { PreviewCardContext, PreviewCardViewportProps } from './types.js';
+	import { usePreviewCardRootContext } from '../base/react/preview-card/root/PreviewCardContext.svelte.js';
+	import { usePreviewCardPositionerContext } from '../base/react/preview-card/positioner/PreviewCardPositionerContext.svelte.js';
+	import {
+		popupViewportStateMapping,
+		usePopupViewport,
+	} from '../base/react/utils/usePopupViewport.svelte.js';
+	import PopupViewportContent from '../base/react/utils/PopupViewportContent.svelte';
+	import RenderElement from '../internal/render-element.svelte';
+	import type { PreviewCardViewportProps, PreviewCardViewportState } from './types.js';
 
 	let {
-		render = 'div',
+		render,
 		class: className,
 		style,
+		ref = $bindable(null),
 		children,
-		...rest
+		...elementProps
 	}: PreviewCardViewportProps = $props();
 
-	const ctx = getContext<PreviewCardContext>(PREVIEW_CARD_CONTEXT);
+	const store = usePreviewCardRootContext();
+	const positioner = usePreviewCardPositionerContext();
 
-	const mergedProps: Record<string, unknown> = $derived(
-		mergeProps(rest, {
-			class: className,
-			style,
-			'data-open': ctx.open ? '' : undefined,
-			'data-closed': !ctx.open ? '' : undefined,
-		}),
-	);
+	const instantType = $derived(store.useState('instantType'));
+
+	const viewport = usePopupViewport(() => ({
+		store,
+		side: positioner.side,
+	}));
+
+	const state: PreviewCardViewportState = $derived({
+		activationDirection: viewport.state.activationDirection,
+		transitioning: viewport.state.transitioning,
+		instant: instantType,
+	});
 </script>
 
-<svelte:element
-	this={render}
-	{...mergedProps}
-	style={typeof mergedProps.style === 'string' ? mergedProps.style : undefined}
->
-	{#if children}
-		{@render children()}
-	{/if}
-</svelte:element>
+{#snippet content()}
+	<PopupViewportContent {viewport} {children} />
+{/snippet}
+
+<RenderElement
+	tag="div"
+	{render}
+	class={className}
+	{style}
+	{state}
+	bind:ref
+	stateAttributesMapping={popupViewportStateMapping}
+	props={elementProps}
+	children={content}
+/>

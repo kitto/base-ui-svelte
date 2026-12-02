@@ -1,102 +1,116 @@
+<!-- Ported from mui/base-ui packages/react/src/preview-card/positioner/PreviewCardPositioner.tsx @ v1.9.0 -->
 <script lang="ts">
-	import { getContext } from 'svelte';
-	import { PREVIEW_CARD_CONTEXT } from '../internal/context-keys.js';
-	import { createPositioner } from '../internal/floating.svelte.js';
-	import { legacyMergeProps as mergeProps } from '../internal/legacy-merge-props.js';
-	import type { PreviewCardContext, PreviewCardPositionerProps } from './types.js';
+	import { useIsoLayoutEffect } from '../base/utils/useIsoLayoutEffect.svelte.js';
+	import FloatingNode from '../base/react/floating-ui-react/components/FloatingNode.svelte';
+	import { useFloatingNodeId } from '../base/react/floating-ui-react/components/FloatingTree.svelte.js';
+	import { usePreviewCardRootContext } from '../base/react/preview-card/root/PreviewCardContext.svelte.js';
+	import { setPreviewCardPositionerContext } from '../base/react/preview-card/positioner/PreviewCardPositionerContext.svelte.js';
+	import { usePreviewCardPortalContext } from '../base/react/preview-card/portal/PreviewCardPortalContext.svelte.js';
+	import { useAnchorPositioning } from '../base/react/internals/useAnchorPositioning.svelte.js';
+	import { POPUP_COLLISION_AVOIDANCE } from '../base/react/internals/constants.js';
+	import { getPositionerProps } from '../base/react/utils/usePositioner.js';
+	import { popupStateMapping } from '../base/react/utils/popupStateMapping.js';
+	import { createInlineMiddleware } from '../base/react/utils/popups/inlineRect.js';
+	import { mergeProps } from '../internal/merge-props.js';
+	import RenderElement from '../internal/render-element.svelte';
+	import type { PreviewCardPositionerProps, PreviewCardPositionerState } from './types.js';
 
 	let {
+		render,
+		class: className,
+		anchor,
+		positionMethod = 'absolute',
 		side = 'bottom',
 		align = 'center',
-		sideOffset = 8,
+		sideOffset = 0,
 		alignOffset = 0,
-		collisionPadding = 8,
-		collisionBoundary = null,
-		collisionAvoidance,
-		arrowPadding = 4,
+		collisionBoundary = 'clipping-ancestors',
+		collisionPadding = 5,
+		arrowPadding = 5,
 		sticky = false,
-		positionMethod,
-		anchor = null,
 		disableAnchorTracking = false,
-		class: className,
+		collisionAvoidance = POPUP_COLLISION_AVOIDANCE,
 		style,
+		ref = $bindable(null),
 		children,
-		...rest
+		...elementProps
 	}: PreviewCardPositionerProps = $props();
 
-	const ctx = getContext<PreviewCardContext>(PREVIEW_CARD_CONTEXT);
+	const uid = $props.id();
+	const store = usePreviewCardRootContext();
+	const keepMounted = usePreviewCardPortalContext();
+	const nodeId = useFloatingNodeId(undefined, `${uid}-node`);
 
-	let positionerEl = $state<HTMLElement | null>(null);
+	const open = $derived(store.useState('open'));
+	const mounted = $derived(store.useState('mounted'));
+	const floatingRootContext = $derived(store.useState('floatingRootContext'));
+	const instantType = $derived(store.useState('instantType'));
+	const transitionStatus = $derived(store.useState('transitionStatus'));
+	const adaptiveOrigin = $derived(store.useState('adaptiveOrigin'));
+	const inline = createInlineMiddleware(store.context.inlineRectCoordsRef);
 
-	$effect(() => {
-		ctx.refs.positioner = positionerEl;
-		return () => {
-			if (ctx.refs.positioner === positionerEl) {
-				ctx.refs.positioner = null;
+	const positioning = useAnchorPositioning(() => ({
+		anchor,
+		floatingRootContext,
+		positionMethod,
+		mounted,
+		side,
+		sideOffset,
+		align,
+		alignOffset,
+		arrowPadding,
+		collisionBoundary,
+		collisionPadding,
+		sticky,
+		disableAnchorTracking,
+		keepMounted: keepMounted(),
+		nodeId,
+		collisionAvoidance,
+		adaptiveOrigin,
+		inline,
+	}));
+
+	useIsoLayoutEffect(
+		() => {
+			if (open && mounted) {
+				positioning.update();
 			}
-		};
-	});
-
-	createPositioner({
-		get open() {
-			return ctx.open;
 		},
-		anchor: () => anchor ?? ctx.refs.trigger,
-		floating: () => ctx.refs.positioner,
-		arrowEl: () => ctx.refs.arrow,
-		get side() {
-			return side;
-		},
-		get align() {
-			return align;
-		},
-		get sideOffset() {
-			return sideOffset;
-		},
-		get alignOffset() {
-			return alignOffset;
-		},
-		get collisionPadding() {
-			return collisionPadding;
-		},
-		get collisionBoundary() {
-			return collisionBoundary;
-		},
-		get collisionAvoidance() {
-			return collisionAvoidance;
-		},
-		get arrowPadding() {
-			return arrowPadding;
-		},
-		get sticky() {
-			return sticky;
-		},
-		get positionMethod() {
-			return positionMethod;
-		},
-		get disableAnchorTracking() {
-			return disableAnchorTracking;
-		},
-	});
-
-	const mergedProps: Record<string, unknown> = $derived(
-		mergeProps(rest, {
-			class: className,
-			style,
-			'data-open': ctx.open ? '' : undefined,
-			'data-closed': !ctx.open ? '' : undefined,
-		}),
+		() => [open, mounted],
 	);
+
+	const state: PreviewCardPositionerState = $derived({
+		open,
+		side: positioning.side,
+		align: positioning.align,
+		anchorHidden: positioning.anchorHidden,
+		instant: instantType,
+	});
+
+	const setPositionerElement = store.useStateSetter('positionerElement');
+
+	setPreviewCardPositionerContext(positioning);
 </script>
 
-{#if ctx.presence.isPresent}
-	<div
-		{...mergedProps}
-		bind:this={positionerEl}
-		style={typeof mergedProps.style === 'string' ? mergedProps.style : undefined}
-	>
-		{#if children}
-			{@render children()}
-		{/if}
-	</div>
-{/if}
+<FloatingNode id={nodeId}>
+	<RenderElement
+		tag="div"
+		{render}
+		class={className}
+		{style}
+		{state}
+		bind:ref
+		refs={[setPositionerElement]}
+		stateAttributesMapping={popupStateMapping}
+		props={mergeProps(
+			...getPositionerProps({
+				styles: positioning.positionerStyles,
+				transitionStatus,
+				hidden: !mounted,
+				inert: !open,
+			}),
+			elementProps,
+		)}
+		{children}
+	/>
+</FloatingNode>

@@ -1,78 +1,75 @@
+<!-- Ported from mui/base-ui packages/react/src/preview-card/popup/PreviewCardPopup.tsx @ v1.9.0 -->
 <script lang="ts">
-	import { getContext } from 'svelte';
-	import { PREVIEW_CARD_CONTEXT } from '../internal/context-keys.js';
-	import { createDismiss } from '../internal/dismiss.svelte.js';
-	import { legacyMergeProps as mergeProps } from '../internal/legacy-merge-props.js';
-	import type { PreviewCardContext, PreviewCardPopupProps } from './types.js';
+	import { untrack } from 'svelte';
+	import { usePreviewCardRootContext } from '../base/react/preview-card/root/PreviewCardContext.svelte.js';
+	import { usePreviewCardPositionerContext } from '../base/react/preview-card/positioner/PreviewCardPositionerContext.svelte.js';
+	import { popupTransitionStateMapping } from '../base/react/utils/popupStateMapping.js';
+	import { useOpenChangeComplete } from '../base/react/internals/useOpenChangeComplete.svelte.js';
+	import { getDisabledMountTransitionStyles } from '../base/react/internals/getDisabledMountTransitionStyles.js';
+	import { useHoverFloatingInteraction } from '../base/react/floating-ui-react/hooks/useHoverFloatingInteraction.svelte.js';
+	import { FOCUSABLE_POPUP_PROPS } from '../base/react/utils/popups/popupStoreUtils.svelte.js';
+	import { mergeProps } from '../internal/merge-props.js';
+	import RenderElement from '../internal/render-element.svelte';
+	import type { PreviewCardPopupProps, PreviewCardPopupState } from './types.js';
 
 	let {
-		render = 'div',
+		render,
 		class: className,
 		style,
+		ref = $bindable(null),
 		children,
-		...rest
+		...elementProps
 	}: PreviewCardPopupProps = $props();
 
-	const ctx = getContext<PreviewCardContext>(PREVIEW_CARD_CONTEXT);
+	const store = usePreviewCardRootContext();
+	const positioner = usePreviewCardPositionerContext();
 
-	let popupEl = $state<HTMLElement | null>(null);
+	const open = $derived(store.useState('open'));
+	const instantType = $derived(store.useState('instantType'));
+	const transitionStatus = $derived(store.useState('transitionStatus'));
+	const popupProps = $derived(store.useState('popupProps'));
+	const floatingContext = store.useState('floatingRootContext');
+	const closeDelay = $derived(store.useState('closeDelay'));
 
-	$effect(() => {
-		ctx.refs.popup = popupEl;
-		return () => {
-			if (ctx.refs.popup === popupEl) {
-				ctx.refs.popup = null;
+	useOpenChangeComplete(() => ({
+		open,
+		ref: store.context.popupRef,
+		onComplete() {
+			if (untrack(() => open)) {
+				store.context.onOpenChangeComplete?.(true);
 			}
-		};
-	});
-
-	$effect(() => {
-		ctx.presence.setNode(popupEl);
-		return () => ctx.presence.setNode(null);
-	});
-
-	createDismiss({
-		get enabled() {
-			return ctx.open;
 		},
-		refs: () => [ctx.refs.popup, ctx.refs.trigger, ctx.refs.positioner],
-		onDismiss: (event) => {
-			ctx.cancelClose();
-			const reason = event instanceof KeyboardEvent ? 'escape-key' : 'outside-press';
-			ctx.setOpen(false, reason);
-		},
-		dismissOnEscape: true,
-		dismissOnOutsidePress: true,
-	});
+	}));
 
-	const mergedProps: Record<string, unknown> = $derived(
-		mergeProps(rest, {
-			id: ctx.popupId,
-			class: className,
-			style,
-			'data-open': ctx.open ? '' : undefined,
-			'data-closed': !ctx.open || ctx.presence.isEnding ? '' : undefined,
-			'data-starting-style': ctx.presence.isStarting ? '' : undefined,
-			'data-ending-style': ctx.presence.isEnding ? '' : undefined,
-			onpointerenter: () => {
-				ctx.cancelClose();
-			},
-			onpointerleave: () => {
-				ctx.closeWithDelay('trigger-hover');
-			},
-		}),
-	);
+	useHoverFloatingInteraction(floatingContext, () => ({
+		closeDelay,
+	}));
+
+	const setPopupElement = store.useStateSetter('popupElement');
+
+	const state: PreviewCardPopupState = $derived({
+		open,
+		side: positioner.side,
+		align: positioner.align,
+		instant: instantType,
+		transitionStatus,
+	});
 </script>
 
-{#if ctx.presence.isPresent}
-	<svelte:element
-		this={render}
-		{...mergedProps}
-		bind:this={popupEl}
-		style={typeof mergedProps.style === 'string' ? mergedProps.style : undefined}
-	>
-		{#if children}
-			{@render children()}
-		{/if}
-	</svelte:element>
-{/if}
+<RenderElement
+	tag="div"
+	{render}
+	class={className}
+	{style}
+	{state}
+	bind:ref
+	refs={[store.context.popupRef, setPopupElement]}
+	stateAttributesMapping={popupTransitionStateMapping}
+	props={mergeProps(
+		FOCUSABLE_POPUP_PROPS,
+		popupProps,
+		getDisabledMountTransitionStyles(transitionStatus),
+		elementProps,
+	)}
+	{children}
+/>

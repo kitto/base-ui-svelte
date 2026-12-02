@@ -8,6 +8,7 @@ The API parity script reads this file.
 - `className` is `class`, and accepts Svelte's `ClassValue` (string, array, object) as well as a state function. Svelte's attribute name.
 - `style` also accepts a CSS string. Svelte elements take string styles.
 - `render` takes a tag name or a snippet `(props, state)`. React elements cannot be cloned in Svelte.
+- The props a `render` snippet receives are typed loosely (`any` values) so they spread onto any element. Base UI types them as the part's element props, so `props.href` on `PreviewCard.Trigger` is `string | undefined` there.
 - DOM event props are lowercase (`onclick`). Svelte's event attribute names. Component callbacks (`onOpenChange`) keep Base UI's names.
 - `ref` is a bindable prop. Svelte has no forwardRef.
 - Internal leave handlers listen to native `pointerleave` and `mouseleave`. React derives them from `pointerout` and `mouseout`, so a dispatched `pointerout` alone reaches them in Base UI and not here. Real pointers fire both, so user-facing behavior matches.
@@ -121,6 +122,12 @@ The API parity script reads this file.
 - `Popover.Root` `children` is a snippet that receives `{ payload }`, in place of Base UI's payload render function.
 - `createHandle` is also exported at the module root as an alias of `createPopoverHandle`. `Popover.createHandle` is unchanged.
 - `PopoverContext` (the root context type) and `PopoverModal` (`boolean | 'trap-focus'`) are also exported as types. Kept for base-ui-svelte compatibility.
+
+## PreviewCard
+
+- `PreviewCard.Root` `children` is a snippet that receives `{ payload }`, in place of Base UI's payload render function.
+- `createHandle` is also exported at the module root as an alias of `createPreviewCardHandle`. `PreviewCard.createHandle` is unchanged.
+- `PreviewCardContext` is also exported: the root context type. Kept for base-ui-svelte compatibility.
 
 ## Tooltip
 
