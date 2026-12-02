@@ -45,13 +45,18 @@ export interface UseFocusProps {
  * @see https://floating-ui.com/docs/useFocus
  */
 export function useFocus(
-	store: FloatingRootContext,
+	storeOrGetter: FloatingRootContext | (() => FloatingRootContext),
 	getProps: () => UseFocusProps = () => ({}),
 ): ElementProps {
 	const enabled = $derived(getProps().enabled ?? true);
 	const latestProps = useValueAsRef(getProps);
 
-	const { events, dataRef } = store.context;
+	// Svelte port: a getter lets a trigger follow a handle's store when a Root attaches its own,
+	// as React re-renders the trigger with the new `floatingRootContext`.
+	const getStore = typeof storeOrGetter === 'function' ? storeOrGetter : () => storeOrGetter;
+	const store = $derived(getStore());
+	const events = $derived(store.context.events);
+	const dataRef = $derived(store.context.dataRef);
 
 	const blockFocusRef = { current: false };
 	// Track which reference should be blocked from re-opening after Escape/press dismissal.

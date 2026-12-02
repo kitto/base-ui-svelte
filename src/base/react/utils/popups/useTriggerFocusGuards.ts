@@ -33,9 +33,11 @@ interface TriggerFocusGuardStore {
  * tabbable element when the guards receive focus (i.e. when the user tabs out).
  */
 export function useTriggerFocusGuards(
-	store: TriggerFocusGuardStore,
+	storeOrGetter: TriggerFocusGuardStore | (() => TriggerFocusGuardStore),
 	triggerElementRef: React.RefObject<HTMLElement | null>,
 ) {
+	// Svelte port: a getter lets a trigger follow a handle's store when a Root attaches its own.
+	const getStore = typeof storeOrGetter === 'function' ? storeOrGetter : () => storeOrGetter;
 	function closeAndFocus(
 		event: FocusEvent,
 		direction: 1 | -1,
@@ -44,7 +46,7 @@ export function useTriggerFocusGuards(
 		const guard = event.currentTarget as HTMLElement;
 
 		flushSync(() => {
-			store.setOpen(false, createChangeEventDetails(REASONS.focusOut, event, guard));
+			getStore().setOpen(false, createChangeEventDetails(REASONS.focusOut, event, guard));
 		});
 
 		// The close callback may change the tab order. Resolve it after the flush, using
@@ -57,13 +59,13 @@ export function useTriggerFocusGuards(
 	}
 
 	function handlePreFocusGuardFocus(event: FocusEvent) {
-		closeAndFocus(event, -1, store.select('positionerElement'));
+		closeAndFocus(event, -1, getStore().select('positionerElement'));
 	}
 
 	function handleFocusTargetFocus(event: FocusEvent) {
-		const positionerElement = store.select('positionerElement');
+		const positionerElement = getStore().select('positionerElement');
 		if (positionerElement && isOutsideEvent(event, positionerElement)) {
-			store.context.beforeContentFocusGuardRef.current?.focus();
+			getStore().context.beforeContentFocusGuardRef.current?.focus();
 		} else {
 			closeAndFocus(event, 1, positionerElement);
 		}

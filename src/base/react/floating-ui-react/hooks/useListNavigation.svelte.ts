@@ -12,7 +12,10 @@ import { useValueAsRef } from '../../../utils/useValueAsRef.svelte.js';
 import { platform } from '../../../utils/platform/index.js';
 import { createChangeEventDetails } from '../../internals/createBaseUIEventDetails.js';
 import { REASONS } from '../../internals/reasons.js';
-import { useFloatingParentNodeId, useFloatingTree } from '../components/FloatingTree.svelte.js';
+import {
+	useFloatingParentNodeId,
+	useFloatingTreeGetter,
+} from '../components/FloatingTree.svelte.js';
 import type { FloatingTreeStore } from '../components/FloatingTreeStore.js';
 import type { ElementProps, FloatingRootContext } from '../types.js';
 import {
@@ -305,7 +308,13 @@ export function useListNavigation(
 	const floatingFocusElementRef = useValueAsRef(() => floatingFocusElement);
 
 	const parentId = useFloatingParentNodeId();
-	const tree = useFloatingTree(untrack(() => props.externalTree));
+	const getTree = useFloatingTreeGetter(() => props.externalTree);
+	// State, not a derived: cleanups and late callbacks still read the last tree after unmount,
+	// as React closures do.
+	let tree = $state.raw(untrack(getTree));
+	$effect.pre(() => {
+		tree = getTree();
+	});
 
 	const focusItemOnOpenRef = { current: untrack(() => props.focusItemOnOpen) };
 	const indexRef = { current: untrack(() => props.selectedIndex) ?? -1 };

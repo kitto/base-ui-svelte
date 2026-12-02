@@ -100,6 +100,22 @@ type HoverContextData = ContextData & {
 	hoverInteractionState?: HoverInteraction | undefined;
 };
 
+/**
+ * Svelte port: the per-render part of `useHoverInteractionSharedState`, for a hook whose store can
+ * change after init. Returns the store's shared state, seeding it with `instance` when missing, as
+ * Base UI does when a trigger re-renders with a new `floatingRootContext`.
+ */
+export function resolveHoverInteractionSharedState(
+	store: FloatingRootContext,
+	instance: HoverInteraction,
+): HoverInteraction {
+	const data = store.context.dataRef.current as HoverContextData;
+	if (!data.hoverInteractionState) {
+		data.hoverInteractionState = instance;
+	}
+	return data.hoverInteractionState;
+}
+
 export function useHoverInteractionSharedState(store: FloatingRootContext): HoverInteraction {
 	const data = store.context.dataRef.current as HoverContextData;
 	const instance = useRefWithInit(

@@ -183,22 +183,24 @@
 
 	const hoverEnabled = $derived(store.useState('hoverEnabled'));
 
-	// svelte-ignore state_referenced_locally
-	const hoverProps = useHoverReferenceInteraction(floatingRootContext, () => ({
-		enabled: hoverEnabled && openOnHover && !disabled,
-		handleClose: safePolygon({ blockPointerEvents: true }),
-		mouseOnly: true,
-		move: true,
-		restMs: delay,
-		delay: { open: delay, close: closeDelay },
-		shouldOpen: delay > 0 ? () => parentMenuStore.select('allowMouseEnter') : undefined,
-		triggerElementRef,
-		externalTree: floatingTreeRoot,
-		isClosing: () => store.select('transitionStatus') === 'ending',
-		// Chrome can drop the trigger's `mouseleave` during a fast pointer sweep,
-		// leaving a stale submenu open (see #5152), so cancel from `mouseout` too.
-		guardStaleOpen: true,
-	}));
+	const hoverProps = useHoverReferenceInteraction(
+		() => floatingRootContext,
+		() => ({
+			enabled: hoverEnabled && openOnHover && !disabled,
+			handleClose: safePolygon({ blockPointerEvents: true }),
+			mouseOnly: true,
+			move: true,
+			restMs: delay,
+			delay: { open: delay, close: closeDelay },
+			shouldOpen: delay > 0 ? () => parentMenuStore.select('allowMouseEnter') : undefined,
+			triggerElementRef,
+			externalTree: floatingTreeRoot,
+			isClosing: () => store.select('transitionStatus') === 'ending',
+			// Chrome can drop the trigger's `mouseleave` during a fast pointer sweep,
+			// leaving a stale submenu open (see #5152), so cancel from `mouseout` too.
+			guardStaleOpen: true,
+		}),
+	);
 
 	const click = useClick(
 		() => floatingRootContext,

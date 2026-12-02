@@ -215,22 +215,24 @@
 
 	const handleClose = $derived(safePolygon({ blockPointerEvents: !isInMenubar }));
 
-	// svelte-ignore state_referenced_locally
-	const hoverProps = useHoverReferenceInteraction(floatingRootContext, () => ({
-		enabled:
-			openOnHover &&
-			!disabled &&
-			(!isInMenubar || (parentMenubarHasSubmenuOpen && !isMountedByThisTrigger())),
-		handleClose,
-		mouseOnly: true,
-		move: false,
-		restMs: parent.type === undefined ? delay : undefined,
-		delay: { close: closeDelay },
-		triggerElementRef,
-		externalTree: floatingTreeRoot,
-		isActiveTrigger: isTriggerActive,
-		isClosing: () => getStore().select('transitionStatus') === 'ending',
-	}));
+	const hoverProps = useHoverReferenceInteraction(
+		() => floatingRootContext,
+		() => ({
+			enabled:
+				openOnHover &&
+				!disabled &&
+				(!isInMenubar || (parentMenubarHasSubmenuOpen && !isMountedByThisTrigger())),
+			handleClose,
+			mouseOnly: true,
+			move: false,
+			restMs: parent.type === undefined ? delay : undefined,
+			delay: { close: closeDelay },
+			triggerElementRef,
+			externalTree: floatingTreeRoot,
+			isActiveTrigger: isTriggerActive,
+			isClosing: () => getStore().select('transitionStatus') === 'ending',
+		}),
+	);
 
 	// Whether to ignore clicks to open the menu.
 	// `lastOpenChangeReason` doesn't need to be reactive here, as we need to run this
@@ -251,10 +253,12 @@
 		}),
 	);
 
-	// svelte-ignore state_referenced_locally
-	const focus = useFocus(floatingRootContext, () => ({
-		enabled: !disabled && parentMenubarHasSubmenuOpen,
-	}));
+	const focus = useFocus(
+		() => floatingRootContext,
+		() => ({
+			enabled: !disabled && parentMenubarHasSubmenuOpen,
+		}),
+	);
 
 	const mixedToggleHandlers = useMixedToggleClickHandler(() => ({
 		open: isOpenedByThisTrigger,
@@ -266,9 +270,8 @@
 	// A filterable menu keeps real focus inside its popup and publishes what its trigger needs.
 	const filterTriggerProps = $derived(getStore().useState('filterTriggerProps'));
 
-	// svelte-ignore state_referenced_locally
 	const { handlePreFocusGuardFocus, handleFocusTargetFocus } = useTriggerFocusGuards(
-		store,
+		getStore,
 		triggerElementRef,
 	);
 

@@ -1,6 +1,7 @@
 // Ported from mui/base-ui packages/react/src/floating-ui-react/hooks/useHoverFloatingInteraction.ts @ v1.9.0
 // Svelte: props come through a getter. Effects keep Base UI's dependency lists; stable callbacks
 // are plain functions. Call during component init.
+import { untrack } from 'svelte';
 import { isElement } from '@floating-ui/utils/dom';
 import { addEventListener } from '../../../utils/addEventListener.js';
 import { mergeCleanups } from '../../../utils/mergeCleanups.js';
@@ -9,7 +10,10 @@ import { useIsoLayoutEffect } from '../../../utils/useIsoLayoutEffect.svelte.js'
 import { useTimeout } from '../../../utils/useTimeout.js';
 import { createChangeEventDetails } from '../../internals/createBaseUIEventDetails.js';
 import { REASONS } from '../../internals/reasons.js';
-import { useFloatingParentNodeId, useFloatingTree } from '../components/FloatingTree.svelte.js';
+import {
+	useFloatingParentNodeId,
+	useFloatingTreeGetter,
+} from '../components/FloatingTree.svelte.js';
 import type { FloatingRootContext } from '../types.js';
 import { closest, contains, getTarget } from '../utils/element.js';
 import { getNodeChildren } from '../utils/nodes.js';
@@ -63,7 +67,13 @@ export function useHoverFloatingInteraction(
 	const domReferenceElement = $derived(store.useState('domReferenceElement'));
 	const { dataRef } = store.context;
 
-	const tree = useFloatingTree();
+	const getTree = useFloatingTreeGetter();
+	// State, not a derived: cleanups and late callbacks still read the last tree after unmount,
+	// as React closures do.
+	let tree = $state.raw(untrack(getTree));
+	$effect.pre(() => {
+		tree = getTree();
+	});
 	const parentId = useFloatingParentNodeId();
 	const instance = useHoverInteractionSharedState(store);
 
@@ -234,14 +244,15 @@ export function useHoverFloatingInteraction(
 		}
 
 		function onNodeClosed(event: MouseEvent) {
-			if (!tree || !parentId || hasParentChildren()) {
+			const currentTree = tree;
+			if (!currentTree || !parentId || hasParentChildren()) {
 				return;
 			}
 			// Allow the mouseenter event to fire in case child was closed because mouse moved into parent.
 			childClosedTimeout.start(0, () => {
-				tree.events.off('floating.closed', onNodeClosed);
+				currentTree.events.off('floating.closed', onNodeClosed);
 				store.setOpen(false, createChangeEventDetails(REASONS.triggerHover, event));
-				tree.events.emit('floating.closed', event);
+				currentTree.events.emit('floating.closed', event);
 			});
 		}
 

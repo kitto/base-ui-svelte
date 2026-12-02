@@ -12,7 +12,7 @@ import { useValueAsRef } from '../../../utils/useValueAsRef.svelte.js';
 import { createChangeEventDetails } from '../../internals/createBaseUIEventDetails.js';
 import { REASONS } from '../../internals/reasons.js';
 import type { FloatingUIOpenChangeDetails, HTMLProps } from '../../internals/types.js';
-import { useFloatingTree } from '../components/FloatingTree.svelte.js';
+import { useFloatingTreeGetter } from '../components/FloatingTree.svelte.js';
 import type { FloatingTreeStore } from '../components/FloatingTreeStore.js';
 import type { Delay, FloatingRootContext } from '../types.js';
 import { contains, getTarget } from '../utils/element.js';
@@ -20,6 +20,7 @@ import { isMouseLikePointerType } from '../utils/event.js';
 import {
 	applySafePolygonPointerEventsMutation,
 	clearSafePolygonPointerEventsMutation,
+	resolveHoverInteractionSharedState,
 	useHoverInteractionSharedState,
 } from './useHoverInteractionSharedState.js';
 import type { HandleClose, HandleCloseContextBase } from './useHoverShared.js';
@@ -89,16 +90,28 @@ function resolveProps(props: UseHoverReferenceInteractionProps) {
  * elements. Svelte port: returns a getter for the props.
  */
 export function useHoverReferenceInteraction(
-	store: FloatingRootContext,
+	storeOrGetter: FloatingRootContext | (() => FloatingRootContext),
 	getProps: () => UseHoverReferenceInteractionProps = () => ({}),
 ): () => HTMLProps | undefined {
 	const props = $derived(resolveProps(getProps()));
 
-	const { dataRef, events } = store.context;
+	// Svelte port: a getter lets a trigger follow a handle's store when a Root attaches its own,
+	// as React re-renders the trigger with the new `floatingRootContext`.
+	const getStore = typeof storeOrGetter === 'function' ? storeOrGetter : () => storeOrGetter;
+	const store = $derived(getStore());
+	const dataRef = $derived(store.context.dataRef);
+	const events = $derived(store.context.events);
 
-	const tree = useFloatingTree(untrack(() => props.externalTree));
+	const getTree = useFloatingTreeGetter(() => props.externalTree);
+	// State, not a derived: cleanups and late callbacks still read the last tree after unmount,
+	// as React closures do.
+	let tree = $state.raw(untrack(getTree));
+	$effect.pre(() => {
+		tree = getTree();
+	});
 
-	const instance = useHoverInteractionSharedState(store);
+	const ownInstance = useHoverInteractionSharedState(untrack(getStore));
+	const instance = $derived(resolveHoverInteractionSharedState(store, ownInstance));
 	const isHoverCloseActiveRef = { current: false };
 
 	const handleCloseRef = useValueAsRef(() => props.handleClose);

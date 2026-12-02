@@ -160,10 +160,10 @@
 
 	store.useContextCallback('onOpenChangeComplete', () => props.onOpenChangeComplete);
 
-	// svelte-ignore state_referenced_locally
-	const floatingTreeRoot = store.useState('floatingTreeRoot');
+	// A detached trigger hands the store its own tree when it opens the menu.
+	const floatingTreeRoot = $derived(store.useState('floatingTreeRoot'));
 
-	const floatingNodeIdFromContext = useFloatingNodeId(floatingTreeRoot, `${uid}-node`);
+	const floatingNodeIdFromContext = useFloatingNodeId(() => floatingTreeRoot, `${uid}-node`);
 
 	const open = $derived(store.useState('open'));
 	const activeTriggerElement = $derived(store.useState('activeTriggerElement'));

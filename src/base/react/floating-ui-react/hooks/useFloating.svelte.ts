@@ -7,7 +7,7 @@ import type { VirtualElement } from '../../../shims/floating-ui-react-dom.js';
 import { useFloating as usePosition } from '../../../shims/floating-ui-react-dom.svelte.js';
 import { useIsoLayoutEffect } from '../../../utils/useIsoLayoutEffect.svelte.js';
 import type { FloatingRootStore } from '../components/FloatingRootStore.js';
-import { useFloatingTree } from '../components/FloatingTree.svelte.js';
+import { useFloatingTreeGetter } from '../components/FloatingTree.svelte.js';
 import type {
 	ExtendedElements,
 	ExtendedRefs,
@@ -40,7 +40,13 @@ export function useBaseUIFloating(
 
 	const domReferenceRef: { current: NarrowedElement<ReferenceType> | null } = { current: null };
 
-	const tree = useFloatingTree(untrack(() => options.externalTree));
+	const getTree = useFloatingTreeGetter(() => options.externalTree);
+	// State, not a derived: cleanups and late callbacks still read the last tree after unmount,
+	// as React closures do.
+	let tree = $state.raw(untrack(getTree));
+	$effect.pre(() => {
+		tree = getTree();
+	});
 
 	const position = usePosition(() => ({
 		...options,

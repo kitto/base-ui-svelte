@@ -18,8 +18,16 @@ export function setFloatingNodeContext(value: FloatingNodeContextValue) {
 	setContext(FloatingNodeContext, value);
 }
 
-export function setFloatingTreeContext(tree: FloatingTreeType) {
-	setContext(FloatingTreeContext, tree);
+/**
+ * Read through a getter so a provider whose `externalTree` changes later is seen, as a React
+ * re-render with the new tree would be.
+ */
+interface FloatingTreeContextValue {
+	readonly current: FloatingTreeType;
+}
+
+export function setFloatingTreeContext(value: FloatingTreeContextValue) {
+	setContext(FloatingTreeContext, value);
 }
 
 /**
@@ -33,9 +41,21 @@ export const useFloatingParentNodeId = (): string | null =>
  * Returns the nearest floating tree context, if available.
  */
 export const useFloatingTree = (externalTree?: FloatingTreeStore): FloatingTreeType | null => {
-	const contextTree = (getContext(FloatingTreeContext) as FloatingTreeType | undefined) ?? null;
-	return externalTree ?? contextTree;
+	const context = getContext(FloatingTreeContext) as FloatingTreeContextValue | undefined;
+	return externalTree ?? context?.current ?? null;
 };
+
+/**
+ * Svelte: `useFloatingTree` for hooks whose tree can change after init. Call during init; the
+ * returned getter resolves the external tree, then the context's current tree, on each call, so a
+ * `$derived` reading it follows the tree like React's re-render does.
+ */
+export function useFloatingTreeGetter(
+	getExternalTree?: () => FloatingTreeStore | undefined,
+): () => FloatingTreeType | null {
+	const context = getContext(FloatingTreeContext) as FloatingTreeContextValue | undefined;
+	return () => getExternalTree?.() ?? context?.current ?? null;
+}
 
 /**
  * Registers a node into the `FloatingTree`, returning its id.
@@ -43,14 +63,18 @@ export const useFloatingTree = (externalTree?: FloatingTreeStore): FloatingTreeT
  * @see https://floating-ui.com/docs/FloatingTree
  */
 export function useFloatingNodeId(
-	externalTree?: FloatingTreeStore,
+	externalTree?: FloatingTreeStore | (() => FloatingTreeStore | undefined),
 	generatedId?: string,
 ): string | undefined {
 	const id = useId(undefined, undefined, generatedId);
-	const tree = useFloatingTree(externalTree);
+	// Svelte: a getter lets the tree change after init, like a re-render with a new tree.
+	const getTree = useFloatingTreeGetter(() =>
+		typeof externalTree === 'function' ? externalTree() : externalTree,
+	);
 	const parentId = useFloatingParentNodeId();
 
 	$effect.pre(() => {
+		const tree = getTree();
 		if (!id) {
 			return undefined;
 		}
