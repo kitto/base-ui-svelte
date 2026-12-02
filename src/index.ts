@@ -64,7 +64,11 @@ export type {
 export { Button } from './button/index.js';
 export type { ButtonProps } from './button/index.js';
 
-export { Checkbox } from './checkbox/index.js';
+export {
+	Checkbox,
+	CheckboxRootDataAttributes,
+	CheckboxIndicatorDataAttributes,
+} from './checkbox/index.js';
 export type {
 	CheckboxRootProps,
 	CheckboxRootState,
@@ -74,7 +78,7 @@ export type {
 	CheckboxIndicatorState,
 } from './checkbox/index.js';
 
-export { CheckboxGroup } from './checkbox-group/index.js';
+export { CheckboxGroup, CheckboxGroupDataAttributes } from './checkbox-group/index.js';
 export type {
 	CheckboxGroupProps,
 	CheckboxGroupState,
