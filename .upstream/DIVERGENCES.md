@@ -94,3 +94,9 @@ The API parity script reads this file.
 - `Avatar.Image` takes Svelte's attribute names (`srcset`, `crossorigin`, `referrerpolicy`, `onload`, `onerror`) in place of React's (`srcSet`, `crossOrigin`, `referrerPolicy`, `onLoad`, `onError`).
 - `Avatar.Image` with `keepMounted` re-reads the rendered element when `render` changes. A render snippet is one function for the component's life, so a `src` set only inside the snippet does not reset the status; pass `src` to `Avatar.Image`.
 - `AvatarContext` is also exported, the type of the root context. Kept for base-ui-svelte compatibility.
+
+## Collapsible
+
+- `Collapsible.Root` `children` is a snippet that receives the root state. Kept for base-ui-svelte compatibility; Base UI's children take no arguments.
+- `CollapsibleContext` is also exported, the type of the root context. Kept for base-ui-svelte compatibility.
+- `Collapsible.Panel` has no `React.Activity` handling. Svelte has no way to hide a subtree while keeping its state, so the replay guards for revealed panels do not apply.

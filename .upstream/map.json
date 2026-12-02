@@ -54,8 +54,8 @@
 			"baseUi": "packages/react/src/collapsible",
 			"ours": "src/collapsible",
 			"group": "first-20",
-			"status": "snapshot",
-			"baseUiVersion": null
+			"status": "hardening",
+			"baseUiVersion": "1.9.0"
 		},
 		"combobox": {
 			"baseUi": "packages/react/src/combobox",

@@ -85,11 +85,22 @@ export type {
 	CheckboxGroupChangeEventReason,
 } from './checkbox-group/index.js';
 
-export { Collapsible } from './collapsible/index.js';
+export {
+	Collapsible,
+	CollapsibleRootDataAttributes,
+	CollapsibleTriggerDataAttributes,
+	CollapsiblePanelCssVariables,
+	CollapsiblePanelDataAttributes,
+} from './collapsible/index.js';
 export type {
 	CollapsibleRootProps,
+	CollapsibleRootState,
+	CollapsibleRootChangeEventReason,
+	CollapsibleRootChangeEventDetails,
 	CollapsibleTriggerProps,
+	CollapsibleTriggerState,
 	CollapsiblePanelProps,
+	CollapsiblePanelState,
 	CollapsibleContext,
 } from './collapsible/index.js';
 

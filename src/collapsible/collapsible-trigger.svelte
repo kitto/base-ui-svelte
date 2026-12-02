@@ -1,37 +1,63 @@
+<!-- Ported from mui/base-ui packages/react/src/collapsible/trigger/CollapsibleTrigger.tsx @ v1.9.0 -->
 <script lang="ts">
-	import { getContext } from 'svelte';
-	import { COLLAPSIBLE_CONTEXT } from '../internal/context-keys.js';
-	import { legacyMergeProps as mergeProps } from '../internal/legacy-merge-props.js';
-	import type { CollapsibleContext, CollapsibleTriggerProps } from './types.js';
+	import { triggerOpenStateMapping } from '../base/react/utils/collapsibleOpenStateMapping.js';
+	import { transitionStatusMapping } from '../base/react/internals/stateAttributesMapping.js';
+	import { useButton } from '../base/react/internals/use-button/useButton.svelte.js';
+	import { useCollapsibleRootContext } from '../base/react/collapsible/root/CollapsibleRootContext.js';
+	import type { StateAttributesMapping } from '../internal/render.js';
+	import { mergeProps } from '../internal/merge-props.js';
+	import RenderElement from '../internal/render-element.svelte';
+	import type { CollapsibleRootState, CollapsibleTriggerProps } from './types.js';
 
-	let { class: className, style, children, ...rest }: CollapsibleTriggerProps = $props();
+	const stateAttributesMapping: StateAttributesMapping<CollapsibleRootState> = {
+		...triggerOpenStateMapping,
+		...transitionStatusMapping,
+	};
 
-	const ctx = getContext<CollapsibleContext>(COLLAPSIBLE_CONTEXT);
+	/**
+	 * A button that opens and closes the collapsible panel.
+	 * Renders a `<button>` element.
+	 *
+	 * Documentation: [Base UI Collapsible](https://base-ui.com/react/components/collapsible)
+	 */
+	let {
+		class: className,
+		disabled: disabledProp,
+		render,
+		nativeButton = true,
+		style,
+		ref = $bindable(null),
+		children,
+		...elementProps
+	}: CollapsibleTriggerProps = $props();
 
-	const mergedProps: Record<string, unknown> = $derived(
-		mergeProps(rest, {
-			id: ctx.triggerId,
-			type: 'button',
-			class: className,
-			style,
-			disabled: ctx.disabled || undefined,
-			'aria-expanded': ctx.open,
-			'aria-controls': ctx.panelId,
-			'data-panel-open': ctx.open ? '' : undefined,
-			'data-disabled': ctx.disabled ? '' : undefined,
-			onclick: () => {
-				if (ctx.disabled) return;
-				ctx.setOpen(!ctx.open, 'trigger-press');
-			},
-		}),
-	);
+	const context = useCollapsibleRootContext();
+
+	const disabled = $derived(disabledProp ?? context.disabled);
+
+	const { getButtonProps, buttonRef } = useButton(() => ({
+		disabled,
+		native: nativeButton,
+	}));
 </script>
 
-<button
-	{...mergedProps}
-	style={typeof mergedProps.style === 'string' ? mergedProps.style : undefined}
->
-	{#if children}
-		{@render children()}
-	{/if}
-</button>
+<RenderElement
+	tag="button"
+	{render}
+	class={className}
+	{style}
+	state={context.state}
+	bind:ref
+	refs={[buttonRef]}
+	{stateAttributesMapping}
+	props={mergeProps(
+		{
+			'aria-controls': context.open ? context.panelId : undefined,
+			'aria-expanded': context.open,
+			onclick: context.handleTrigger,
+		},
+		elementProps,
+		getButtonProps,
+	)}
+	{children}
+/>
