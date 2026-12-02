@@ -39,11 +39,12 @@ The plan estimated 7,000 to 11,000 Svelte lines for the first 20 modules and 2,0
 the rest. The measurement says about 25,600 and 15,600, plus 6,500 of internals the plan counted
 as mostly done. With Menu and Dialog, the whole package comes to about 68,000 lines of Svelte.
 
-Tests are on top: Base UI's tests for the first 20 modules are 127,138 lines, and Menu's and
-Dialog's ported tests have so far come out close to line for line.
+Tests are on top. Base UI's tests for the first 20 modules are 127,138 lines. Menu's and Dialog's
+are 25,705 lines in React and 14,640 ported, a ratio of 0.57. That counts 85 skipped cases (DIVERGENCE, PENDING
+or TODO(needs-human)) next to 302 running ones; a skipped case is a stub of a line or two, so the
+ratio for fully ported tests is higher. Why the rest shrinks is not measured.
 
 ## How to read it
 
-These are sizes. The rate so far is Menu, Dialog and the internals they need, about 20,700 lines
-with their tests, in roughly a day of agent time. Re-run `scripts/measure.py` after each module;
+These are sizes, not durations. Re-run `scripts/measure.py` after each module;
 the ratio should hold within a few points, and if it drifts the projection moves with it.
