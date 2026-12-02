@@ -1,36 +1,46 @@
+<!-- Ported from mui/base-ui packages/react/src/select/group/SelectGroup.tsx @ v1.9.0 -->
 <script lang="ts">
-	import { getContext, setContext } from 'svelte';
-	import { SELECT_CONTEXT, SELECT_GROUP_CONTEXT } from '../internal/context-keys.js';
-	import { legacyMergeProps as mergeProps } from '../internal/legacy-merge-props.js';
-	import type { SelectContext, SelectGroupContext, SelectGroupProps } from './types.js';
+	import { setSelectGroupContext } from '../base/react/select/group/SelectGroupContext.js';
+	import { mergeProps } from '../internal/merge-props.js';
+	import RenderElement from '../internal/render-element.svelte';
+	import type { SelectGroupProps, SelectGroupState } from './types.js';
 
-	let { class: className, style, children, ...rest }: SelectGroupProps = $props();
-
-	getContext<SelectContext>(SELECT_CONTEXT);
+	/**
+	 * Groups related select items with the corresponding label.
+	 * Renders a `<div>` element.
+	 *
+	 * Documentation: [Base UI Select](https://base-ui.com/react/components/select)
+	 */
+	let {
+		render,
+		class: className,
+		style,
+		ref = $bindable(null),
+		children,
+		...elementProps
+	}: SelectGroupProps = $props();
 
 	let labelId = $state<string | undefined>(undefined);
 
-	setContext(SELECT_GROUP_CONTEXT, {
+	setSelectGroupContext({
 		get labelId() {
 			return labelId;
 		},
-		setLabelId: (id) => {
-			labelId = id;
+		setLabelId(value) {
+			labelId = typeof value === 'function' ? value(labelId) : value;
 		},
-	} satisfies SelectGroupContext);
+	});
 
-	const mergedProps: Record<string, unknown> = $derived(
-		mergeProps(rest, {
-			role: 'group',
-			class: className,
-			style,
-			'aria-labelledby': labelId,
-		}),
-	);
+	const groupState: SelectGroupState = {};
 </script>
 
-<div {...mergedProps} style={typeof mergedProps.style === 'string' ? mergedProps.style : undefined}>
-	{#if children}
-		{@render children()}
-	{/if}
-</div>
+<RenderElement
+	tag="div"
+	{render}
+	class={className}
+	{style}
+	state={groupState}
+	bind:ref
+	props={mergeProps({ role: 'group', 'aria-labelledby': labelId }, elementProps)}
+	{children}
+/>

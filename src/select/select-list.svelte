@@ -1,44 +1,64 @@
+<!-- Ported from mui/base-ui packages/react/src/select/list/SelectList.tsx @ v1.9.0 -->
 <script lang="ts">
-	import { getContext } from 'svelte';
-	import { SELECT_CONTEXT } from '../internal/context-keys.js';
-	import { legacyMergeProps as mergeProps } from '../internal/legacy-merge-props.js';
-	import type { SelectContext, SelectListProps } from './types.js';
+	import { useSelectRootContext } from '../base/react/select/root/SelectRootContext.js';
+	import { useSelectPositionerContext } from '../base/react/select/positioner/SelectPositionerContext.js';
+	import { styleDisableScrollbar } from '../base/react/utils/styles.js';
+	import { LIST_FUNCTIONAL_STYLES } from '../base/react/select/popup/utils.js';
+	import { mergeProps } from '../internal/merge-props.js';
+	import RenderElement from '../internal/render-element.svelte';
+	import type { SelectListProps, SelectListState } from './types.js';
 
-	let { class: className, style, children, ...rest }: SelectListProps = $props();
+	/**
+	 * A container for the select items.
+	 * Renders a `<div>` element.
+	 *
+	 * Documentation: [Base UI Select](https://base-ui.com/react/components/select)
+	 */
+	let {
+		render,
+		class: className,
+		style,
+		ref = $bindable(null),
+		children,
+		...elementProps
+	}: SelectListProps = $props();
 
-	const ctx = getContext<SelectContext>(SELECT_CONTEXT);
+	const store = useSelectRootContext();
+	const multiple = $derived(store.useState('multiple'));
+	const readOnly = $derived(store.useState('readOnly'));
+	const positioner = useSelectPositionerContext();
 
-	let listEl = $state<HTMLElement | null>(null);
+	const hasScrollArrows = $derived(store.useState('hasScrollArrows'));
+	const openMethod = $derived(store.useState('openMethod'));
+	const id = $derived(store.useState('id'));
 
-	$effect(() => {
-		ctx.refs.list = listEl;
-		return () => {
-			if (ctx.refs.list === listEl) {
-				ctx.refs.list = null;
-			}
-		};
+	const defaultProps = $derived({
+		id: `${id}-list`,
+		role: 'listbox',
+		'aria-multiselectable': multiple || undefined,
+		'aria-readonly': readOnly || undefined,
+		onscroll(event: Event) {
+			store.context.scrollHandlerRef.current?.(event.currentTarget as HTMLDivElement);
+		},
+		...(positioner.alignItemWithTriggerActive && {
+			style: LIST_FUNCTIONAL_STYLES,
+		}),
+		class: hasScrollArrows && openMethod !== 'touch' ? styleDisableScrollbar.className : undefined,
 	});
 
-	const mergedProps: Record<string, unknown> = $derived(
-		mergeProps(rest, {
-			id: ctx.listId,
-			role: 'listbox',
-			class: className,
-			style,
-			tabindex: -1,
-			'aria-labelledby': ctx.labelId ?? ctx.triggerId,
-			'data-open': ctx.open ? '' : undefined,
-			'data-closed': !ctx.open ? '' : undefined,
-		}),
-	);
+	const setListElement = store.useStateSetter('listElement');
+
+	const listState: SelectListState = {};
 </script>
 
-<div
-	{...mergedProps}
-	bind:this={listEl}
-	style={typeof mergedProps.style === 'string' ? mergedProps.style : undefined}
->
-	{#if children}
-		{@render children()}
-	{/if}
-</div>
+<RenderElement
+	tag="div"
+	{render}
+	class={className}
+	{style}
+	state={listState}
+	bind:ref
+	refs={[setListElement as (element: HTMLElement | null) => void]}
+	props={mergeProps(defaultProps, elementProps)}
+	{children}
+/>

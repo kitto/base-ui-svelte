@@ -943,10 +943,7 @@ describe('<Dialog.Root />', () => {
 				});
 			});
 
-			// PENDING(select): Select is still the snapshot's, not a Base UI 1.9 port (no internal
-			// backdrop next to the positioner). Unskip when it lands.
-			// oxlint-disable-next-line vitest/no-disabled-tests
-			it.skip('should not dismiss the dialog when dismissing outside a nested select popup', async () => {
+			it('should not dismiss the dialog when dismissing outside a nested select popup', async () => {
 				const { user } = await render(
 					svelte`
 						<script lang="ts">let { TestDialog } = $props();</script>

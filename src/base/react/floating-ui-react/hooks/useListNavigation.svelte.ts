@@ -473,7 +473,15 @@ export function useListNavigation(
 				) {
 					let runs = 0;
 					const waitForListPopulated = () => {
-						if (listRef.current[0] == null) {
+						// PORT: a portal's content is a separate Svelte root that updates after this
+						// effect, so on the first try an item can still sit in a positioner that is about
+						// to drop `hidden`, and reads as disabled. React commits that DOM before layout
+						// effects run. Treat a list with no visible item yet like an unpopulated one and
+						// retry; after the retries the original out-of-range result still applies.
+						if (
+							listRef.current[0] == null ||
+							(runs < 2 && isIndexOutOfListBounds(listRef.current, getMinListIndex(listRef)))
+						) {
 							// Avoid letting the browser paint if possible on the first try,
 							// otherwise use rAF. Don't try more than twice, since something
 							// is wrong otherwise.

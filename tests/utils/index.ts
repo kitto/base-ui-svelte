@@ -82,10 +82,16 @@ export async function flushMicrotasks(): Promise<void> {
 }
 
 /** Runs `callback`, then lets Svelte settle. Mirrors React's `act`. */
-export async function act<T>(callback: () => T | Promise<T>): Promise<T> {
-	const result = await callback();
-	await flushMicrotasks();
-	return result;
+export function act<T>(callback: () => T | Promise<T>): Promise<T> {
+	const result = callback();
+	// React's `act` commits a synchronous callback's updates before it returns, so a test that
+	// doesn't await it (timers advanced inside `act`) still reads the updated DOM.
+	if (!(result instanceof Promise)) flushSync();
+	return (async () => {
+		const value = await result;
+		await flushMicrotasks();
+		return value;
+	})();
 }
 
 export function wait(ms: number): Promise<void> {

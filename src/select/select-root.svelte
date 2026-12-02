@@ -1,344 +1,629 @@
-<script lang="ts">
-	import { setContext } from 'svelte';
-	import { createControllableOpen, useId } from '../internal/controllable.svelte.js';
-	import { SELECT_CONTEXT } from '../internal/context-keys.js';
-	import { createPresence } from '../internal/presence.svelte.js';
-	import { legacyMergeProps as mergeProps } from '../internal/legacy-merge-props.js';
+<!--
+	Ported from mui/base-ui packages/react/src/select/root/SelectRoot.tsx @ v1.9.0
+	Svelte: `value` is bindable and `inputRef` binds the hidden input (see DIVERGENCES.md). React's
+	`onChange` on the hidden input is the DOM `input` event.
+-->
+<script lang="ts" generics="Value, Multiple extends boolean | undefined = false">
+	import { untrack } from 'svelte';
+	import { visuallyHidden, visuallyHiddenInput } from '../base/utils/visuallyHidden.js';
+	import { usePreviousValue } from '../base/utils/usePreviousValue.svelte.js';
+	import { isElementDisabled } from '../base/utils/isElementDisabled.js';
+	import { useControlled } from '../base/utils/useControlled.svelte.js';
+	import { useIsoLayoutEffect } from '../base/utils/useIsoLayoutEffect.svelte.js';
+	import { ReactStore } from '../base/utils/store/index.js';
+	import { EMPTY_ARRAY, EMPTY_OBJECT, NOOP } from '../base/utils/empty.js';
+	import { useClick } from '../base/react/floating-ui-react/hooks/useClick.svelte.js';
+	import { useDismiss } from '../base/react/floating-ui-react/hooks/useDismiss.svelte.js';
+	import { useFloatingRootContext } from '../base/react/floating-ui-react/hooks/useFloatingRootContext.svelte.js';
+	import { useListNavigation } from '../base/react/floating-ui-react/hooks/useListNavigation.svelte.js';
+	import { useTypeahead } from '../base/react/floating-ui-react/hooks/useTypeahead.svelte.js';
+	import {
+		setSelectFloatingContext,
+		setSelectRootContext,
+	} from '../base/react/select/root/SelectRootContext.js';
+	import { useFieldRootContext } from '../base/react/internals/field-root-context/FieldRootContext.svelte.js';
+	import { useRegisterFieldControl } from '../base/react/internals/field-register-control/useRegisterFieldControl.svelte.js';
+	import { useLabelableId } from '../base/react/internals/labelable-provider/useLabelableId.svelte.js';
+	import { useUnmountAfterClose } from '../base/react/internals/useUnmountAfterClose.svelte.js';
+	import { selectors } from '../base/react/select/store.js';
+	import type { SelectStoreContext, State as StoreState } from '../base/react/select/store.js';
+	import { createChangeEventDetails } from '../base/react/internals/createBaseUIEventDetails.js';
+	import { REASONS } from '../base/react/internals/reasons.js';
+	import {
+		attachPreventUnmountOnClose,
+		FOCUSABLE_POPUP_PROPS,
+	} from '../base/react/utils/popups/popupStoreUtils.svelte.js';
+	import { useFormContext } from '../base/react/internals/form-context/FormContext.js';
+	import { stringifyAsLabel, stringifyAsValue } from '../base/react/internals/resolveValueLabel.js';
+	import {
+		defaultItemEquality,
+		findSelectionIndex,
+		isSelectedValueDirty,
+	} from '../base/react/internals/itemEquality.js';
+	import { useValueChanged } from '../base/react/internals/useValueChanged.svelte.js';
+	import { useOpenInteractionType } from '../base/react/utils/useOpenInteractionType.svelte.js';
+	import { getMaxScrollOffset, normalizeScrollOffset } from '../base/react/utils/scrollEdges.js';
+	import { mergeProps, styleToString } from '../internal/merge-props.js';
 	import type {
-		SelectCollectionItem,
-		SelectContext,
-		SelectItemEntry,
-		SelectRefs,
+		SelectRootChangeEventDetails,
+		SelectRootOpenChangeEventDetails,
 		SelectRootProps,
-		SelectValue,
 	} from './types.js';
 
+	/**
+	 * Groups all parts of the select.
+	 * Doesn't render its own HTML element.
+	 *
+	 * Documentation: [Base UI Select](https://base-ui.com/react/components/select)
+	 */
 	let {
-		value = $bindable(undefined),
-		defaultValue,
+		id: idProp,
+		value: valueProp = $bindable(),
+		defaultValue = null,
 		onValueChange,
-		open = $bindable(undefined),
+		open: openProp,
 		defaultOpen = false,
 		onOpenChange,
-		onOpenChangeComplete,
-		disabled = false,
-		readOnly = false,
-		required = false,
+		name: nameProp,
 		form,
 		autoComplete,
-		highlightItemOnHover = true,
+		disabled: disabledProp = false,
+		readOnly = false,
+		required = false,
+		modal = true,
+		actionsRef,
+		inputRef = $bindable(),
+		onOpenChangeComplete,
+		items,
+		multiple = false as Multiple,
 		itemToStringLabel,
 		itemToStringValue,
-		isItemEqualToValue,
-		name,
-		multiple = false,
-		modal = true,
-		items: itemsProp,
-		class: className,
-		style,
-		id = useId('select'),
+		isItemEqualToValue = defaultItemEquality,
+		highlightItemOnHover = true,
 		children,
-		...rest
-	}: SelectRootProps = $props();
+	}: SelectRootProps<Value, Multiple> = $props();
 
-	const resolvedDefaultValue = $derived(
-		defaultValue !== undefined ? defaultValue : multiple ? [] : null,
-	);
+	const uid = $props.id();
 
-	const openState = createControllableOpen({
-		getOpen: () => open,
-		getDefaultOpen: () => defaultOpen,
-		onOpenChange: (next, eventDetails) => {
-			onOpenChange?.(next, eventDetails);
+	const { clearErrors } = useFormContext();
+	const field = useFieldRootContext();
+	const { setDirty, setTouched, setFilled, validation } = field;
+	const setFieldFocused = field.setFocused;
+
+	const generatedId = useLabelableId(() => ({ id: idProp }), uid);
+
+	const disabled = $derived(field.disabled || disabledProp);
+	const name = $derived(field.name ?? nameProp);
+
+	const valueState = useControlled<any>({
+		controlled: () => valueProp,
+		default: () => (multiple ? (defaultValue ?? EMPTY_ARRAY) : defaultValue),
+		name: 'Select',
+		state: 'value',
+	});
+	const value = $derived(valueState.value);
+
+	const openState = useControlled<boolean>({
+		controlled: () => openProp,
+		default: () => defaultOpen,
+		name: 'Select',
+		state: 'open',
+	});
+	const open = $derived(openState.value);
+
+	const listRef: { current: Array<HTMLElement | null> } = { current: [] };
+	const labelsRef: { current: Array<string | null> } = { current: [] };
+	const popupRef: { current: HTMLDivElement | null } = { current: null };
+	const scrollHandlerRef: { current: ((el: HTMLDivElement) => void) | null } = { current: null };
+	const scrollArrowsMountedCountRef = { current: 0 };
+	const valueRef: { current: HTMLSpanElement | null } = { current: null };
+	const valuesRef: { current: Array<any> } = { current: [] };
+	const typingRef = { current: false };
+	const firstItemTextRef: { current: HTMLElement | null } = { current: null };
+	const selectedItemTextRef: { current: HTMLElement | null } = { current: null };
+	const selectionRef = {
+		current: {
+			allowSelectedMouseUp: false,
+			allowUnselectedMouseUp: false,
+			dragY: 0,
 		},
-		setOpenProp: (next) => {
-			open = next;
-		},
-	});
-
-	let uncontrolledValue = $state<SelectValue | undefined>(undefined);
-	let registeredItems = $state<SelectItemEntry[]>([]);
-	let highlighted = $state<string | null>(null);
-	let labelCache = $state<Record<string, string>>({});
-
-	const isValueControlled = $derived(value !== undefined);
-	const currentValue = $derived(
-		value !== undefined ? value : (uncontrolledValue ?? resolvedDefaultValue),
-	);
-
-	const collectionItems = $derived.by((): ReadonlyArray<SelectCollectionItem> => {
-		if (!itemsProp) return [];
-		return itemsProp.map((item) => ({
-			value: item.value,
-			label: item.label ?? item.value,
-		}));
-	});
-
-	const presence = createPresence(() => openState.open);
-
-	let lastReportedOpen: boolean | undefined = undefined;
-	let hasSyncedComplete = false;
-
-	$effect(() => {
-		const present = presence.isPresent;
-		const ending = presence.isEnding;
-		const starting = presence.isStarting;
-		const openNow = openState.open;
-
-		if (!hasSyncedComplete) {
-			hasSyncedComplete = true;
-			lastReportedOpen = openNow;
-			return;
-		}
-
-		if (openNow && present && !starting) {
-			if (lastReportedOpen !== true) {
-				lastReportedOpen = true;
-				onOpenChangeComplete?.(true);
-			}
-			return;
-		}
-		if (!openNow && !present && !ending) {
-			if (lastReportedOpen !== false) {
-				lastReportedOpen = false;
-				onOpenChangeComplete?.(false);
-			}
-		}
-	});
-
-	const refs: SelectRefs = {
-		trigger: null,
-		popup: null,
-		positioner: null,
-		list: null,
-		arrow: null,
 	};
+	const alignItemWithTriggerActiveRef = { current: false };
+	const initialValueRef = { current: untrack(() => value) };
 
-	const triggerId = useId('select-trigger');
-	const listId = useId('select-list');
-	let labelId = $state<string | undefined>(undefined);
+	const interactionType = useOpenInteractionType(() => open);
 
-	function getSelectedValues(): string[] {
-		if (currentValue == null) return [];
-		if (Array.isArray(currentValue)) return [...currentValue];
-		return [currentValue];
-	}
+	const store = untrack(
+		() =>
+			new ReactStore<StoreState, SelectStoreContext, typeof selectors>(
+				{
+					id: generatedId(),
+					labelId: undefined,
+					modal,
+					multiple: Boolean(multiple),
+					disabled,
+					readOnly,
+					required,
+					highlightItemOnHover,
+					itemToStringLabel: itemToStringLabel as StoreState['itemToStringLabel'],
+					itemToStringValue: itemToStringValue as StoreState['itemToStringValue'],
+					isItemEqualToValue: isItemEqualToValue as StoreState['isItemEqualToValue'],
+					value,
+					open,
+					// Seeded with the initial values of `useUnmountAfterClose`, which is called after the
+					// store because its unmount cleanup writes to it. `useSyncedValues` keeps them in sync.
+					mounted: open,
+					transitionStatus: undefined,
+					items,
+					forceMount: false,
+					openMethod: null,
+					activeIndex: null,
+					selectedIndex: null,
+					popupProps: EMPTY_OBJECT,
+					triggerProps: EMPTY_OBJECT,
+					itemRoot: {
+						props: EMPTY_OBJECT,
+						multiple: Boolean(multiple),
+						disabled,
+						readOnly,
+						isItemEqualToValue: isItemEqualToValue as StoreState['isItemEqualToValue'],
+					},
+					triggerElement: null,
+					positionerElement: null,
+					listElement: null,
+					popupSide: null,
+					scrollUpArrowVisible: false,
+					scrollDownArrowVisible: false,
+					hasScrollArrows: false,
+				},
+				{
+					setValue: NOOP,
+					setOpen: NOOP,
+					handleScrollArrowVisibility: NOOP,
+					onOpenChangeComplete: NOOP,
+					listRef,
+					popupRef,
+					scrollHandlerRef,
+					scrollArrowsMountedCountRef,
+					valueRef,
+					valuesRef,
+					labelsRef,
+					typingRef,
+					selectionRef,
+					firstItemTextRef,
+					selectedItemTextRef,
+					alignItemWithTriggerActiveRef,
+					initialValueRef,
+				},
+				selectors,
+			),
+	);
 
-	function valuesEqual(a: string, b: string): boolean {
-		if (isItemEqualToValue) return isItemEqualToValue(a, b);
-		return Object.is(a, b);
-	}
-
-	function isSelected(itemValue: string): boolean {
-		return getSelectedValues().some((entry) => valuesEqual(entry, itemValue));
-	}
-
-	function getLabelForValue(itemValue: string): string {
-		if (itemToStringLabel) return itemToStringLabel(itemValue);
-		const registered = registeredItems.find((item) => item.value === itemValue);
-		if (registered?.label && registered.label !== itemValue) return registered.label;
-		if (labelCache[itemValue]) return labelCache[itemValue];
-		const collection = collectionItems.find((item) => item.value === itemValue);
-		if (collection) return collection.label;
-		return registered?.label ?? itemValue;
-	}
-
-	function getFormValue(itemValue: string): string {
-		if (itemToStringValue) return itemToStringValue(itemValue);
-		return itemValue;
-	}
-
-	function setValue(next: SelectValue, event: Event): void {
-		if (disabled || readOnly) return;
-		if (isValueControlled) {
-			value = next;
-		} else {
-			uncontrolledValue = next;
-		}
-		onValueChange?.(next, event);
-	}
-
-	function setOpen(next: boolean, reason: Parameters<SelectContext['setOpen']>[1]): void {
-		if (disabled && next) return;
-		openState.setOpen(next, reason);
-		if (next) {
-			const visible = getVisibleItems();
-			// Anchor highlight to the first selected item in rendered order.
-			const firstSelected = visible.find((item) => isSelected(item.value));
-			highlighted = firstSelected?.value ?? visible[0]?.value ?? null;
-		} else {
-			highlighted = null;
-		}
-	}
-
-	function registerItem(itemId: string, itemValue: string, element: HTMLElement): () => void {
-		queueMicrotask(() => {
-			if (registeredItems.some((item) => item.id === itemId)) return;
-			registeredItems.push({
-				id: itemId,
-				value: itemValue,
-				label: labelCache[itemValue] ?? itemValue,
-				element,
+	let preventUnmountOnClose = $state(false);
+	const unmountAfterClose = useUnmountAfterClose(() => ({
+		open,
+		ref: popupRef,
+		preventUnmountOnClose,
+		setPreventUnmountOnClose(next) {
+			preventUnmountOnClose = next;
+		},
+		onUnmount() {
+			store.update({
+				activeIndex: null,
+				openMethod: null,
+				scrollUpArrowVisible: false,
+				scrollDownArrowVisible: false,
 			});
-		});
-		return () => {
-			registeredItems = registeredItems.filter((item) => item.id !== itemId);
-		};
-	}
+			onOpenChangeComplete?.(false);
+		},
+	}));
+	const handleUnmount = unmountAfterClose.forceUnmount;
 
-	function setItemLabel(itemValue: string, label: string): void {
-		const entry = registeredItems.find((item) => item.value === itemValue);
-		if (entry && entry.label !== label) {
-			entry.label = label;
-		}
-		if (labelCache[itemValue] !== label) {
-			labelCache = { ...labelCache, [itemValue]: label };
-		}
-	}
+	const activeIndex = $derived(store.useState('activeIndex'));
+	const selectedIndex = $derived(store.useState('selectedIndex'));
+	const triggerElement = $derived(store.useState('triggerElement'));
+	const positionerElement = $derived(store.useState('positionerElement'));
 
-	function getItemId(itemValue: string): string {
-		return `${listId}-option-${itemValue}`;
-	}
+	const previousOpenMethod = usePreviousValue(() => interactionType.openMethod);
+	const renderedOpenMethod = $derived(interactionType.openMethod ?? previousOpenMethod());
 
-	function getVisibleItems(): SelectItemEntry[] {
-		return registeredItems;
-	}
-
-	function getSelectedLabel(): string | null {
-		const selected = getSelectedValues();
-		if (selected.length === 0) return null;
-		if (selected.length === 1) {
-			const only = selected[0];
-			return only != null ? getLabelForValue(only) : null;
-		}
-		return selected.map((entry) => getLabelForValue(entry)).join(', ');
-	}
-
-	function selectItem(itemValue: string, event: Event): void {
-		if (readOnly) return;
+	const serializedValue = $derived.by(() => {
+		// In multiple mode the shared input is nameless; per-value entries are submitted via
+		// `hiddenInputs`. Its value is therefore irrelevant, and passing the whole array to
+		// `stringifyAsValue` would invoke a user `itemToStringValue` with an array it doesn't expect.
 		if (multiple) {
-			const selected = getSelectedValues();
-			const next = selected.includes(itemValue)
-				? selected.filter((entry) => entry !== itemValue)
-				: [...selected, itemValue];
-			setValue(next, event);
+			return '';
+		}
+		return stringifyAsValue(value, itemToStringValue);
+	});
+
+	const fieldStringValue = $derived.by(() => {
+		if (multiple && Array.isArray(value)) {
+			return value.map((currentValue) => stringifyAsValue(currentValue, itemToStringValue));
+		}
+		return stringifyAsValue(value, itemToStringValue);
+	});
+
+	const controlRef = {
+		get current() {
+			return store.state.triggerElement;
+		},
+	};
+	function getStringifiedValueForForm() {
+		return fieldStringValue;
+	}
+
+	useRegisterFieldControl(controlRef, () => ({
+		id: generatedId(),
+		value,
+		getFormValueOverride: getStringifiedValueForForm,
+		enabled: !disabled,
+		name: nameProp,
+	}));
+
+	// Mirror the `hasSelectedValue` store selector so the Field's filled state agrees with the
+	// trigger/value placeholder semantics (a value serializing to `''` counts as empty).
+	const hasSelectedValue = $derived(
+		multiple ? Array.isArray(value) && value.length > 0 : value != null && serializedValue !== '',
+	);
+
+	useIsoLayoutEffect(
+		() => {
+			setFilled(hasSelectedValue);
+		},
+		() => [hasSelectedValue, setFilled],
+	);
+
+	useIsoLayoutEffect(
+		function syncSelectedIndex() {
+			const nextIndex = findSelectionIndex(
+				valuesRef.current,
+				value,
+				isItemEqualToValue as StoreState['isItemEqualToValue'],
+				Boolean(multiple),
+			);
+
+			if (nextIndex === null) {
+				selectedItemTextRef.current = null;
+			}
+
+			if (open) {
+				return;
+			}
+
+			store.set('selectedIndex', nextIndex);
+		},
+		() => [multiple, open, value, isItemEqualToValue, store],
+	);
+
+	useValueChanged(
+		() => value,
+		() => {
+			clearErrors(name);
+			setDirty(
+				isSelectedValueDirty(
+					value,
+					field.validityData.initialValue,
+					isItemEqualToValue as StoreState['isItemEqualToValue'],
+				),
+			);
+
+			validation.change(value);
+		},
+	);
+
+	function setOpen(nextOpen: boolean, eventDetails: SelectRootChangeEventDetails) {
+		const openEventDetails = eventDetails as SelectRootOpenChangeEventDetails;
+		const shouldPreventUnmountOnClose = attachPreventUnmountOnClose(openEventDetails);
+		onOpenChange?.(nextOpen, openEventDetails);
+
+		if (eventDetails.isCanceled) {
 			return;
 		}
-		setValue(itemValue, event);
-		setOpen(false, 'imperative-action');
+
+		if (!nextOpen) {
+			preventUnmountOnClose = shouldPreventUnmountOnClose();
+		}
+		openState.setValue(nextOpen);
+
+		if (
+			!nextOpen &&
+			(eventDetails.reason === REASONS.focusOut || eventDetails.reason === REASONS.outsidePress)
+		) {
+			setTouched(true);
+			setFieldFocused(false);
+
+			if (field.validationMode === 'onBlur') {
+				validation.commit(untrack(() => value));
+			}
+		}
 	}
 
-	setContext(SELECT_CONTEXT, {
-		get value() {
-			return currentValue;
+	// `useImperativeHandle(actionsRef, …)`
+	useIsoLayoutEffect(
+		() => {
+			if (!actionsRef) {
+				return undefined;
+			}
+			actionsRef.current = {
+				unmount: handleUnmount,
+				close: () => {
+					if (store.state.open) {
+						setOpen(false, createChangeEventDetails(REASONS.imperativeAction));
+					}
+				},
+			};
+			return () => {
+				actionsRef.current = null;
+			};
 		},
-		setValue,
-		get open() {
-			return openState.open;
-		},
-		setOpen,
-		registerItem,
-		setItemLabel,
-		get highlighted() {
-			return highlighted;
-		},
-		setHighlighted: (next) => {
-			highlighted = next;
-		},
-		get items() {
-			return registeredItems;
-		},
-		getVisibleItems,
-		getItemId,
-		triggerId,
-		listId,
-		get labelId() {
-			return labelId;
-		},
-		setLabelId: (next) => {
-			labelId = next;
-		},
-		refs,
-		presence,
-		get disabled() {
-			return disabled;
-		},
-		get readOnly() {
-			return readOnly;
-		},
-		get required() {
-			return required;
-		},
-		get form() {
-			return form;
-		},
-		get highlightItemOnHover() {
-			return highlightItemOnHover;
-		},
-		get name() {
-			return name;
-		},
-		get multiple() {
-			return multiple;
-		},
-		get modal() {
-			return modal;
-		},
-		isSelected,
-		getSelectedValues,
-		getSelectedLabel,
-		getLabelForValue,
-		get collectionItems() {
-			return collectionItems;
-		},
-		selectItem,
-	} satisfies SelectContext);
+		() => [actionsRef],
+	);
 
-	const rootProps: Record<string, unknown> = $derived(
-		mergeProps(rest, {
-			id,
-			class: className,
-			style,
-			'data-open': openState.open ? '' : undefined,
-			'data-closed': !openState.open ? '' : undefined,
-			'data-disabled': disabled ? '' : undefined,
+	function setValue(nextValue: any, eventDetails: SelectRootChangeEventDetails) {
+		onValueChange?.(nextValue, eventDetails);
+
+		if (eventDetails.isCanceled) {
+			return;
+		}
+
+		valueState.setValue(nextValue);
+		// DIVERGENCE: `value` is bindable (PORTING.md), so a controlled select writes the new value
+		// back to the parent's binding.
+		if (valueProp !== undefined) {
+			valueProp = nextValue;
+		}
+	}
+
+	function handleScrollArrowVisibility(scroller: HTMLElement) {
+		const maxScrollTop = getMaxScrollOffset(scroller.scrollHeight, scroller.clientHeight);
+		const scrollTop = normalizeScrollOffset(scroller.scrollTop, maxScrollTop);
+		const shouldShowUp = scrollTop > 0;
+		const shouldShowDown = scrollTop < maxScrollTop;
+
+		store.set('scrollUpArrowVisible', shouldShowUp);
+		store.set('scrollDownArrowVisible', shouldShowDown);
+	}
+
+	const floatingContext = useFloatingRootContext(
+		() => ({
+			open,
+			onOpenChange: setOpen as (open: boolean, details: SelectRootChangeEventDetails) => void,
+			elements: {
+				reference: triggerElement,
+				floating: positionerElement,
+			},
+		}),
+		`${uid}-floating`,
+	);
+
+	// `readOnly` locks the value, not the interaction: the popup can be opened and browsed so the
+	// user can see the available options and which one is selected. Committing a value is blocked
+	// separately in `SelectItem` and in the hidden input's autofill handler.
+	const click = useClick(floatingContext, () => ({
+		enabled: !disabled,
+		event: 'mousedown',
+	}));
+
+	const dismiss = useDismiss(floatingContext);
+
+	const listNavigation = useListNavigation(floatingContext, () => ({
+		enabled: !disabled,
+		listRef,
+		activeIndex,
+		selectedIndex,
+		disabledIndices: EMPTY_ARRAY,
+		onNavigate(nextActiveIndex) {
+			// Retain the highlight while transitioning out.
+			if (nextActiveIndex === null && !open) {
+				return;
+			}
+
+			store.set('activeIndex', nextActiveIndex);
+		},
+		focusItemOnHover: highlightItemOnHover,
+	}));
+
+	const typeahead = useTypeahead(floatingContext, () => ({
+		// Typeahead on an open popup only moves the highlight, so it remains available while
+		// `readOnly`. The closed-trigger variant commits a value instead, so it doesn't.
+		enabled: !disabled && (open || (!readOnly && !multiple)),
+		listRef: labelsRef,
+		activeIndex,
+		selectedIndex,
+		// Skip disabled items while matching so typeahead advances to the next selectable item
+		// (a click can never select a disabled item and native `<select>` skips them too). Resolve
+		// the disabled state from the element via the attribute-only `isElementDisabled` so the
+		// hidden, force-mounted items used for closed-trigger typeahead aren't dropped by the
+		// `elementsRef`/visibility filter that `disabledIndices` deliberately sidesteps.
+		disabledIndices: (index: number) => isElementDisabled(listRef.current[index] ?? null),
+		onMatch(index) {
+			if (open) {
+				store.set('activeIndex', index);
+			} else {
+				setValue(valuesRef.current[index], createChangeEventDetails(REASONS.none));
+			}
+		},
+		onTyping(typing) {
+			typingRef.current = typing;
+		},
+	}));
+
+	// `Select.Trigger` applies the id itself from the store, so it's deliberately not merged here.
+	const mergedTriggerProps = $derived(
+		mergeProps(
+			typeahead.reference,
+			listNavigation.reference,
+			dismiss.reference,
+			click.reference,
+			interactionType.triggerProps,
+		),
+	);
+
+	const popupProps = $derived(
+		mergeProps(
+			FOCUSABLE_POPUP_PROPS,
+			typeahead.floating,
+			listNavigation.floating,
+			dismiss.floating,
+		),
+	);
+
+	const itemProps = $derived(listNavigation.item ?? EMPTY_OBJECT);
+	const itemRoot = $derived({
+		props: itemProps,
+		multiple: Boolean(multiple),
+		disabled,
+		readOnly,
+		isItemEqualToValue: isItemEqualToValue as StoreState['isItemEqualToValue'],
+	});
+
+	store.useContextCallback('setValue', () => setValue);
+	store.useContextCallback('setOpen', () => setOpen);
+	store.useContextCallback('handleScrollArrowVisibility', () => handleScrollArrowVisibility);
+	store.useContextCallback('onOpenChangeComplete', () => onOpenChangeComplete);
+
+	// The prop bags must be in the store before the parts render. `useSyncedValues` writes in a
+	// pre-update effect, after the parts have initialized.
+	untrack(() => {
+		store.update({
+			popupProps,
+			triggerProps: mergedTriggerProps,
+			itemRoot,
+		});
+	});
+
+	store.useSyncedValues(() => ({
+		id: generatedId(),
+		modal,
+		multiple: Boolean(multiple),
+		disabled,
+		readOnly,
+		required,
+		highlightItemOnHover,
+		value,
+		open,
+		mounted: unmountAfterClose.mounted,
+		transitionStatus: unmountAfterClose.transitionStatus,
+		popupProps,
+		triggerProps: mergedTriggerProps,
+		itemRoot,
+		items,
+		itemToStringLabel: itemToStringLabel as StoreState['itemToStringLabel'],
+		itemToStringValue: itemToStringValue as StoreState['itemToStringValue'],
+		isItemEqualToValue: isItemEqualToValue as StoreState['isItemEqualToValue'],
+		openMethod: renderedOpenMethod,
+	}));
+
+	setSelectRootContext(store);
+	setSelectFloatingContext(floatingContext);
+
+	const hiddenInputName = $derived(multiple ? undefined : name);
+
+	const hiddenInputValues = $derived.by(() => {
+		if (!multiple || !Array.isArray(value) || !name) {
+			return null;
+		}
+
+		return value.map((v) => stringifyAsValue(v, itemToStringValue));
+	});
+
+	const hiddenInputProps = $derived(
+		validation.getValidationProps(disabled, {
+			onfocus() {
+				// Move focus to the trigger element when the hidden input is focused.
+				store.state.triggerElement?.focus({
+					// Supported in Chrome from 144 (January 2026)
+					focusVisible: true,
+				} as FocusOptions);
+			},
+			// Handle browser autofill.
+			oninput(event: Event) {
+				const input = event.currentTarget as HTMLInputElement;
+				try {
+					if (event.defaultPrevented || disabled || readOnly) {
+						return;
+					}
+
+					const nextValue = input.value;
+					const details = createChangeEventDetails(REASONS.none, event);
+
+					const handleChange = () => {
+						if (multiple) {
+							// Browser autofill only writes a single scalar value.
+							return;
+						}
+
+						// Preserve the original serialized matching, then fall back to rendered text,
+						// which browsers can autofill for primitive values like
+						// `value="US">United States`.
+						const nextValueLower = nextValue.toLowerCase();
+						let matchingIndex = valuesRef.current.findIndex(
+							(candidate) =>
+								stringifyAsValue(candidate, itemToStringValue).toLowerCase() === nextValueLower ||
+								stringifyAsLabel(candidate, itemToStringLabel).toLowerCase() === nextValueLower,
+						);
+
+						if (matchingIndex === -1) {
+							matchingIndex = valuesRef.current.findIndex((_, index) => {
+								const renderedLabel = labelsRef.current[index];
+								return renderedLabel != null && renderedLabel.toLowerCase() === nextValueLower;
+							});
+						}
+
+						const matchingValue = valuesRef.current[matchingIndex];
+						if (matchingValue != null) {
+							// `setValue` may be canceled by `onValueChange`; rely on `useValueChanged` to
+							// mark the field dirty and run validation only when the value actually changes.
+							setValue(matchingValue, details);
+						}
+					};
+
+					store.set('forceMount', true);
+					queueMicrotask(handleChange);
+				} finally {
+					// Svelte: put the text back as React's controlled input does. A matched autofill
+					// value re-renders it.
+					if (input.value !== serializedValue) {
+						input.value = serializedValue;
+					}
+				}
+			},
 		}),
 	);
 
-	const selectedValues = $derived(getSelectedValues());
-	const serializedValue = $derived((currentValue as string | null) ?? '');
+	function attachHiddenInput(node: HTMLInputElement) {
+		validation.inputRef.current = node;
+		inputRef = node;
+		return () => {
+			if (validation.inputRef.current === node) {
+				validation.inputRef.current = null;
+			}
+			if (inputRef === node) {
+				inputRef = null;
+			}
+		};
+	}
 </script>
 
-<div {...rootProps} style={typeof rootProps.style === 'string' ? rootProps.style : undefined}>
-	{#if children}
-		{@render children({ value: currentValue, open: openState.open, disabled })}
-	{/if}
-
-	{#if name && !disabled}
-		{#if multiple}
-			{#each selectedValues as selectedValue (selectedValue)}
-				<input
-					type="hidden"
-					{form}
-					{required}
-					autocomplete={autoComplete}
-					{name}
-					value={getFormValue(selectedValue)}
-				/>
-			{/each}
-		{:else}
-			<input
-				type="hidden"
-				{form}
-				{required}
-				autocomplete={autoComplete}
-				{name}
-				value={currentValue == null
-					? ''
-					: Array.isArray(currentValue)
-						? currentValue.map(getFormValue).join(',')
-						: getFormValue(currentValue)}
-			/>
-		{/if}
-	{/if}
-</div>
+{@render children?.()}
+<input
+	{...hiddenInputProps}
+	{@attach attachHiddenInput}
+	id={generatedId() && hiddenInputName == null ? `${generatedId()}-hidden-input` : undefined}
+	{form}
+	name={hiddenInputName}
+	autocomplete={autoComplete as never}
+	value={serializedValue}
+	{disabled}
+	required={required && !(multiple && hasSelectedValue)}
+	readonly={readOnly}
+	style={styleToString(name ? visuallyHiddenInput : visuallyHidden)}
+	tabindex={-1}
+	aria-hidden="true"
+/>
+{#if hiddenInputValues}
+	{#each hiddenInputValues as hiddenValue (hiddenValue)}
+		<input type="hidden" {form} {name} value={hiddenValue} {disabled} />
+	{/each}
+{/if}
