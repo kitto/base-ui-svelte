@@ -22,7 +22,6 @@ export type {
 	AlertDialogTitleProps,
 	AlertDialogDescriptionProps,
 	AlertDialogCloseProps,
-	AlertDialogContext,
 } from './alert-dialog/index.js';
 
 export { Autocomplete } from './autocomplete/index.js';

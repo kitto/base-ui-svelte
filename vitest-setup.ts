@@ -2,9 +2,10 @@ import '@testing-library/jest-dom/vitest';
 import { cleanup } from '@testing-library/svelte';
 import { afterEach, expect, vi } from 'vitest';
 import { toHaveNoViolations } from './tests/utils/axe.js';
+import { toBeInaccessible } from './tests/utils/matchers.js';
 import { resetAnimationFrameScheduler } from './src/base/utils/useAnimationFrame.js';
 
-expect.extend({ toHaveNoViolations });
+expect.extend({ toHaveNoViolations, toBeInaccessible });
 
 // Mirrors mui/base-ui test/setupVitest.ts: animations are off unless a test turns them on, and
 // jsdom's requestAnimationFrame runs on a timer.

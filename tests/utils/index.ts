@@ -16,6 +16,7 @@ export { screen, waitFor, within };
 export { svelte } from './inline.js';
 export { axe, toHaveNoViolations } from './axe.js';
 export { describeConformance } from '../conformance/describeConformance.js';
+export { popupFocusPropsTests } from '../conformance/popupFocusPropsTests.js';
 
 export const isJSDOM = typeof navigator !== 'undefined' && /jsdom/.test(navigator.userAgent);
 
@@ -35,6 +36,13 @@ export async function act<T>(callback: () => T | Promise<T>): Promise<T> {
 
 export function wait(ms: number): Promise<void> {
 	return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+/** Waits for a single animation frame. */
+export function waitSingleFrame(): Promise<void> {
+	return new Promise((resolve) => {
+		requestAnimationFrame(() => resolve());
+	});
 }
 
 type FireEvent = typeof baseFireEvent;

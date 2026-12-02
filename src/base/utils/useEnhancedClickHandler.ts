@@ -30,12 +30,11 @@ export function useEnhancedClickHandler(
 			return;
 		}
 
-		if ('pointerType' in event) {
-			// Chrome and Edge correctly use PointerEvent
-			handler(event, event.pointerType as InteractionType);
-		} else {
-			handler(event, lastClickInteractionType);
-		}
+		// PORT: Base UI branches on `'pointerType' in event`, but React's synthetic click event never
+		// has `pointerType`, so it always takes the type recorded on `pointerdown`. Native click events
+		// can be PointerEvents with an empty `pointerType` (user-event, synthetic clicks), so the
+		// recorded type is used directly to keep React's behavior.
+		handler(event, lastClickInteractionType);
 		lastClickInteractionType = '';
 	};
 

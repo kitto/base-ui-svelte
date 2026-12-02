@@ -15,7 +15,8 @@ describe('AlertDialog', () => {
 		await user.click(screen.getByTestId('trigger'));
 		expect(screen.getByTestId('popup')).toBeInTheDocument();
 		expect(screen.getByTestId('popup')).toHaveAttribute('role', 'alertdialog');
-		expect(screen.getByTestId('popup')).toHaveAttribute('aria-modal', 'true');
+		// Superseded: Base UI 1.9 does not set aria-modal (focus trap and inert outside content instead).
+		expect(screen.getByTestId('popup')).not.toHaveAttribute('aria-modal');
 		expect(screen.getByTestId('trigger')).toHaveAttribute('aria-expanded', 'true');
 
 		await user.keyboard('{Escape}');
