@@ -554,12 +554,75 @@ describe('<Menu.Positioner />', () => {
 		});
 	});
 
-	// PENDING(menubar): Menubar is still the inherited snapshot.
+	// Svelte: upstream's `triggerStyle` and `popupStyle` objects are inline style strings here.
 	describe.skipIf(isJSDOM)('Menubar parent', () => {
-		// oxlint-disable-next-line vitest/no-disabled-tests
-		it.skip('uses bottom as the default side when the menubar is horizontal', async () => {});
-		// oxlint-disable-next-line vitest/no-disabled-tests
-		it.skip('uses inline-end as the default side when the menubar is vertical', async () => {});
+		it('uses bottom as the default side when the menubar is horizontal', async () => {
+			let side = 'none';
+
+			await render(
+				svelte`
+					<script lang="ts">let { onSide } = $props();</script>
+					<Menubar>
+						<Menu.Root open>
+							<Menu.Trigger render="div" nativeButton={false} style="width: 72px; height: 36px">File</Menu.Trigger>
+							<Menu.Portal>
+								<Menu.Positioner
+									sideOffset={(data) => {
+										onSide(data.side);
+										return 0;
+									}}
+								>
+									<Menu.Popup style="width: 52px; height: 24px">Open</Menu.Popup>
+								</Menu.Positioner>
+							</Menu.Portal>
+						</Menu.Root>
+					</Menubar>
+				`,
+				{
+					props: {
+						onSide: (value: string) => {
+							side = value;
+						},
+					},
+				},
+			);
+
+			expect(side).toBe('bottom');
+		});
+
+		it('uses inline-end as the default side when the menubar is vertical', async () => {
+			let side = 'none';
+
+			await render(
+				svelte`
+					<script lang="ts">let { onSide } = $props();</script>
+					<Menubar orientation="vertical">
+						<Menu.Root open>
+							<Menu.Trigger render="div" nativeButton={false} style="width: 72px; height: 36px">File</Menu.Trigger>
+							<Menu.Portal>
+								<Menu.Positioner
+									sideOffset={(data) => {
+										onSide(data.side);
+										return 0;
+									}}
+								>
+									<Menu.Popup style="width: 52px; height: 24px">Open</Menu.Popup>
+								</Menu.Positioner>
+							</Menu.Portal>
+						</Menu.Root>
+					</Menubar>
+				`,
+				{
+					props: {
+						onSide: (value: string) => {
+							side = value;
+						},
+					},
+				},
+			);
+
+			expect(side).toBe('inline-end');
+		});
 	});
 
 	positionerConformanceTests({
