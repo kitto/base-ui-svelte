@@ -258,6 +258,9 @@ export function createRenderer(options: CreateRendererOptions = {}) {
 				: { advanceTimers: (ms) => vi.advanceTimersByTime(ms) },
 		);
 		async function rerender(nextProps: Partial<Props>) {
+			// Base UI rerenders inside an async `act`, which renders only after the microtasks already
+			// queued have run (a return focus queued by an unmount, say). `flushSync` would render first.
+			await flushMicrotasks();
 			flushSync(() => updateProps(nextProps));
 		}
 		return Object.assign(result, {
