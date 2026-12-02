@@ -1,124 +1,333 @@
-<script lang="ts">
-	import { getContext, setContext } from 'svelte';
-	import { useId } from '../internal/controllable.svelte.js';
-	import { RADIO_CONTEXT, RADIO_GROUP_CONTEXT } from '../internal/context-keys.js';
-	import { legacyMergeProps as mergeProps } from '../internal/legacy-merge-props.js';
-	import type { RadioGroupContext } from '../radio-group/types.js';
-	import type { RadioContext, RadioRootProps } from './types.js';
+<!--
+	Ported from mui/base-ui packages/react/src/radio/root/RadioRoot.tsx @ v1.9.0
+-->
+<script lang="ts" generics="Value">
+	import { useIsoLayoutEffect } from '../base/utils/useIsoLayoutEffect.svelte.js';
+	import { visuallyHidden, visuallyHiddenInput } from '../base/utils/visuallyHidden.js';
+	import { EMPTY_OBJECT } from '../base/utils/empty.js';
+	import { createChangeEventDetails } from '../base/react/internals/createBaseUIEventDetails.js';
+	import { REASONS } from '../base/react/internals/reasons.js';
+	import { stateAttributesMapping } from '../base/react/radio/utils/stateAttributesMapping.js';
+	import { dispatchClickWithModifiers } from '../base/react/utils/dispatchClickWithModifiers.js';
+	import { useBaseUiId } from '../base/react/internals/useBaseUiId.js';
+	import { useButton } from '../base/react/internals/use-button/useButton.svelte.js';
+	import { ACTIVE_COMPOSITE_ITEM } from '../base/react/internals/composite/constants.js';
+	import CompositeItem from '../base/react/internals/composite/item/CompositeItem.svelte';
+	import { useFieldRootContext } from '../base/react/internals/field-root-context/FieldRootContext.svelte.js';
+	import { useSetFieldFocused } from '../base/react/internals/field-root-context/useSetFieldFocused.svelte.js';
+	import { useFieldItemContext } from '../base/react/field/item/FieldItemContext.js';
+	import { useLabelableContext } from '../base/react/internals/labelable-provider/LabelableContext.js';
+	import { useAriaLabelledBy } from '../base/react/internals/labelable-provider/useAriaLabelledBy.svelte.js';
+	import { useLabelableId } from '../base/react/internals/labelable-provider/useLabelableId.svelte.js';
+	import { useRadioGroupContext } from '../base/react/radio-group/RadioGroupContext.js';
+	import { serializeValue } from '../base/react/internals/serializeValue.js';
+	import { setRadioRootContext } from '../base/react/radio/root/RadioRootContext.js';
+	import { mergePropsN, styleToString } from '../internal/merge-props.js';
+	import RenderElement from '../internal/render-element.svelte';
+	import type { HTMLInputAttributes } from 'svelte/elements';
+	import type { RadioRootProps, RadioRootState } from './types.js';
 
 	let {
-		value,
-		disabled = false,
+		render,
 		class: className,
 		style,
+		ref = $bindable(null),
+		disabled: disabledProp = false,
+		readOnly: readOnlyProp = false,
+		required: requiredProp = false,
+		'aria-labelledby': ariaLabelledByProp,
+		value,
+		inputRef: inputRefProp = $bindable(),
+		nativeButton = false,
 		id: idProp,
 		children,
-		...rest
-	}: RadioRootProps = $props();
+		...elementProps
+	}: RadioRootProps<Value> = $props();
 
-	const fallbackId = useId('radio');
-	const id = $derived(idProp ?? fallbackId);
+	const uid = $props.id();
 
-	const group = getContext<RadioGroupContext>(RADIO_GROUP_CONTEXT);
+	const groupContext = useRadioGroupContext<Value>();
 
-	const isDisabled = $derived(Boolean(disabled || group.disabled));
-	const checked = $derived(group.value === value);
+	const field = useFieldRootContext();
+	const { setTouched: setFieldTouched, setFilled } = field;
+	const fieldItemContext = useFieldItemContext();
+	const labelable = useLabelableContext();
 
-	const tabIndex = $derived.by(() => {
-		if (isDisabled) return -1;
-		if (checked) return 0;
-		const radios = group.getRadios().filter((radio) => {
-			const el = radio.element;
-			return !el.hasAttribute('disabled') && el.getAttribute('aria-disabled') !== 'true';
-		});
-		const anyChecked = radios.some((radio) => radio.value === group.value);
-		if (!anyChecked) {
-			return radios[0]?.value === value ? 0 : -1;
+	const disabled = $derived(
+		Boolean(field.disabled || fieldItemContext.disabled || groupContext?.disabled || disabledProp),
+	);
+	const readOnly = $derived(Boolean(groupContext?.readOnly || readOnlyProp));
+	const required = $derived(Boolean(groupContext?.required || requiredProp));
+	const form = $derived(groupContext?.form);
+	const name = $derived(groupContext?.name);
+	const validation = groupContext?.validation;
+
+	const checked = $derived(
+		groupContext ? groupContext.checkedValue === value : (value as unknown) === '',
+	);
+
+	const radioRef: { current: HTMLElement | null } = { current: null };
+	const setFieldFocused = useSetFieldFocused(() => disabled, radioRef);
+	const inputRef: { current: HTMLInputElement | null } = { current: null };
+
+	function registerInputRef(element: HTMLInputElement | null) {
+		return groupContext?.registerInputRef(element);
+	}
+
+	useIsoLayoutEffect(
+		() => {
+			if (inputRef.current?.checked) {
+				setFilled(true);
+			}
+		},
+		() => [setFilled],
+	);
+
+	useIsoLayoutEffect(
+		() => {
+			if (!inputRef.current) {
+				return;
+			}
+
+			if (disabled && checked) {
+				registerInputRef(null);
+				return;
+			}
+
+			registerInputRef(inputRef.current);
+		},
+		() => [checked, disabled],
+	);
+
+	const id = useBaseUiId(undefined, uid);
+	const inputId = useLabelableId(() => ({ id: idProp ?? undefined }), `${uid}-input`);
+	const hiddenInputId = $derived(nativeButton ? undefined : inputId());
+	const ariaLabelledBy = useAriaLabelledBy(
+		() => ({
+			explicitAriaLabelledBy: ariaLabelledByProp ?? undefined,
+			labelId: labelable.labelId,
+			enableFallback: !nativeButton,
+			ariaLabel: (elementProps['aria-label'] as string | null | undefined) ?? undefined,
+		}),
+		inputRef,
+		() => hiddenInputId,
+	);
+
+	const { getButtonProps, buttonRef } = useButton(() => ({
+		disabled,
+		native: nativeButton,
+		composite: false,
+	}));
+
+	function handleInputClick(event: MouseEvent) {
+		// Clicks dispatched on the input from the root's `onclick` and `onfocus` are an
+		// implementation detail and must not reach ancestors.
+		event.stopPropagation();
+
+		const input = event.currentTarget as HTMLInputElement;
+		const wasChecked = checked;
+
+		// Svelte: React fires a radio's `onChange` from this click when it checks the input, so the
+		// change runs here and its details carry the click. Svelte leaves a native toggle alone when
+		// the state it renders does not change, so put the DOM back in step with the state once the
+		// change is handled, as React's controlled input does.
+		try {
+			if (wasChecked || !input.checked) {
+				return;
+			}
+
+			if (event.defaultPrevented) {
+				return;
+			}
+
+			if (disabled || readOnly || value === undefined) {
+				return;
+			}
+
+			const details = createChangeEventDetails(REASONS.none, event);
+
+			groupContext?.setCheckedValue(value, details);
+
+			if (details.isCanceled) {
+				return;
+			}
+
+			setFieldTouched(true);
+		} finally {
+			input.checked = checked;
 		}
-		return -1;
+	}
+
+	const inputProps: HTMLInputAttributes = $derived({
+		type: 'radio',
+		form,
+		id: hiddenInputId,
+		name,
+		tabindex: -1,
+		style: styleToString(name ? visuallyHiddenInput : visuallyHidden),
+		'aria-hidden': true,
+		...(value !== undefined ? { value: serializeValue(value) } : EMPTY_OBJECT),
+		disabled,
+		checked,
+		required,
+		readonly: readOnly,
+		onclick: handleInputClick,
+		onfocus() {
+			radioRef.current?.focus();
+		},
 	});
 
-	function select(event: Event): void {
-		if (isDisabled) return;
-		group.setValue(value, event);
-	}
+	const rootState: RadioRootState = $derived({
+		...field.state,
+		required,
+		disabled,
+		readOnly,
+		checked,
+	});
 
-	function onKeyDown(event: KeyboardEvent): void {
-		if (isDisabled) return;
-
-		const keys = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'];
-		if (!keys.includes(event.key)) return;
-
-		const radios = group.getRadios().filter((radio) => {
-			const el = radio.element;
-			return !el.hasAttribute('disabled') && el.getAttribute('aria-disabled') !== 'true';
-		});
-		if (radios.length === 0) return;
-
-		const currentIndex = radios.findIndex((radio) => radio.value === value);
-		if (currentIndex === -1) return;
-
-		event.preventDefault();
-
-		const delta = event.key === 'ArrowUp' || event.key === 'ArrowLeft' ? -1 : 1;
-		const nextIndex = (currentIndex + delta + radios.length) % radios.length;
-		const next = radios[nextIndex];
-		if (!next) return;
-
-		group.setValue(next.value, event);
-		next.element.focus();
-	}
-
-	setContext(RADIO_CONTEXT, {
-		get checked() {
-			return checked;
-		},
+	setRadioRootContext({
 		get disabled() {
-			return isDisabled;
+			return rootState.disabled;
 		},
-	} satisfies RadioContext);
+		get touched() {
+			return rootState.touched;
+		},
+		get dirty() {
+			return rootState.dirty;
+		},
+		get valid() {
+			return rootState.valid;
+		},
+		get filled() {
+			return rootState.filled;
+		},
+		get focused() {
+			return rootState.focused;
+		},
+		get checked() {
+			return rootState.checked;
+		},
+		get readOnly() {
+			return rootState.readOnly;
+		},
+		get required() {
+			return rootState.required;
+		},
+	});
 
-	const buttonProps: Record<string, unknown> = $derived(
-		mergeProps(rest, {
-			id,
-			type: 'button',
-			role: 'radio',
-			class: className,
-			style,
-			disabled: isDisabled || undefined,
-			tabindex: tabIndex,
-			'aria-checked': checked,
-			'aria-required': group.required || undefined,
-			'data-checked': checked ? '' : undefined,
-			'data-unchecked': !checked ? '' : undefined,
-			'data-disabled': isDisabled ? '' : undefined,
-			onclick: (event: MouseEvent) => {
-				select(event);
-			},
-			onkeydown: onKeyDown,
-		}),
-	);
+	const isRadioGroup = groupContext !== undefined;
+
+	const rootProps = $derived({
+		role: 'radio',
+		'aria-checked': checked,
+		'aria-labelledby': ariaLabelledBy(),
+		[ACTIVE_COMPOSITE_ITEM]: checked ? '' : undefined,
+		id: nativeButton ? inputId() : id,
+		onkeydown(event: KeyboardEvent) {
+			if (event.key === 'Enter') {
+				// Radio only activates with Space. Preventing the keydown's default
+				// stops useButton from turning Enter into a click.
+				event.preventDefault();
+			}
+		},
+		onclick(event: MouseEvent) {
+			if (event.defaultPrevented || disabled || readOnly) {
+				return;
+			}
+
+			event.preventDefault();
+
+			const input = inputRef.current;
+			if (!input) {
+				return;
+			}
+
+			dispatchClickWithModifiers(input, event);
+		},
+		onfocus(event: FocusEvent) {
+			setFieldFocused(true);
+
+			if (event.defaultPrevented || disabled || readOnly || !groupContext?.touched) {
+				return;
+			}
+
+			inputRef.current?.click();
+
+			groupContext.setTouched(false);
+		},
+		onblur() {
+			// A grouped radio's exit is cleared by the group's `contains`-guarded blur handler, so
+			// radio-to-radio moves inside the group don't churn the focused state.
+			if (!groupContext) {
+				setFieldFocused(false);
+			}
+		},
+	});
+
+	const propsList = $derived([
+		rootProps,
+		elementProps,
+		getButtonProps,
+		labelable.getDescriptionProps,
+		validation
+			? (validationProps: Record<string | symbol, unknown>) =>
+					validation.getValidationProps(disabled, validationProps)
+			: EMPTY_OBJECT,
+	]);
+
+	function attachInput(node: HTMLInputElement) {
+		inputRef.current = node;
+		return () => {
+			if (inputRef.current === node) {
+				inputRef.current = null;
+			}
+		};
+	}
+
+	function attachGroupInput(node: HTMLInputElement) {
+		return registerInputRef(node);
+	}
+
+	function registerInput(node: HTMLInputElement) {
+		return validation?.registerInput(node, { controlRef: radioRef, value: undefined }) || undefined;
+	}
 </script>
 
-<button
-	{...buttonProps}
-	{@attach (element) => group.registerRadio(id, value, element)}
-	style={typeof buttonProps.style === 'string' ? buttonProps.style : undefined}
->
-	{#if children}
-		{@render children({ checked, disabled: isDisabled })}
-	{/if}
-</button>
+{#snippet content()}
+	{@render children?.(rootState)}
+{/snippet}
 
-{#if group.name && !isDisabled}
-	<input
-		type="radio"
-		name={group.name}
-		{value}
-		{checked}
-		required={group.required}
-		tabindex="-1"
-		aria-hidden="true"
-		style="position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;"
+{#if isRadioGroup}
+	<CompositeItem
+		tag="span"
+		{render}
+		class={className}
+		{style}
+		state={rootState}
+		bind:ref
+		refs={[radioRef, buttonRef]}
+		props={propsList}
+		{stateAttributesMapping}
+		children={content}
+	/>
+{:else}
+	<RenderElement
+		tag="span"
+		{render}
+		class={className}
+		{style}
+		state={rootState}
+		bind:ref
+		refs={[radioRef, buttonRef]}
+		{stateAttributesMapping}
+		props={mergePropsN(propsList)}
+		children={content}
 	/>
 {/if}
+<input
+	{...inputProps}
+	bind:this={inputRefProp}
+	{@attach attachInput}
+	{@attach attachGroupInput}
+	{@attach registerInput}
+/>

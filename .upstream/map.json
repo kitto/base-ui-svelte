@@ -201,15 +201,15 @@
 			"baseUi": "packages/react/src/radio",
 			"ours": "src/radio",
 			"group": "first-20",
-			"status": "snapshot",
-			"baseUiVersion": null
+			"status": "hardening",
+			"baseUiVersion": "1.9.0"
 		},
 		"radio-group": {
 			"baseUi": "packages/react/src/radio-group",
 			"ours": "src/radio-group",
 			"group": "first-20",
-			"status": "snapshot",
-			"baseUiVersion": null
+			"status": "hardening",
+			"baseUiVersion": "1.9.0"
 		},
 		"scroll-area": {
 			"baseUi": "packages/react/src/scroll-area",

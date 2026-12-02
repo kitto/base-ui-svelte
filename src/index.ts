@@ -361,11 +361,21 @@ export type {
 	ProgressStatus,
 } from './progress/index.js';
 
-export { Radio } from './radio/index.js';
-export type { RadioRootProps, RadioIndicatorProps, RadioContext } from './radio/index.js';
+export { Radio, RadioRootDataAttributes, RadioIndicatorDataAttributes } from './radio/index.js';
+export type {
+	RadioRootProps,
+	RadioRootState,
+	RadioIndicatorProps,
+	RadioIndicatorState,
+} from './radio/index.js';
 
-export { RadioGroup } from './radio-group/index.js';
-export type { RadioGroupProps, RadioGroupContext, RadioEntry } from './radio-group/index.js';
+export { RadioGroup, RadioGroupDataAttributes } from './radio-group/index.js';
+export type {
+	RadioGroupProps,
+	RadioGroupState,
+	RadioGroupChangeEventDetails,
+	RadioGroupChangeEventReason,
+} from './radio-group/index.js';
 
 export { ScrollArea } from './scroll-area/index.js';
 export type {

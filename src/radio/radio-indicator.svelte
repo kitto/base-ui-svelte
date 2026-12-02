@@ -1,38 +1,63 @@
+<!--
+	Ported from mui/base-ui packages/react/src/radio/indicator/RadioIndicator.tsx @ v1.9.0
+-->
 <script lang="ts">
-	import { getContext } from 'svelte';
-	import { RADIO_CONTEXT } from '../internal/context-keys.js';
-	import { legacyMergeProps as mergeProps } from '../internal/legacy-merge-props.js';
-	import type { RadioContext, RadioIndicatorProps } from './types.js';
+	import { useRadioRootContext } from '../base/react/radio/root/RadioRootContext.js';
+	import { stateAttributesMapping } from '../base/react/radio/utils/stateAttributesMapping.js';
+	import { useOpenChangeComplete } from '../base/react/internals/useOpenChangeComplete.svelte.js';
+	import { useTransitionStatus } from '../base/react/internals/useTransitionStatus.svelte.js';
+	import RenderElement from '../internal/render-element.svelte';
+	import type { RadioIndicatorProps, RadioIndicatorState } from './types.js';
 
-	let { class: className, style, children, ...rest }: RadioIndicatorProps = $props();
+	let {
+		render,
+		class: className,
+		style,
+		ref = $bindable(null),
+		keepMounted = false,
+		children,
+		...elementProps
+	}: RadioIndicatorProps = $props();
 
-	const ctx = getContext<RadioContext>(RADIO_CONTEXT);
+	const rootState = useRadioRootContext();
 
-	const visible = $derived(ctx.checked);
+	const rendered = $derived(rootState.checked);
 
-	const mergedProps: Record<string, unknown> = $derived(
-		mergeProps(rest, {
-			class: className,
-			style,
-			hidden: !visible ? true : undefined,
-			'data-checked': ctx.checked ? '' : undefined,
-			'data-unchecked': !ctx.checked ? '' : undefined,
-			'data-disabled': ctx.disabled ? '' : undefined,
-		}),
-	);
+	const transition = useTransitionStatus(() => rendered);
+
+	const indicatorState: RadioIndicatorState = $derived({
+		...rootState,
+		transitionStatus: transition.transitionStatus,
+	});
+
+	const indicatorRef: { current: HTMLElement | null } = { current: null };
+
+	const shouldRender = $derived(keepMounted || transition.mounted);
+
+	useOpenChangeComplete(() => ({
+		batch: true,
+		enabled: !rendered,
+		open: rendered,
+		ref: indicatorRef,
+		onComplete() {
+			if (!rendered) {
+				transition.setMounted(false);
+			}
+		},
+	}));
 </script>
 
-{#if visible}
-	<span
-		{...mergedProps}
-		style={typeof mergedProps.style === 'string' ? mergedProps.style : undefined}
-	>
-		{#if children}
-			{@render children()}
-		{:else}
-			<svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-				<circle cx="8" cy="8" r="4" fill="currentColor" />
-			</svg>
-		{/if}
-	</span>
+{#if shouldRender}
+	<RenderElement
+		tag="span"
+		{render}
+		class={className}
+		{style}
+		state={indicatorState}
+		bind:ref
+		refs={[indicatorRef]}
+		{stateAttributesMapping}
+		props={elementProps}
+		{children}
+	/>
 {/if}

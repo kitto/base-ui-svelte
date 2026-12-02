@@ -38,9 +38,7 @@ describe('<Field.Item />', () => {
 			expect(renderItem.mock.lastCall?.[0].disabled).toBe(true);
 		});
 
-		// PENDING(checkbox): needs Checkbox and CheckboxGroup at 1.9 with Field integration.
-		// oxlint-disable-next-line vitest/no-disabled-tests
-		it.skip('disables a wrapped checkbox', async () => {
+		it('disables a wrapped checkbox', async () => {
 			const onValueChange = vi.fn();
 			const { user } = await render(
 				svelte`
@@ -65,9 +63,7 @@ describe('<Field.Item />', () => {
 			expect(onValueChange.mock.calls.length).toBe(1);
 		});
 
-		// PENDING(radio): needs Radio and RadioGroup at 1.9 with Field integration.
-		// oxlint-disable-next-line vitest/no-disabled-tests
-		it.skip('disables a wrapped radio', async () => {
+		it('disables a wrapped radio', async () => {
 			const onValueChange = vi.fn();
 			const { user } = await render(
 				svelte`
@@ -93,9 +89,7 @@ describe('<Field.Item />', () => {
 		});
 	});
 
-	// PENDING(checkbox): needs Checkbox and CheckboxGroup at 1.9 with Field integration.
-	// oxlint-disable-next-line vitest/no-disabled-tests
-	it.skip('associates a Field.Item label with a parent checkbox', async () => {
+	it('associates a Field.Item label with a parent checkbox', async () => {
 		const { user } = await render(svelte`
 			<Field.Root>
 				<CheckboxGroup allValues={['a', 'b']}>

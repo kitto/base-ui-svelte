@@ -51,7 +51,7 @@
 		form,
 		id: idProp,
 		indeterminate = false,
-		inputRef: inputRefProp = $bindable(null),
+		inputRef: inputRefProp = $bindable(),
 		name: nameProp,
 		onCheckedChange,
 		parent = false,

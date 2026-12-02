@@ -1,4 +1,10 @@
-import RadioGroup from './radio-group-root.svelte';
+export { default as RadioGroup } from './radio-group-root.svelte';
 
-export { RadioGroup };
-export type { RadioGroupProps, RadioGroupContext, RadioEntry } from './types.js';
+export type {
+	RadioGroupProps,
+	RadioGroupState,
+	RadioGroupChangeEventDetails,
+	RadioGroupChangeEventReason,
+} from './types.js';
+
+export * as RadioGroupDataAttributes from '../base/react/radio-group/RadioGroupDataAttributes.js';

@@ -1,9 +1,11 @@
-import Root from './radio-root.svelte';
-import Indicator from './radio-indicator.svelte';
+export * as Radio from './index.parts.js';
 
-export const Radio = {
-	Root,
-	Indicator,
-};
+export type {
+	RadioRootProps,
+	RadioRootState,
+	RadioIndicatorProps,
+	RadioIndicatorState,
+} from './types.js';
 
-export type { RadioRootProps, RadioIndicatorProps, RadioContext } from './types.js';
+export * as RadioRootDataAttributes from '../base/react/radio/root/RadioRootDataAttributes.js';
+export * as RadioIndicatorDataAttributes from '../base/react/radio/indicator/RadioIndicatorDataAttributes.js';

@@ -11,6 +11,7 @@ import {
 	screen,
 	svelte,
 	waitFor,
+	within,
 } from '../../utils/index.js';
 
 describe('<Form />', () => {
@@ -77,17 +78,116 @@ describe('<Form />', () => {
 		}
 	});
 
-	// PENDING(checkbox): needs Checkbox.Root at Base UI 1.9.
-	// oxlint-disable-next-line vitest/no-disabled-tests
-	it.skip('keeps focusing the first invalid field after a control value changes', () => {});
+	it('keeps focusing the first invalid field after a control value changes', async () => {
+		const { user } = await render(svelte`
+			<Form>
+				<Field.Root name="a">
+					<Checkbox.Root required data-testid="a" />
+				</Field.Root>
+				<Field.Root name="b">
+					<Checkbox.Root required data-testid="b" />
+				</Field.Root>
+				<button type="submit">Submit</button>
+			</Form>
+		`);
 
-	// PENDING(checkbox): needs Checkbox.Root at Base UI 1.9.
-	// oxlint-disable-next-line vitest/no-disabled-tests
-	it.skip('keeps the registration-order focus fallback stable across disconnected trees', () => {});
+		const checkboxA = screen.getByTestId('a');
+		const submit = screen.getByRole('button', { name: 'Submit' });
 
-	// PENDING(checkbox): needs Checkbox.Root at Base UI 1.9.
-	// oxlint-disable-next-line vitest/no-disabled-tests
-	it.skip('focuses the first invalid field in document order when keyed fields are reordered', () => {});
+		await user.click(submit);
+		expect(checkboxA).toHaveFocus();
+
+		// Toggling the checkbox updates its field control registration.
+		await user.click(checkboxA);
+		await user.click(checkboxA);
+
+		await user.click(submit);
+		expect(checkboxA).toHaveFocus();
+	});
+
+	it('keeps the registration-order focus fallback stable across disconnected trees', async () => {
+		const firstHost = document.createElement('div');
+		const secondHost = document.createElement('div');
+		const firstContainer = document.createElement('div');
+		const secondContainer = document.createElement('div');
+		const firstRoot = firstHost.attachShadow({ mode: 'open' });
+		const secondRoot = secondHost.attachShadow({ mode: 'open' });
+		firstRoot.append(firstContainer);
+		secondRoot.append(secondContainer);
+		document.body.append(firstHost, secondHost);
+
+		try {
+			const { unmount } = await render(
+				svelte`
+					<script lang="ts">
+						import TestPortal from '../../utils/TestPortal.svelte';
+						let { firstContainer, secondContainer } = $props();
+					</script>
+					<Form>
+						<TestPortal container={firstContainer}>
+							<Field.Root name="a">
+								<Checkbox.Root required data-testid="a" />
+							</Field.Root>
+						</TestPortal>
+						<TestPortal container={secondContainer}>
+							<Field.Root name="b">
+								<Checkbox.Root required data-testid="b" />
+							</Field.Root>
+						</TestPortal>
+						<button type="submit">Submit</button>
+					</Form>
+				`,
+				{ props: { firstContainer, secondContainer } },
+			);
+
+			try {
+				const checkboxA = within(firstContainer).getByTestId('a');
+				const submit = screen.getByRole('button', { name: 'Submit' });
+				const form = submit.closest('form');
+				if (!form) {
+					throw new Error('Expected submit button to be inside a form');
+				}
+
+				fireEvent.submit(form);
+				expect(firstRoot.activeElement).toBe(checkboxA);
+
+				fireEvent.click(checkboxA);
+				fireEvent.click(checkboxA);
+				fireEvent.submit(form);
+
+				expect(firstRoot.activeElement).toBe(checkboxA);
+			} finally {
+				await unmount();
+			}
+		} finally {
+			firstHost.remove();
+			secondHost.remove();
+		}
+	});
+
+	it('focuses the first invalid field in document order when keyed fields are reordered', async () => {
+		// A keyed each block moves the DOM nodes without remounting, so the internal registration Map
+		// keeps the original order while the DOM order flips.
+		const { user } = await render(svelte`
+			<script lang="ts">
+				let names = $state(['a', 'b']);
+			</script>
+			<button type="button" onclick={() => (names = ['b', 'a'])}>Reorder</button>
+			<Form>
+				{#each names as name (name)}
+					<Field.Root {name}>
+						<Checkbox.Root required data-testid={name} />
+					</Field.Root>
+				{/each}
+				<button type="submit">Submit</button>
+			</Form>
+		`);
+
+		await user.click(screen.getByRole('button', { name: 'Reorder' }));
+
+		await user.click(screen.getByRole('button', { name: 'Submit' }));
+		expect(screen.getByTestId('b')).toHaveFocus();
+	});
 
 	it('submits when a valid async validator is pending', async () => {
 		const onSubmit = vi.fn((event: SubmitEvent) => {
