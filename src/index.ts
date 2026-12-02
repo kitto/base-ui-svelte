@@ -61,8 +61,8 @@ export type {
 	ImageLoadingStatus,
 } from './avatar/index.js';
 
-export { Button } from './button/index.js';
-export type { ButtonProps } from './button/index.js';
+export { Button, ButtonDataAttributes } from './button/index.js';
+export type { ButtonProps, ButtonState } from './button/index.js';
 
 export { Checkbox } from './checkbox/index.js';
 export type {
@@ -416,8 +416,8 @@ export type {
 	SelectGroupContext,
 } from './select/index.js';
 
-export { Separator } from './separator/index.js';
-export type { SeparatorProps, SeparatorOrientation } from './separator/index.js';
+export { Separator, SeparatorDataAttributes } from './separator/index.js';
+export type { SeparatorProps, SeparatorState, SeparatorOrientation } from './separator/index.js';
 
 export { Slider } from './slider/index.js';
 export type {

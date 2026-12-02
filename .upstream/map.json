@@ -33,8 +33,8 @@
 			"baseUi": "packages/react/src/button",
 			"ours": "src/button",
 			"group": "first-20",
-			"status": "snapshot",
-			"baseUiVersion": null
+			"status": "hardening",
+			"baseUiVersion": "1.9.0"
 		},
 		"checkbox": {
 			"baseUi": "packages/react/src/checkbox",
@@ -229,8 +229,8 @@
 			"baseUi": "packages/react/src/separator",
 			"ours": "src/separator",
 			"group": "second-20",
-			"status": "snapshot",
-			"baseUiVersion": null
+			"status": "hardening",
+			"baseUiVersion": "1.9.0"
 		},
 		"slider": {
 			"baseUi": "packages/react/src/slider",

@@ -52,3 +52,11 @@ The API parity script reads this file.
 ## RadioGroup
 
 - `RadioGroup` `value` is bindable (PORTING.md). On change the new value is also written to the prop unless `onValueChange` cancels it; Base UI leaves the prop to the parent. A parent that passes `value` without binding it and then removes the checked radio sees the group keep the written value, so Base UI's "tab stop moves to the checked radio when the highlighted radio is removed" case differs.
+
+## Button
+
+- `Button` `children` snippet receives the button state. Kept for base-ui-svelte compatibility; Base UI's children take no arguments.
+
+## Separator
+
+- `SeparatorOrientation` is also exported, as an alias of `Orientation`. Kept for base-ui-svelte compatibility.
