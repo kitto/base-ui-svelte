@@ -138,6 +138,14 @@ describe('<MenuRoot />', () => {
 			await waitFor(() => {
 				expect(screen.getByTestId('content').textContent).toBe('1');
 			});
+			// DIVERGENCE: Base UI hovers the second trigger straight away. While the
+			// popup is still `starting` the positioner renders `transition: none`, so a
+			// switch landing in that first frame moves without a transition and there
+			// is nothing for the tests below to observe. Wait for the open to settle,
+			// as any real pointer would.
+			await waitFor(() => {
+				expect(screen.getByTestId('popup')).not.toHaveAttribute('data-starting-style');
+			});
 
 			await utils.user.hover(trigger2);
 			await waitFor(() => {
