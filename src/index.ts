@@ -340,14 +340,25 @@ export type {
 
 export { NumberField } from './number-field/index.js';
 export type {
-	NumberFieldRootProps,
-	NumberFieldGroupProps,
-	NumberFieldDecrementProps,
-	NumberFieldInputProps,
-	NumberFieldIncrementProps,
-	NumberFieldScrubAreaProps,
-	NumberFieldScrubAreaCursorProps,
 	NumberFieldContext,
+	NumberFieldRootState,
+	NumberFieldRootProps,
+	NumberFieldRootChangeEventReason,
+	NumberFieldRootChangeEventDetails,
+	NumberFieldRootCommitEventReason,
+	NumberFieldRootCommitEventDetails,
+	NumberFieldGroupState,
+	NumberFieldGroupProps,
+	NumberFieldIncrementState,
+	NumberFieldIncrementProps,
+	NumberFieldDecrementState,
+	NumberFieldDecrementProps,
+	NumberFieldInputState,
+	NumberFieldInputProps,
+	NumberFieldScrubAreaState,
+	NumberFieldScrubAreaProps,
+	NumberFieldScrubAreaCursorState,
+	NumberFieldScrubAreaCursorProps,
 } from './number-field/index.js';
 
 export { OTPField } from './otp-field/index.js';

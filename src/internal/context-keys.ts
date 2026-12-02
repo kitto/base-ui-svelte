@@ -36,7 +36,6 @@ export const COMBOBOX_CHIP_CONTEXT = Symbol('base-ui-svelte.combobox-chip');
 export const AUTOCOMPLETE_CONTEXT = Symbol('base-ui-svelte.autocomplete');
 export const AUTOCOMPLETE_ITEM_CONTEXT = Symbol('base-ui-svelte.autocomplete-item');
 export const AUTOCOMPLETE_GROUP_CONTEXT = Symbol('base-ui-svelte.autocomplete-group');
-export const NUMBER_FIELD_CONTEXT = Symbol('base-ui-svelte.number-field');
 export const OTP_FIELD_CONTEXT = Symbol('base-ui-svelte.otp-field');
 export const SLIDER_CONTEXT = Symbol('base-ui-svelte.slider');
 export const TOAST_CONTEXT = Symbol('base-ui-svelte.toast');

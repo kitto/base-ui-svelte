@@ -1091,10 +1091,7 @@ describe('<Dialog.Root />', () => {
 				});
 			});
 
-			// PENDING(number-field): NumberField is still the snapshot's, not a Base UI 1.9 port
-			// (ScrubArea pointer lock). Unskip when it lands.
-			// oxlint-disable-next-line vitest/no-disabled-tests
-			it.skip('dismisses on first outside click after NumberField scrub interaction (pointer lock path)', async () => {
+			it('dismisses on first outside click after NumberField scrub interaction (pointer lock path)', async () => {
 				const originalRequestPointerLock = Element.prototype.requestPointerLock;
 				const requestPointerLockSpy = vi.fn(() => Promise.resolve());
 

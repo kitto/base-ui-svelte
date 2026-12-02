@@ -985,9 +985,36 @@ describe('<Form />', () => {
 	});
 
 	describe('prop: onFormSubmit', () => {
-		// PENDING(number-field): the NumberField snapshot does not register with Field yet.
-		// oxlint-disable-next-line vitest/no-disabled-tests
-		it.skip('runs when the form is submitted', () => {});
+		it('runs when the form is submitted', async () => {
+			const submitSpy = vi.fn((formValues, eventDetails) => ({ formValues, eventDetails }));
+
+			await render(
+				svelte`
+					<script lang="ts">let { submitSpy } = $props();</script>
+					<Form onFormSubmit={submitSpy}>
+						<Field.Root name="username">
+							<Field.Control defaultValue="alice132" />
+						</Field.Root>
+						<Field.Root name="quantity">
+							<NumberField.Root defaultValue={5}>
+								<NumberField.Input />
+							</NumberField.Root>
+						</Field.Root>
+						<button type="submit">submit</button>
+					</Form>
+				`,
+				{ props: { submitSpy } },
+			);
+
+			fireEvent.click(screen.getByText('submit'));
+
+			expect(submitSpy.mock.calls.length).toBe(1);
+			expect(submitSpy.mock.results.at(-1)?.value.formValues).toEqual({
+				username: 'alice132',
+				quantity: 5,
+			});
+			expect(submitSpy.mock.results.at(-1)?.value.eventDetails.event.defaultPrevented).toBe(true);
+		});
 
 		it('does not run when the form is invalid', async () => {
 			const submitSpy = vi.fn();

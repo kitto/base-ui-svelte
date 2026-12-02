@@ -136,6 +136,17 @@ The API parity script reads this file.
 - `ScrollAreaContext` is also exported: the root context type. Kept for base-ui-svelte compatibility. `ScrollAreaOrientation` is kept for the same reason.
 - `ScrollArea.Root` hover tracking listens for the native `pointerenter`, so a dispatched `pointerover` alone does not set `data-hovering`. React derives `onPointerEnter` from `pointerover`.
 
+## NumberField
+
+- `NumberField.Root` `value` is bindable (PORTING.md). On change the new value is also written to the prop unless `onValueChange` cancels it; Base UI leaves the prop to the parent. A parent that passes `value` without binding it and never mirrors `onValueChange` sees typed text stick, so blur reports no further change where Base UI reports the typed value again.
+- `NumberField.Root` `inputRef` is a bindable element, not a React ref.
+- `NumberField.Root` `children` is a snippet that receives the root state.
+- `NumberField.Root` `defaultValue` also takes `null`, as base-ui-svelte did. It means the same as leaving it out.
+- `NumberField.Input` handlers are Svelte's DOM event props, and React's `onChange` is `oninput`. `focus` and `blur` are not cancelable DOM events, so a consumer's `preventDefault()` in `onfocus`/`onblur` does not stop the part's own handling as it does through React's synthetic events; `event.preventBaseUIHandler()` does.
+- `NumberField.ScrubAreaCursor` is moved into the owner document's `body` by a ref, in place of `ReactDOM.createPortal`.
+- `NumberFieldContext` is also exported: the root context type. Its base-ui-svelte shape (`increment`, `startScrub`, `canIncrement`, …) is gone.
+- base-ui-svelte's defaults differed and now follow Base UI: `smallStep` is 0.1 (was 1), `snapOnStep` is `false` (was `true`), the hidden input is `type="number"` (was `type="hidden"`), and the input's `inputmode` is `numeric` except on iOS (was `decimal`).
+
 ## Toolbar
 
 - `Toolbar.Root` `children` is a snippet that receives the root state (`{ disabled, orientation }`), as base-ui-svelte passed `{ orientation }`.

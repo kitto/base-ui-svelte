@@ -48,6 +48,7 @@ export { isScrollLocked } from './scrollLock.js';
 export { createFormDataSpy } from './formData.js';
 export { enterWithMouse, moveMouse } from './pointer.js';
 export { expectEmptyDOMElement } from './emptyDOMElement.js';
+export { pasteText } from './clipboard.js';
 
 export const isJSDOM = typeof navigator !== 'undefined' && /jsdom/.test(navigator.userAgent);
 

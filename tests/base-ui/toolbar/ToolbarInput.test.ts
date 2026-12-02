@@ -241,9 +241,7 @@ describe('<Toolbar.Input />', () => {
 	});
 
 	describe('rendering NumberField', () => {
-		// PENDING(number-field): the snapshot NumberField.Input does not render through a render snippet.
-		// oxlint-disable-next-line vitest/no-disabled-tests
-		it.skip('renders NumberField.Input', async () => {
+		it('renders NumberField.Input', async () => {
 			await render(
 				svelte`
 						<Toolbar.Root>
@@ -263,9 +261,7 @@ describe('<Toolbar.Input />', () => {
 			expect(screen.getByRole('textbox')).toHaveAttribute('aria-roledescription', 'Number field');
 		});
 
-		// PENDING(number-field): the snapshot NumberField.Input does not render through a render snippet.
-		// oxlint-disable-next-line vitest/no-disabled-tests
-		it.skip('handles interactions', async () => {
+		it('handles interactions', async () => {
 			const onValueChange = vi.fn();
 			const { user } = await render(
 				svelte`
@@ -302,9 +298,7 @@ describe('<Toolbar.Input />', () => {
 			expect(onValueChange.mock.calls[1][0]).toBe(5);
 		});
 
-		// PENDING(number-field): the snapshot NumberField.Input does not render through a render snippet.
-		// oxlint-disable-next-line vitest/no-disabled-tests
-		it.skip('disabled state', async () => {
+		it('disabled state', async () => {
 			const onValueChange = vi.fn();
 			const { user } = await render(
 				svelte`
