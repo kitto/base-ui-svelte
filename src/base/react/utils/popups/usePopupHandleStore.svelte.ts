@@ -25,7 +25,11 @@ export function usePopupHandleStore<HandleStore>(
 			return undefined;
 		}
 		return handle.subscribeStore(() => {
-			version += 1;
+			// The listener can run inside another effect (a Root attaching its store), so the
+			// increment must not make that effect depend on `version`.
+			untrack(() => {
+				version += 1;
+			});
 		});
 	});
 

@@ -17,6 +17,9 @@ export { svelte } from './inline.js';
 export { axe, toHaveNoViolations } from './axe.js';
 export { describeConformance } from '../conformance/describeConformance.js';
 export { popupFocusPropsTests } from '../conformance/popupFocusPropsTests.js';
+export { dialogRootSharedTests } from '../conformance/dialogRootSharedTests.js';
+export { popupConformanceTests } from '../conformance/popupConformanceTests.js';
+export { enterWithMouse, moveMouse } from './pointer.js';
 
 export const isJSDOM = typeof navigator !== 'undefined' && /jsdom/.test(navigator.userAgent);
 

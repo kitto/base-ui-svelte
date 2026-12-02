@@ -7,6 +7,10 @@ import { resetAnimationFrameScheduler } from './src/base/utils/useAnimationFrame
 
 expect.extend({ toHaveNoViolations, toBeInaccessible });
 
+// Vitest's browser mode replaces `process.env.NODE_ENV` reads at build time but has no global
+// `process`, so Base UI tests that save and restore NODE_ENV would throw on the write.
+(globalThis as { process?: unknown }).process ??= { env: { NODE_ENV: 'test' } };
+
 // Mirrors mui/base-ui test/setupVitest.ts: animations are off unless a test turns them on, and
 // jsdom's requestAnimationFrame runs on a timer.
 globalThis.BASE_UI_ANIMATIONS_DISABLED = true;

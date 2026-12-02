@@ -87,13 +87,16 @@ export function inlineSvelte(): Plugin {
 			if (!id.endsWith(SUFFIX)) return null;
 			if (!sources.has(id)) {
 				// The test file's transform was cached, so re-extract its templates.
-				const testFile = id.replace(/\.\d+\.inline\.svelte$/, '.test.ts');
+				const testFile = id.replace(/\.\d+\.inline\.svelte$/, '.ts');
 				if (existsSync(testFile)) extract(readFileSync(testFile, 'utf8'), testFile);
 			}
 			return sources.get(id) ?? null;
 		},
 		transform(code, id) {
-			if (!id.endsWith('.test.ts') || !code.includes('svelte`')) return null;
+			// Test files, and the shared suites in tests/conformance.
+			const isHost =
+				id.endsWith('.test.ts') || /[\\/]tests[\\/]conformance[\\/][^\\/]+\.ts$/.test(id);
+			if (!isHost || !code.includes('svelte`')) return null;
 			const out = extract(code, id);
 			return out ? { code: out, map: null } : null;
 		},
@@ -106,7 +109,7 @@ export function inlineSvelte(): Plugin {
 			if (body.includes('${')) {
 				throw new Error(`${id}: svelte\`\` templates cannot interpolate. Pass values as props.`);
 			}
-			const virtualId = `${id.replace(/\.test\.ts$/, '')}.${index}${SUFFIX}`;
+			const virtualId = `${id.replace(/\.ts$/, '')}.${index}${SUFFIX}`;
 			sources.set(virtualId, withImports(body.replaceAll('\\`', '`'), id));
 			const local = `__InlineSvelte${index}`;
 			imports.push(`import ${local} from ${JSON.stringify(virtualId)};`);
