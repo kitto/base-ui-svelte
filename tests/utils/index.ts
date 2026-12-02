@@ -35,6 +35,7 @@ export { popupFocusPropsTests } from '../conformance/popupFocusPropsTests.js';
 export { dialogRootSharedTests } from '../conformance/dialogRootSharedTests.js';
 export { popupConformanceTests } from '../conformance/popupConformanceTests.js';
 export { detachedTriggersConformanceTests } from '../conformance/detachedTriggersConformanceTests.js';
+export { viewportConformanceTests } from '../conformance/viewportConformanceTests.js';
 export { enterWithMouse, moveMouse } from './pointer.js';
 
 export const isJSDOM = typeof navigator !== 'undefined' && /jsdom/.test(navigator.userAgent);
@@ -209,3 +210,6 @@ export function createRenderer(options: CreateRendererOptions = {}) {
 
 	return { render, clock };
 }
+
+/** React's act() warnings have no Svelte equivalent, so this is a no-op kept for test parity. */
+export function ignoreActWarnings() {}

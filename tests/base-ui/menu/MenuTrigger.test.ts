@@ -1,0 +1,515 @@
+// Ported from mui/base-ui packages/react/src/menu/trigger/MenuTrigger.test.tsx @ v1.9.0
+import { expect, vi, describe, it } from 'vitest';
+import { Menu } from '../../../src/index.js';
+import { PATIENT_CLICK_THRESHOLD } from '../../../src/base/react/internals/constants.js';
+import {
+	act,
+	createRenderer,
+	describeConformance,
+	fireEvent,
+	flushMicrotasks,
+	ignoreActWarnings,
+	isJSDOM,
+	screen,
+	svelte,
+	waitFor,
+} from '../../utils/index.js';
+
+describe('<Menu.Trigger />', () => {
+	const { render } = createRenderer();
+
+	describeConformance(Menu.Trigger, () => ({
+		refInstanceof: window.HTMLButtonElement,
+		testRenderPropWith: 'button',
+		button: true,
+		render,
+		wrapper: svelte`
+			<script lang="ts">let { Part, partProps, ref = $bindable() } = $props();</script>
+			<Menu.Root open><Part {...partProps} bind:ref /></Menu.Root>
+		`,
+	}));
+
+	it('throws without Menu.Root or a handle', async () => {
+		const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+		try {
+			await expect(render(svelte`<Menu.Trigger />`)).rejects.toThrow(
+				'Base UI: <Menu.Trigger> must be either used within a <Menu.Root> component or provided with a handle.',
+			);
+		} finally {
+			errorSpy.mockRestore();
+		}
+	});
+
+	describe.skipIf(isJSDOM)('tabbing backward from the open trigger', () => {
+		it.each([true, false])('focuses the preceding element when modal=%s', async (modal) => {
+			ignoreActWarnings();
+			const { userEvent: nativeUser } = await import('vitest/browser');
+			globalThis.BASE_UI_ANIMATIONS_DISABLED = false;
+
+			await render(
+				svelte`
+					<script lang="ts">let { modal } = $props();</script>
+					<div>
+						<button>Before</button>
+						<Menu.Root {modal}>
+							<Menu.Trigger>Toggle</Menu.Trigger>
+							<Menu.Portal>
+								<Menu.Positioner>
+									<Menu.Popup>
+										<Menu.Item>Item</Menu.Item>
+									</Menu.Popup>
+								</Menu.Positioner>
+							</Menu.Portal>
+						</Menu.Root>
+					</div>
+				`,
+				{ props: { modal } },
+			);
+
+			const trigger = screen.getByRole('button', { name: 'Toggle' });
+			await nativeUser.click(trigger);
+			await waitFor(() => {
+				expect(screen.getByRole('menu')).toHaveFocus();
+			});
+
+			// Menu normally closes on Shift+Tab from its content. Focus the trigger while it stays open.
+			await act(async () => trigger.focus());
+			expect(trigger).toHaveAttribute('aria-expanded', 'true');
+
+			await nativeUser.tab({ shift: true });
+
+			await waitFor(() => {
+				expect(screen.getByRole('button', { name: 'Before' })).toHaveFocus();
+			});
+			await waitFor(() => {
+				expect(screen.queryByRole('menu')).toBe(null);
+			});
+		});
+	});
+
+	describe('prop: disabled', () => {
+		it('should render a disabled button', async () => {
+			await render(svelte`
+				<Menu.Root>
+					<Menu.Trigger disabled />
+				</Menu.Root>
+			`);
+
+			const button = screen.getByRole('button');
+			expect(button).toHaveProperty('disabled', true);
+		});
+
+		it('should not open the menu when clicked', async () => {
+			const { user } = await render(svelte`
+				<Menu.Root>
+					<Menu.Trigger disabled />
+					<Menu.Portal>
+						<Menu.Positioner>
+							<Menu.Popup />
+						</Menu.Positioner>
+					</Menu.Portal>
+				</Menu.Root>
+			`);
+
+			const button = screen.getByRole('button');
+			await user.click(button);
+
+			expect(screen.queryByRole('menu', { hidden: false })).toBe(null);
+		});
+	});
+
+	it('removes the hover mouseup listener when unmounted before mouseup', async () => {
+		const addEventListenerSpy = vi.spyOn(document, 'addEventListener');
+		const removeEventListenerSpy = vi.spyOn(document, 'removeEventListener');
+
+		try {
+			const { user, unmount } = await render(svelte`
+				<Menu.Root>
+					<Menu.Trigger delay={0} openOnHover>Open</Menu.Trigger>
+					<Menu.Portal>
+						<Menu.Positioner>
+							<Menu.Popup />
+						</Menu.Positioner>
+					</Menu.Portal>
+				</Menu.Root>
+			`);
+
+			const trigger = screen.getByRole('button', { name: 'Open' });
+			addEventListenerSpy.mockClear();
+			await user.hover(trigger);
+			await screen.findByRole('menu', { hidden: false });
+
+			const mouseUpListener = addEventListenerSpy.mock.calls.find(
+				(call) => call[0] === 'mouseup',
+			)?.[1];
+			expect(mouseUpListener).toBeTypeOf('function');
+
+			unmount();
+			expect(removeEventListenerSpy).toHaveBeenCalledWith('mouseup', mouseUpListener);
+		} finally {
+			addEventListenerSpy.mockRestore();
+			removeEventListenerSpy.mockRestore();
+		}
+	});
+
+	describe('keyboard navigation', () => {
+		const cases = [
+			{ buttonType: 'native', key: 'ArrowUp' },
+			{ buttonType: 'native', key: 'ArrowDown' },
+			{ buttonType: 'non-native', key: 'ArrowUp' },
+			{ buttonType: 'non-native', key: 'ArrowDown' },
+			{ buttonType: 'non-native', key: 'Enter' },
+			{ buttonType: 'non-native', key: 'Space' },
+		] as const;
+
+		it.each(cases)(
+			'opens the menu when pressing $key on a $buttonType button',
+			async ({ buttonType, key }) => {
+				const { user } = await render(
+					svelte`
+						<script lang="ts">let { native } = $props();</script>
+						<Menu.Root>
+							{#if native}
+								<Menu.Trigger>Open</Menu.Trigger>
+							{:else}
+								<Menu.Trigger render="span" nativeButton={false}>Open</Menu.Trigger>
+							{/if}
+							<Menu.Portal>
+								<Menu.Positioner>
+									<Menu.Popup>
+										<Menu.Item>1</Menu.Item>
+									</Menu.Popup>
+								</Menu.Positioner>
+							</Menu.Portal>
+						</Menu.Root>
+					`,
+					{ props: { native: buttonType === 'native' } },
+				);
+
+				const button = screen.getByRole('button', { name: 'Open' });
+				expect(button.tagName).toBe(buttonType === 'native' ? 'BUTTON' : 'SPAN');
+				await act(async () => {
+					button.focus();
+				});
+
+				await user.keyboard(`[${key}]`);
+
+				expect(screen.getByRole('menu', { hidden: false })).toBeInTheDocument();
+			},
+		);
+	});
+
+	describe('style hooks', () => {
+		it('should have the data-popup-open and data-pressed attributes when open', async () => {
+			await render(svelte`
+				<Menu.Root>
+					<Menu.Trigger />
+				</Menu.Root>
+			`);
+
+			const trigger = screen.getByRole('button');
+
+			await act(async () => {
+				trigger.click();
+			});
+
+			expect(trigger).toHaveAttribute('data-popup-open');
+			expect(trigger).toHaveAttribute('data-pressed');
+		});
+
+		it('keeps the data-popup-open attribute and handle.isOpen when a controlled close is vetoed', async () => {
+			const handle = Menu.createHandle();
+
+			const { user } = await render(
+				svelte`
+					<script lang="ts">
+						let { handle } = $props();
+						let open = $state(false);
+					</script>
+					<Menu.Root
+						{handle}
+						{open}
+						onOpenChange={(nextOpen) => {
+							if (nextOpen) {
+								open = true;
+							}
+						}}
+					>
+						<Menu.Trigger>Actions</Menu.Trigger>
+						<Menu.Portal>
+							<Menu.Positioner>
+								<Menu.Popup>
+									<Menu.Item>Item</Menu.Item>
+								</Menu.Popup>
+							</Menu.Positioner>
+						</Menu.Portal>
+					</Menu.Root>
+					<button type="button">Outside</button>
+				`,
+				{ props: { handle } },
+			);
+
+			const trigger = screen.getByRole('button', { name: 'Actions' });
+			await user.click(trigger);
+
+			await screen.findByRole('menu');
+			expect(trigger).toHaveAttribute('data-popup-open');
+			expect(handle.isOpen).toBe(true);
+
+			await user.click(screen.getByRole('button', { name: 'Outside' }));
+
+			expect(screen.getByRole('menu')).toHaveAttribute('data-open');
+			expect(trigger).toHaveAttribute('data-popup-open');
+			expect(handle.isOpen).toBe(true);
+		});
+	});
+
+	describe('impatient clicks with `openOnHover=true`', () => {
+		const { clock, render: renderFakeTimers } = createRenderer();
+
+		clock.withFakeTimers();
+
+		it('does not close the menu if the user clicks too quickly', async () => {
+			await renderFakeTimers(svelte`
+				<Menu.Root>
+					<Menu.Trigger delay={0} openOnHover />
+				</Menu.Root>
+			`);
+
+			const trigger = screen.getByRole('button');
+
+			fireEvent.mouseMove(trigger);
+
+			await clock.tick(PATIENT_CLICK_THRESHOLD - 1);
+
+			fireEvent.click(trigger);
+
+			expect(trigger).toHaveAttribute('data-popup-open');
+		});
+
+		it('closes the menu if the user clicks patiently', async () => {
+			await renderFakeTimers(svelte`
+				<Menu.Root>
+					<Menu.Trigger delay={0} openOnHover />
+					<Menu.Portal>
+						<Menu.Positioner>
+							<Menu.Popup />
+						</Menu.Positioner>
+					</Menu.Portal>
+				</Menu.Root>
+			`);
+
+			const trigger = screen.getByRole('button');
+
+			fireEvent.mouseEnter(trigger);
+
+			await clock.tick(PATIENT_CLICK_THRESHOLD);
+
+			fireEvent.click(trigger);
+
+			expect(trigger).not.toHaveAttribute('data-popup-open');
+
+			// Leaving the trigger afterwards doesn't reopen it.
+			fireEvent.mouseLeave(trigger);
+
+			expect(trigger).not.toHaveAttribute('data-popup-open');
+		});
+
+		it('sticks if the user clicks impatiently', async () => {
+			await renderFakeTimers(svelte`
+				<Menu.Root>
+					<Menu.Trigger delay={0} openOnHover />
+				</Menu.Root>
+			`);
+
+			const trigger = screen.getByRole('button');
+
+			fireEvent.mouseEnter(trigger);
+
+			await clock.tick(PATIENT_CLICK_THRESHOLD - 1);
+
+			fireEvent.click(trigger);
+			fireEvent.mouseLeave(trigger);
+
+			expect(trigger).toHaveAttribute('data-popup-open');
+
+			await clock.tick(1);
+
+			expect(trigger).toHaveAttribute('data-popup-open');
+		});
+
+		it('sticks when clicked before the hover delay completes', async () => {
+			await renderFakeTimers(svelte`
+				<Menu.Root>
+					<Menu.Trigger openOnHover delay={300}>Open</Menu.Trigger>
+					<Menu.Portal>
+						<Menu.Positioner>
+							<Menu.Popup>Content</Menu.Popup>
+						</Menu.Positioner>
+					</Menu.Portal>
+				</Menu.Root>
+			`);
+
+			const trigger = screen.getByRole('button');
+
+			fireEvent.mouseEnter(trigger);
+			fireEvent.mouseMove(trigger);
+
+			await clock.tick(100);
+
+			// User clicks impatiently to open
+			fireEvent.click(trigger);
+
+			expect(trigger).toHaveAttribute('data-popup-open');
+
+			fireEvent.mouseLeave(trigger);
+
+			expect(trigger).toHaveAttribute('data-popup-open');
+		});
+
+		it('should keep the menu open when re-hovered and clicked within the patient threshold', async () => {
+			await render(svelte`
+				<Menu.Root>
+					<Menu.Trigger openOnHover delay={100}>Open</Menu.Trigger>
+					<Menu.Portal>
+						<Menu.Positioner>
+							<Menu.Popup>Content</Menu.Popup>
+						</Menu.Positioner>
+					</Menu.Portal>
+				</Menu.Root>
+			`);
+
+			const trigger = screen.getByRole('button');
+
+			fireEvent.mouseEnter(trigger);
+			fireEvent.mouseMove(trigger);
+
+			await clock.tick(100);
+			await flushMicrotasks();
+
+			expect(screen.getByText('Content')).not.toBe(null);
+
+			await clock.tick(PATIENT_CLICK_THRESHOLD);
+
+			fireEvent.mouseLeave(trigger);
+			fireEvent.mouseEnter(trigger);
+			fireEvent.mouseMove(trigger);
+
+			fireEvent.click(trigger);
+			expect(screen.getByText('Content')).not.toBe(null);
+		});
+	});
+
+	it.skipIf(isJSDOM)(
+		'keeps a hover-opened menu open when mouseup lands outside the trigger DOM but within its bounds',
+		async () => {
+			const { user } = await render(svelte`
+				<Menu.Root>
+					<Menu.Trigger openOnHover delay={0} style="width: 120px; height: 40px; display: block">
+						Open
+					</Menu.Trigger>
+					<Menu.Portal>
+						<Menu.Positioner>
+							<Menu.Popup />
+						</Menu.Positioner>
+					</Menu.Portal>
+				</Menu.Root>
+			`);
+
+			const trigger = screen.getByRole('button', { name: 'Open' });
+			await user.hover(trigger);
+			expect(screen.queryByRole('menu')).not.toBe(null);
+
+			const rect = trigger.getBoundingClientRect();
+			fireEvent.mouseUp(document.body, {
+				clientX: rect.left + rect.width / 2,
+				clientY: rect.top + rect.height / 2,
+			});
+
+			expect(screen.queryByRole('menu')).not.toBe(null);
+		},
+	);
+
+	describe('preventBaseUIHandler', () => {
+		it('prevents opening the menu with a mouse when `preventBaseUIHandler` is called in onMouseDown', async () => {
+			const { user } = await render(svelte`
+				<Menu.Root>
+					<Menu.Trigger onmousedown={(event) => event.preventBaseUIHandler()} />
+					<Menu.Portal>
+						<Menu.Positioner>
+							<Menu.Popup />
+						</Menu.Positioner>
+					</Menu.Portal>
+				</Menu.Root>
+			`);
+
+			const button = screen.getByRole('button');
+			await user.click(button);
+
+			expect(screen.queryByRole('menu', { hidden: false })).toBe(null);
+		});
+
+		it('prevents opening the menu with keyboard when `preventBaseUIHandler` is called in onClick', async () => {
+			const { user } = await render(svelte`
+				<Menu.Root>
+					<Menu.Trigger onclick={(event) => event.preventBaseUIHandler()} />
+					<Menu.Portal>
+						<Menu.Positioner>
+							<Menu.Popup />
+						</Menu.Positioner>
+					</Menu.Portal>
+				</Menu.Root>
+			`);
+
+			const button = screen.getByRole('button');
+			await act(async () => {
+				button.focus();
+			});
+
+			await user.keyboard('[Enter]');
+
+			expect(screen.queryByRole('menu', { hidden: false })).toBe(null);
+		});
+	});
+
+	it('does not have role prop inside a Popover', async () => {
+		await render(svelte`
+			<Popover.Root open>
+				<Popover.Trigger>Open</Popover.Trigger>
+				<Popover.Portal>
+					<Popover.Positioner>
+						<Popover.Popup>
+							<Menu.Root>
+								<Menu.Trigger data-testid="menu-trigger" />
+							</Menu.Root>
+						</Popover.Popup>
+					</Popover.Positioner>
+				</Popover.Portal>
+			</Popover.Root>
+		`);
+
+		const button = screen.getByTestId('menu-trigger');
+		expect(button).not.toHaveAttribute('role');
+	});
+
+	it('has a role prop inside a Popover when not a native button', async () => {
+		await render(svelte`
+			<Popover.Root open>
+				<Popover.Trigger>Open</Popover.Trigger>
+				<Popover.Portal>
+					<Popover.Positioner>
+						<Popover.Popup>
+							<Menu.Root>
+								<Menu.Trigger data-testid="menu-trigger" render="span" nativeButton={false} />
+							</Menu.Root>
+						</Popover.Popup>
+					</Popover.Positioner>
+				</Popover.Portal>
+			</Popover.Root>
+		`);
+
+		const button = screen.getByTestId('menu-trigger');
+		expect(button).toHaveAttribute('role', 'button');
+	});
+});
