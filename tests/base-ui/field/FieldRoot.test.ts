@@ -2856,6 +2856,24 @@ describe('<Field.Root />', () => {
 			expect(validate.mock.lastCall?.[0]).toBe('valid');
 			expect(screen.queryByTestId('error')).toBe(null);
 		});
+
+		// Svelte: React's `useImperativeHandle` clears the ref when the component unmounts.
+		it('clears the ref on unmount', async () => {
+			const actionsRef: { current: { validate: () => void } | null } = { current: null };
+			const { unmount } = await render(
+				svelte`
+					<script lang="ts">
+						let { actionsRef } = $props();
+					</script>
+					<Field.Root {actionsRef} />
+				`,
+				{ props: { actionsRef } },
+			);
+
+			expect(actionsRef.current).not.toBe(null);
+			unmount();
+			expect(actionsRef.current).toBe(null);
+		});
 	});
 });
 
