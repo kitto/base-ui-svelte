@@ -22,9 +22,28 @@ if (typeof window !== 'undefined' && window.navigator?.userAgent?.includes('jsdo
 	};
 }
 
-afterEach(() => {
+// Like Base UI's setup (via @mui/internal-test-utils), a test fails on a console warning or error
+// it did not expect. A test that expects one spies on the console method, which replaces this
+// recorder for that test. Svelte's runtime warnings (`derived_inert` and friends) land here too.
+const unexpectedConsoleCalls: string[] = [];
+for (const method of ['warn', 'error'] as const) {
+	const original = console[method].bind(console);
+	console[method] = (...args: unknown[]) => {
+		unexpectedConsoleCalls.push(`console.${method}: ${args.map(String).join(' ')}`);
+		original(...args);
+	};
+}
+
+afterEach(async () => {
 	cleanup();
+	// Unmounting runs cleanups that Base UI defers by a 0ms timeout (the scroll lock release, for
+	// one). Let them land so they don't leak into the next test.
+	if (!vi.isFakeTimers()) await new Promise((resolve) => setTimeout(resolve, 0));
 	vi.resetAllMocks();
 	globalThis.BASE_UI_ANIMATIONS_DISABLED = true;
 	resetAnimationFrameScheduler();
+	if (unexpectedConsoleCalls.length > 0) {
+		const calls = unexpectedConsoleCalls.splice(0);
+		throw new Error(`Unexpected console output:\n${calls.join('\n')}`);
+	}
 });

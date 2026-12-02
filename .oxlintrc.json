@@ -29,6 +29,9 @@
 			"plugins": ["vitest"],
 			"env": {
 				"vitest": true
+			},
+			"rules": {
+				"vitest/expect-expect": ["error", { "assertFunctionNames": ["expect", "expect*"] }]
 			}
 		},
 		{

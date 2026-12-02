@@ -4,7 +4,7 @@ import {
 	fireEvent as baseFireEvent,
 	render as baseRender,
 	screen,
-	waitFor,
+	waitFor as baseWaitFor,
 	within,
 	type RenderResult,
 } from '@testing-library/svelte';
@@ -12,7 +12,21 @@ import { userEvent } from '@testing-library/user-event';
 import { flushSync, tick, type Component } from 'svelte';
 import { afterEach, beforeEach, vi } from 'vitest';
 
-export { screen, waitFor, within };
+export { screen, within };
+
+/**
+ * `waitFor`, then a 0ms macrotask, like `@testing-library/react`'s async wrapper that Base UI's
+ * tests run under. Events the browser dispatches after the awaited state (a `transitionend` after
+ * the animation's `finished` promise, for one) have landed when it resolves.
+ */
+export async function waitFor<T>(...args: Parameters<typeof baseWaitFor<T>>): Promise<T> {
+	const result = await baseWaitFor(...args);
+	await new Promise<void>((resolve) => {
+		setTimeout(resolve, 0);
+		if (vi.isFakeTimers()) vi.advanceTimersByTime(0);
+	});
+	return result;
+}
 export { svelte } from './inline.js';
 export { axe, toHaveNoViolations } from './axe.js';
 export { describeConformance } from '../conformance/describeConformance.js';

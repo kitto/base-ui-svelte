@@ -10,6 +10,7 @@ import type { InteractionType } from '../../../utils/useEnhancedClickHandler.js'
 import { useId } from '../../../utils/useId.js';
 import { useIsoLayoutEffect } from '../../../utils/useIsoLayoutEffect.svelte.js';
 import { FOCUSABLE_ATTRIBUTE } from '../../floating-ui-react/utils/constants.js';
+import { provideReactTreeScope } from '../../floating-ui-react/utils/reactTreeScope.js';
 import { useFloatingParentNodeId } from '../../floating-ui-react/components/FloatingTree.svelte.js';
 import { useSyncedFloatingRootContext } from '../../floating-ui-react/hooks/useSyncedFloatingRootContext.svelte.js';
 import type { SyncedFloatingRootContextStore } from '../../floating-ui-react/hooks/useSyncedFloatingRootContext.svelte.js';
@@ -79,6 +80,8 @@ export function usePopupRootStore<
 ): Store {
 	const floatingId = useId(undefined, undefined, generatedId);
 	const nested = useFloatingParentNodeId() != null;
+	// Svelte: stands in for React's event bubbling through portals (see reactTreeScope.ts).
+	provideReactTreeScope();
 
 	const store = createStore(floatingId, nested);
 

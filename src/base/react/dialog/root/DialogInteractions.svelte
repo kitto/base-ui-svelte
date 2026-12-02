@@ -2,6 +2,7 @@
 <script lang="ts">
 	import { useIsoLayoutEffect } from '../../../utils/useIsoLayoutEffect.svelte.js';
 	import { useScrollLock } from '../../../utils/useScrollLock.svelte.js';
+	import { useValueAsRef } from '../../../utils/useValueAsRef.svelte.js';
 	import { useDismiss } from '../../floating-ui-react/hooks/useDismiss.svelte.js';
 	import { contains, getTarget } from '../../floating-ui-react/utils/element.js';
 	import type { DialogStore } from '../store/DialogStore.js';
@@ -22,12 +23,18 @@
 	const disablePointerDismissal = $derived(store.useState('disablePointerDismissal'));
 	const modal = $derived(store.useState('modal'));
 	const popupElement = $derived(store.useState('popupElement'));
+	// Base UI's dismiss callbacks close over these render values. Mirrors keep the latest ones
+	// readable when a callback runs during or after unmount.
+	const modalRef = useValueAsRef(() => modal);
+	const popupElementRef = useValueAsRef(() => popupElement);
+	const disablePointerDismissalRef = useValueAsRef(() => disablePointerDismissal);
 	// svelte-ignore state_referenced_locally
 	const floatingRootContext = store.useState('floatingRootContext');
 
 	let ownNestedOpenDialogs = $state(0);
 	let ownNestedOpenDrawers = $state(0);
 	const isTopmost = $derived(ownNestedOpenDialogs === 0);
+	const isTopmostRef = useValueAsRef(() => isTopmost);
 
 	const dismiss = useDismiss(floatingRootContext, () => ({
 		outsidePressEvent() {
@@ -37,7 +44,7 @@
 			// Ensure `aria-hidden` on outside elements is removed immediately
 			// on outside press when trapping focus.
 			return {
-				mouse: modal === 'trap-focus' ? 'sloppy' : 'intentional',
+				mouse: modalRef.current === 'trap-focus' ? 'sloppy' : 'intentional',
 				touch: 'sloppy',
 			};
 		},
@@ -66,17 +73,18 @@
 			}
 
 			const target = getTarget(event) as Element | null;
-			if (isTopmost && !disablePointerDismissal) {
+			if (isTopmostRef.current && !disablePointerDismissalRef.current) {
 				// Only close if the click occurred on the dialog's owning backdrop.
 				// This supports multiple modal dialogs that aren't nested in the component tree:
 				// https://github.com/mui/base-ui/issues/1320
-				if (modal) {
+				if (modalRef.current) {
 					const internalBackdrop = store.context.internalBackdropRef.current;
 					const backdrop = store.context.backdropRef.current;
 					return internalBackdrop || backdrop
 						? internalBackdrop === target ||
 								backdrop === target ||
-								(contains(target, popupElement) && !target?.hasAttribute('data-base-ui-portal'))
+								(contains(target, popupElementRef.current) &&
+									!target?.hasAttribute('data-base-ui-portal'))
 						: true;
 				}
 				return true;

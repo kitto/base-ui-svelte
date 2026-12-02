@@ -35,7 +35,7 @@ export function dialogRootSharedTests(config: DialogRootSharedTestsConfig) {
 					svelte`
 						<script lang="ts">
 							let { parts, handleOpenChange } = $props();
-							const { Root, Trigger, Portal, Popup, Close } = parts;
+							const { Root, Trigger, Portal, Popup, Close } = $derived(parts);
 						</script>
 						<Root onOpenChange={handleOpenChange}>
 							<Trigger>Open</Trigger>
@@ -78,7 +78,7 @@ export function dialogRootSharedTests(config: DialogRootSharedTestsConfig) {
 					svelte`
 						<script lang="ts">
 							let { parts, actionsRef } = $props();
-							const { Root, Trigger, Portal, Popup } = parts;
+							const { Root, Trigger, Portal, Popup } = $derived(parts);
 						</script>
 						<Root
 							{actionsRef}
@@ -122,7 +122,7 @@ export function dialogRootSharedTests(config: DialogRootSharedTestsConfig) {
 					svelte`
 						<script lang="ts">
 							let { parts, actionsRef, state } = $props();
-							const { Root, Trigger, Portal, Popup, Close } = parts;
+							const { Root, Trigger, Portal, Popup, Close } = $derived(parts);
 						</script>
 						<Root
 							{actionsRef}
@@ -177,7 +177,7 @@ export function dialogRootSharedTests(config: DialogRootSharedTestsConfig) {
 					svelte`
 						<script lang="ts">
 							let { parts, actionsRef, handleOpenChange } = $props();
-							const { Root, Portal, Popup } = parts;
+							const { Root, Portal, Popup } = $derived(parts);
 						</script>
 						<Root defaultOpen {actionsRef} onOpenChange={handleOpenChange}>
 							<Portal>
@@ -211,7 +211,7 @@ export function dialogRootSharedTests(config: DialogRootSharedTestsConfig) {
 					svelte`
 						<script lang="ts">
 							let { parts, handle } = $props();
-							const { Root, Trigger, Portal, Popup } = parts;
+							const { Root, Trigger, Portal, Popup } = $derived(parts);
 						</script>
 						<div>
 							<Trigger {handle} id="trigger-1" payload={1}>Trigger 1</Trigger>

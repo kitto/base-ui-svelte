@@ -126,7 +126,13 @@ export class ReactStore<
 		});
 	}
 
-	/** Like `useSyncedValue`, and resets `key` to `undefined` on cleanup. */
+	/**
+	 * Like `useSyncedValue`, and resets `key` to `undefined` on cleanup.
+	 *
+	 * Svelte: React runs a removed component's cleanup before the next component's effects in the
+	 * same commit; Svelte can tear an old branch down after the new one mounted (a `{#key}` swap). The
+	 * cleanup therefore only clears the value this effect wrote, so the newest writer keeps its value.
+	 */
 	useSyncedValueWithCleanup<Key extends KeysAllowingUndefined<State>>(
 		key: Key,
 		getValue: () => State[Key],
@@ -137,7 +143,11 @@ export class ReactStore<
 				if (!Object.is(this.getSnapshot()[key], value)) this.set(key, value);
 			});
 			return () => {
-				untrack(() => this.set(key, undefined as State[Key]));
+				untrack(() => {
+					if (Object.is(this.getSnapshot()[key], value)) {
+						this.set(key, undefined as State[Key]);
+					}
+				});
 			};
 		});
 	}

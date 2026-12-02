@@ -1,8 +1,11 @@
 <!--
   Svelte port of packages/react/src/floating-ui-react/components/FloatingFocusManager.tsx @ v1.9.0
 
-  Effects keep Base UI's dependency lists through `useIsoLayoutEffect(effect, deps)`. Props read
-  inside an effect body are current, which covers Base UI's `useValueAsRef` reads.
+  Effects keep Base UI's dependency lists through `useIsoLayoutEffect(effect, deps)`. Base UI's
+  `useValueAsRef` reads use the `useValueAsRef` port. Closures an effect defers (a microtask, a
+  frame, a listener) read values captured when the effect ran, as React's closures do, via
+  `renderValues()`; `getTabbableContent` and `getResolvedInsideElements` are Base UI stable
+  callbacks and read latest mirrors. None of them touch a prop or `$derived` after unmount.
 -->
 <script lang="ts" module>
 	import type { Snippet } from 'svelte';
@@ -230,6 +233,7 @@
 	import { addEventListener } from '../../../utils/addEventListener.js';
 	import { mergeCleanups } from '../../../utils/mergeCleanups.js';
 	import { useIsoLayoutEffect } from '../../../utils/useIsoLayoutEffect.svelte.js';
+	import { useValueAsRef } from '../../../utils/useValueAsRef.svelte.js';
 	import { useTimeout } from '../../../utils/useTimeout.js';
 	import { platform } from '../../../utils/platform/index.js';
 	import { useAnimationFrame } from '../../../utils/useAnimationFrame.js';
@@ -316,12 +320,34 @@
 	const isInsidePortal = portalContext != null;
 	const floatingFocusElement = $derived(getFloatingFocusElement(floating));
 
-	const getTabbableContent = (container: Element | null = floatingFocusElement) => {
+	const initialFocusRef = useValueAsRef(() => initialFocus);
+	const returnFocusRef = useValueAsRef(() => returnFocus);
+	const explicitReturnFocusRef = useValueAsRef(() => explicitReturnFocus);
+	const openInteractionTypeRef = useValueAsRef(() => openInteractionType);
+	const openRef = useValueAsRef(() => open);
+	// Latest values behind Base UI's `useStableCallback` helpers below.
+	const floatingFocusElementRef = useValueAsRef(() => floatingFocusElement);
+	const getInsideElementsRef = useValueAsRef(() => getInsideElements);
+
+	const getTabbableContent = (container: Element | null = floatingFocusElementRef.current) => {
 		return container ? tabbable(container) : [];
 	};
 
 	const getResolvedInsideElements = () =>
-		getInsideElements?.().filter((element): element is Element => element != null) ?? [];
+		getInsideElementsRef.current?.().filter((element): element is Element => element != null) ?? [];
+
+	/** The values an effect closes over, read when it runs. */
+	const renderValues = () => ({
+		store,
+		modal,
+		restoreFocus,
+		domReference,
+		floating,
+		floatingFocusElement,
+		isUntrappedTypeableCombobox,
+		nextFocusableElement,
+		previousFocusableElement,
+	});
 
 	// Prevent Tab from escaping the modal when there are no tabbable elements.
 	useIsoLayoutEffect(
@@ -407,6 +433,17 @@
 				return undefined;
 			}
 
+			const {
+				store,
+				modal,
+				restoreFocus,
+				domReference,
+				floating,
+				floatingFocusElement,
+				isUntrappedTypeableCombobox,
+				nextFocusableElement,
+				previousFocusableElement,
+			} = renderValues();
 			const doc = ownerDocument(floatingFocusElement);
 
 			// In Safari, buttons lose focus when pressing them.
@@ -669,10 +706,10 @@
 
 			// Wait for any layout effect state setters to execute to set `tabIndex`.
 			queueMicrotask(() => {
-				const initialFocusValueOrFn = initialFocus;
+				const initialFocusValueOrFn = initialFocusRef.current;
 				const resolvedInitialFocus =
 					typeof initialFocusValueOrFn === 'function'
-						? initialFocusValueOrFn(openInteractionType || '')
+						? initialFocusValueOrFn(openInteractionTypeRef.current || '')
 						: initialFocusValueOrFn;
 
 				// `null` should fallback to default behavior in case of an empty ref.
@@ -719,7 +756,7 @@
 						// If the floating element has closed before this runs — e.g. tabbing out of a
 						// kept-mounted popup — don't pull focus back onto the initial element after it has
 						// legitimately moved elsewhere.
-						if (!store.select('open')) {
+						if (!openRef.current) {
 							return false;
 						}
 
@@ -763,7 +800,7 @@
 			// Only an explicit `null` interaction type represents a programmatic open.
 			// `undefined` is normalized to `''` by the prop default, so it never reaches
 			// here as nullish and is intentionally not treated as programmatic.
-			const preferPreviousFocus = openInteractionType == null;
+			const preferPreviousFocus = openInteractionTypeRef.current == null;
 
 			addPreviouslyFocusedElement(elementFocusedBeforeOpen);
 
@@ -817,7 +854,7 @@
 			events.on('openchange', onOpenChangeLocal);
 
 			function getReturnElement(currentCloseType: InteractionType) {
-				const returnFocusValueOrFn = returnFocus;
+				const returnFocusValueOrFn = returnFocusRef.current;
 				let resolvedReturnFocusValue =
 					typeof returnFocusValueOrFn === 'function'
 						? returnFocusValueOrFn(currentCloseType)
@@ -868,7 +905,7 @@
 							contains(node.context?.elements.floating, activeEl),
 						));
 
-				const returnFocusValueOrFn = returnFocus;
+				const returnFocusValueOrFn = returnFocusRef.current;
 				const currentCloseType = closeType;
 				const returnElement = getReturnElement(currentCloseType);
 
@@ -884,7 +921,7 @@
 					const tabbableReturnElement = getFirstTabbableElement(returnElement);
 					// Read in the cleanup on purpose: the latest `explicitReturnFocus` decides.
 					const hasExplicitReturnFocus =
-						explicitReturnFocus ?? typeof returnFocusValueOrFn !== 'boolean';
+						explicitReturnFocusRef.current ?? typeof returnFocusValueOrFn !== 'boolean';
 
 					if (
 						!job.cancelled &&

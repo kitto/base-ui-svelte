@@ -30,7 +30,9 @@ import { createAttribute } from '../utils/createAttribute.js';
 import { contains, getTarget, isEventTargetWithin, isRootElement } from '../utils/element.js';
 import { isVirtualClick } from '../utils/event.js';
 import { useIsoLayoutEffect } from '../../../utils/useIsoLayoutEffect.svelte.js';
+import { useValueAsRef } from '../../../utils/useValueAsRef.svelte.js';
 import { getNodeChildren } from '../utils/nodes.js';
+import { markEnclosingScopes, useReactTreeScope } from '../utils/reactTreeScope.js';
 
 type PressType = 'intentional' | 'sloppy';
 
@@ -152,7 +154,10 @@ export function useDismiss(
 	const { dataRef, events } = store.context;
 
 	const tree = useFloatingTree(untrack(getProps).externalTree);
-	const getOutsidePressEventProp = () => readProps().outsidePressEvent;
+	// Handlers and listeners read the props of the latest commit, like Base UI's per-render
+	// closures, from a mirror that stays readable after unmount.
+	const latestProps = useValueAsRef(readProps);
+	const getOutsidePressEventProp = () => latestProps.current.outsidePressEvent;
 
 	const pressStartedInsideRef = { current: false };
 	const pressStartPreventedRef = { current: false };
@@ -201,7 +206,7 @@ export function useDismiss(
 	};
 
 	const closeOnReferencePress = (event: React.SyntheticEvent) => {
-		if (!readProps().referencePress()) {
+		if (!latestProps.current.referencePress()) {
 			return;
 		}
 
@@ -215,7 +220,7 @@ export function useDismiss(
 	};
 
 	const closeOnEscapeKeyDown = (event: React.KeyboardEvent<Element> | KeyboardEvent) => {
-		const { enabled, escapeKey, escapeKeyBubbles } = readProps();
+		const { enabled, escapeKey, escapeKeyBubbles } = latestProps.current;
 		if (!store.select('open') || !enabled || !escapeKey || event.key !== 'Escape') {
 			return;
 		}
@@ -246,13 +251,29 @@ export function useDismiss(
 		}
 	};
 
-	const markInsideReactTree = () => {
+	const markOwnInsideReactTree = () => {
 		dataRef.current.insideReactTree = true;
 		clearInsideReactTreeTimeout.start(0, clearInsideReactTree);
 	};
 
+	// PORT: React's capture handlers also fire for presses in nested popups portalled elsewhere;
+	// the scope chain stands in for that (see reactTreeScope.ts).
+	const reactTreeScope = useReactTreeScope();
+	$effect(() => {
+		if (!reactTreeScope) return undefined;
+		reactTreeScope.marks.add(markOwnInsideReactTree);
+		return () => {
+			reactTreeScope.marks.delete(markOwnInsideReactTree);
+		};
+	});
+
+	const markInsideReactTree = () => {
+		markOwnInsideReactTree();
+		markEnclosingScopes(reactTreeScope);
+	};
+
 	const markPressStartedInsideReactTree = (event: React.PointerEvent | React.MouseEvent) => {
-		if (!store.select('open') || !readProps().enabled || event.button !== 0) {
+		if (!store.select('open') || !latestProps.current.enabled || event.button !== 0) {
 			return;
 		}
 
@@ -271,7 +292,7 @@ export function useDismiss(
 	};
 
 	const markInsidePressStartPrevented = (event: React.PointerEvent | React.MouseEvent) => {
-		if (!store.select('open') || !readProps().enabled) {
+		if (!store.select('open') || !latestProps.current.enabled) {
 			return;
 		}
 
@@ -315,7 +336,7 @@ export function useDismiss(
 			const outsidePress =
 				typeof readProps().outsidePress === 'function'
 					? (event: MouseEvent | TouchEvent) => {
-							const current = readProps().outsidePress;
+							const current = latestProps.current.outsidePress;
 							return typeof current === 'function' ? current(event) : Boolean(current);
 						}
 					: readProps().outsidePress;
