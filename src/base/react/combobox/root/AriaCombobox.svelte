@@ -1613,7 +1613,7 @@
 					selectionMode === 'none' && (inlineProp || !store.state.inputInsidePopup),
 			});
 		},
-		() => [...Object.values(syncedValues)],
+		() => Object.values(syncedValues),
 	);
 
 	setComboboxRootContext(store);

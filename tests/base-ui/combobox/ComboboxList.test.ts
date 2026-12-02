@@ -90,9 +90,7 @@ describe('<Combobox.List />', () => {
 		expect(screen.getByRole('listbox')).not.toHaveAttribute('aria-readonly');
 	});
 
-	// PENDING(autocomplete): Autocomplete is ported later in this batch.
-	// oxlint-disable-next-line vitest/no-disabled-tests
-	it.skip('sets aria-readonly on the Autocomplete listbox when the root is readOnly', async () => {
+	it('sets aria-readonly on the Autocomplete listbox when the root is readOnly', async () => {
 		await render(svelte`
 			<Autocomplete.Root readOnly defaultOpen>
 				<Autocomplete.Portal>

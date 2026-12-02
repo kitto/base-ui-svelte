@@ -1,7 +1,6 @@
 // Ported from mui/base-ui packages/react/src/combobox/input-group/ComboboxInputGroup.test.tsx @ v1.9.0
 import { expect, vi, describe, it } from 'vitest';
 import { Combobox } from '../../../src/index.js';
-import { Field } from '../../../src/index.js';
 import { createRenderer, describeConformance, svelte } from '../../utils/index.js';
 import { fireEvent, screen } from '../../utils/index.js';
 

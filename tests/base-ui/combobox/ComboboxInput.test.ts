@@ -3,7 +3,6 @@ import { expect, vi, describe, it } from 'vitest';
 import { Combobox } from '../../../src/index.js';
 import { createRenderer, describeConformance, isJSDOM, svelte } from '../../utils/index.js';
 import { act, fireEvent, screen, waitFor } from '../../utils/index.js';
-import { Field } from '../../../src/index.js';
 import { REASONS } from '../../../src/base/react/internals/reasons.js';
 
 describe('<Combobox.Input />', () => {

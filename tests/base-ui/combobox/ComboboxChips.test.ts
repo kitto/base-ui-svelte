@@ -3,7 +3,6 @@ import { expect, vi, describe, it } from 'vitest';
 import { Combobox } from '../../../src/index.js';
 import { fireEvent, screen, waitFor } from '../../utils/index.js';
 import { createRenderer, describeConformance, svelte } from '../../utils/index.js';
-import { Field } from '../../../src/index.js';
 
 describe('<Combobox.Chips />', () => {
 	const { render } = createRenderer();

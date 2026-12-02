@@ -2,7 +2,6 @@
 import { expect, describe, it } from 'vitest';
 import { createRenderer, svelte } from '../../utils/index.js';
 import { screen } from '../../utils/index.js';
-import { useComboboxFilter } from '../../../src/base/react/combobox/root/utils/useFilter.js';
 
 describe('useComboboxFilter', () => {
 	const { render } = createRenderer();

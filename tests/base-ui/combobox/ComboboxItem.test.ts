@@ -3,7 +3,6 @@ import { expect, vi, describe, it } from 'vitest';
 import { Combobox } from '../../../src/index.js';
 import { fireEvent, flushMicrotasks, screen, waitFor } from '../../utils/index.js';
 import { createRenderer, describeConformance, isJSDOM, svelte } from '../../utils/index.js';
-import { useComboboxRootContext } from '../../../src/base/react/combobox/root/ComboboxRootContext.js';
 
 describe('<Combobox.Item />', () => {
 	const { render } = createRenderer();

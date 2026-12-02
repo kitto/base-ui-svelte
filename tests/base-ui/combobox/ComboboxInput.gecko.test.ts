@@ -1,7 +1,5 @@
 // Ported from mui/base-ui packages/react/src/combobox/input/ComboboxInput.gecko.test.tsx @ v1.9.0
 import { expect, vi, describe, it } from 'vitest';
-import { Combobox } from '../../../src/index.js';
-import { DirectionProvider } from '../../../src/index.js';
 import { createRenderer, svelte } from '../../utils/index.js';
 import { screen } from '../../utils/index.js';
 

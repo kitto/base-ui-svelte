@@ -1,7 +1,6 @@
 // Ported from mui/base-ui packages/react/src/combobox/clear/ComboboxClear.test.tsx @ v1.9.0
 import { expect, describe, it } from 'vitest';
 import { Combobox } from '../../../src/index.js';
-import { Autocomplete } from '../../../src/index.js';
 import { createRenderer, describeConformance, isJSDOM, svelte } from '../../utils/index.js';
 import { fireEvent, screen, waitFor } from '../../utils/index.js';
 

@@ -1,7 +1,6 @@
 // Ported from mui/base-ui packages/react/src/combobox/chip/ComboboxChip.test.tsx @ v1.9.0
 import { expect, vi, describe, it } from 'vitest';
 import { Combobox } from '../../../src/index.js';
-import { DirectionProvider } from '../../../src/index.js';
 import { createRenderer, describeConformance, svelte } from '../../utils/index.js';
 import { act, screen, waitFor } from '../../utils/index.js';
 

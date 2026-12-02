@@ -1,13 +1,9 @@
 // Ported from mui/base-ui packages/react/src/combobox/trigger/ComboboxTrigger.test.tsx @ v1.9.0
 import { expect, vi, describe, it } from 'vitest';
 import { Combobox } from '../../../src/index.js';
-import { Autocomplete } from '../../../src/index.js';
-import { useIsoLayoutEffect } from '../../../src/base/utils/useIsoLayoutEffect.svelte.js';
 import { createRenderer, describeConformance, isJSDOM, svelte } from '../../utils/index.js';
 import { act, fireEvent, flushMicrotasks, screen, waitFor } from '../../utils/index.js';
-import { Field } from '../../../src/index.js';
 import { REASONS } from '../../../src/base/react/internals/reasons.js';
-import { useComboboxRootContext } from '../../../src/base/react/combobox/root/ComboboxRootContext.js';
 
 describe('<Combobox.Trigger />', () => {
 	const { render } = createRenderer();

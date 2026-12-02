@@ -17,18 +17,7 @@ import {
 	svelte,
 } from '../../utils/index.js';
 import { Combobox, ComboboxSeparatorDataAttributes } from '../../../src/index.js';
-import { Autocomplete } from '../../../src/index.js';
-import { DirectionProvider } from '../../../src/index.js';
-import { Dialog } from '../../../src/index.js';
-import { Field } from '../../../src/index.js';
-import { Form } from '../../../src/index.js';
-import { Input } from '../../../src/index.js';
-import { Popover } from '../../../src/index.js';
-import { useTimeout } from '../../../src/base/utils/useTimeout.js';
-import { CompositeRoot } from '../../../src/base/react/internals/composite/root/CompositeRoot.svelte';
-import { CompositeItem } from '../../../src/base/react/internals/composite/item/CompositeItem.svelte';
 import { REASONS } from '../../../src/base/react/internals/reasons.js';
-import { useComboboxRootContext } from '../../../src/base/react/combobox/root/ComboboxRootContext.js';
 
 const AsyncItemsCombobox = svelte`
 	<script lang="ts">
@@ -11875,10 +11864,6 @@ describe('<Combobox.Root />', () => {
 
 		describe('single', () => {
 			it('closes the dialog after selecting an item and updates the trigger value', async () => {
-				if (19 /* reactMajor */ <= 18) {
-					ignoreActWarnings();
-				}
-
 				const { user } = await render(DialogSingleCombobox, {
 					props: { defaultOpen: false, fruits },
 				});
@@ -11902,10 +11887,6 @@ describe('<Combobox.Root />', () => {
 			});
 
 			it('clears the filter input when re-opening after a selection', async () => {
-				if (19 /* reactMajor */ <= 18) {
-					ignoreActWarnings();
-				}
-
 				const { user } = await render(DialogSingleCombobox, {
 					props: { defaultOpen: false, fruits },
 				});
@@ -14397,9 +14378,7 @@ describe('<Combobox.Root />', () => {
 			expect(screen.getByTestId('selected-index')).toHaveTextContent('0');
 		});
 
-		// PENDING(autocomplete): renders Autocomplete, which is still the base-ui-svelte implementation.
-		// oxlint-disable-next-line vitest/no-disabled-tests
-		it.skip('restores the first highlight after an always-highlighted query becomes empty', async () => {
+		it('restores the first highlight after an always-highlighted query becomes empty', async () => {
 			const { user } = await render(
 				svelte`
         	<Autocomplete.Root defaultOpen autoHighlight="always" items={['apple']}>
@@ -14655,9 +14634,7 @@ describe('<Combobox.Root />', () => {
 			expect(screen.getByRole('combobox')).toHaveValue('apple');
 		});
 
-		// PENDING(autocomplete): renders Autocomplete, which is still the base-ui-svelte implementation.
-		// oxlint-disable-next-line vitest/no-disabled-tests
-		it.skip('validates the autocomplete input when focus leaves its popup', async () => {
+		it('validates the autocomplete input when focus leaves its popup', async () => {
 			const validate = vi.fn();
 			const { user } = await render(
 				svelte`

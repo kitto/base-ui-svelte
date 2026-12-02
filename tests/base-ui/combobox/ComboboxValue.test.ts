@@ -1,7 +1,6 @@
 // Ported from mui/base-ui packages/react/src/combobox/value/ComboboxValue.test.tsx @ v1.9.0
 import { expect, describe, it } from 'vitest';
 import { screen } from '../../utils/index.js';
-import { Combobox } from '../../../src/index.js';
 import { createRenderer, svelte } from '../../utils/index.js';
 
 describe('<Combobox.Value />', () => {
