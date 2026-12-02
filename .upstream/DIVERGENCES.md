@@ -238,3 +238,12 @@ The API parity script reads this file.
 - `Autocomplete.Value` `children` is a snippet that receives the input value, in place of Base UI's render function.
 - `Autocomplete.Label`, `Autocomplete.ItemIndicator` and the types `AutocompleteLabelProps`, `AutocompleteItemIndicatorProps`, `AutocompleteContext`, `AutocompleteItemContext` and `AutocompleteGroupContext` from base-ui-svelte are removed: Base UI 1.9's Autocomplete has none of them.
 - base-ui-svelte's behaviour changed to Base UI 1.9's: `value` is the input value (base-ui-svelte's `value` was a selected item and `onInputChange` reported the text), `openOnInputClick` defaults to `false`, and `Autocomplete.Item` has no `label` prop.
+
+## useRender
+
+- `useRender` is the `RenderElement` component (`@kitto/base-ui-svelte/use-render`), not a hook that returns an element: Svelte components cannot return markup from a function. Its props are `useRender`'s parameters, and it renders the element in place.
+- `ref` is a bindable element (`bind:ref`). The array form of `ref` is the `refs` prop, which takes one ref or an array of `{ current }` objects or callbacks.
+- `render` takes a tag name (`render="span"`) or a snippet of `(props, state)` instead of a React element or a function. Spread `props` on the snippet's element; it carries the ref as an attachment.
+- `props.className` is `props.class`. `class` and `style` passed in `props` join the way `mergeProps` joins them; `class` is not resolved against state, as in Base UI.
+- `enabled={false}` renders nothing, where Base UI returns `null`.
+- Types are `RenderElementProps`, `RenderElementState`, `RenderElementRenderProp`, `RenderElementRenderProps` and `RenderElementComponentProps` instead of the `useRender` namespace. `useRender.ElementProps` is dropped: use `svelte/elements` attribute types.

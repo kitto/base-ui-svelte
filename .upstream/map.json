@@ -290,10 +290,10 @@
 		},
 		"use-render": {
 			"baseUi": "packages/react/src/use-render",
-			"ours": null,
+			"ours": "src/use-render",
 			"group": "utility",
-			"status": "missing",
-			"baseUiVersion": null
+			"status": "hardening",
+			"baseUiVersion": "1.9.0"
 		}
 	}
 }

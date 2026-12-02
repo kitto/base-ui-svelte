@@ -700,3 +700,12 @@ export type {
 	TooltipContext,
 	TooltipHandle,
 } from './tooltip/index.js';
+
+export { RenderElement } from './use-render/index.js';
+export type {
+	RenderElementProps,
+	RenderElementState,
+	RenderElementRenderProp,
+	RenderElementRenderProps,
+	RenderElementComponentProps,
+} from './use-render/index.js';
