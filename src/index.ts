@@ -369,7 +369,13 @@ export type {
 	PopoverTitleProps,
 	PopoverDescriptionProps,
 	PopoverCloseProps,
+	PopoverViewportProps,
+	PopoverBackdropProps,
+	PopoverRootActions,
+	PopoverRootChangeEventDetails,
+	PopoverRootChangeEventReason,
 	PopoverContext,
+	PopoverHandle,
 } from './popover/index.js';
 
 export { PreviewCard } from './preview-card/index.js';

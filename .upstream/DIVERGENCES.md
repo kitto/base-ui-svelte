@@ -116,6 +116,12 @@ The API parity script reads this file.
 - `Tabs.Indicator` `renderBeforeHydration` renders its inline script until the component mounts, so it is in the server HTML and in the first client render, then removed. Base UI stubs the script body out of client bundles through a `browser` export condition; here the script text ships to the client too (about 1.3 kB).
 - `Tabs.Tab` ignores `click` events from the secondary mouse button. React drops these before `onClick` runs, so Base UI never sees them; Svelte handlers do, so the tab checks `event.button` itself.
 
+## Popover
+
+- `Popover.Root` `children` is a snippet that receives `{ payload }`, in place of Base UI's payload render function.
+- `createHandle` is also exported at the module root as an alias of `createPopoverHandle`. `Popover.createHandle` is unchanged.
+- `PopoverContext` (the root context type) and `PopoverModal` (`boolean | 'trap-focus'`) are also exported as types. Kept for base-ui-svelte compatibility.
+
 ## Tooltip
 
 - `Tooltip.Root` `children` is a snippet that receives `{ payload }`, in place of Base UI's payload render function.

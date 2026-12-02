@@ -8,6 +8,7 @@
 
 	let {
 		refs,
+		onfocus,
 		...props
 	}: HTMLAttributes<HTMLSpanElement> & {
 		/** Refs that receive the span. */
@@ -26,6 +27,10 @@
 		}
 	});
 
+	// React's `onFocus` listens to `focusin`, which fires after `focus`. A portal's capture-phase
+	// `focusin` listener re-enables the tabbables inside it before the guard's handler looks for
+	// them, so the guard's handler has to run on `focusin` too.
+
 	function attach(node: HTMLSpanElement) {
 		const cleanups = (refs ?? []).map((ref) => setRef(ref, node));
 		return () => cleanups.forEach((cleanup) => cleanup());
@@ -36,6 +41,7 @@
 <span
 	{...props}
 	{@attach attach}
+	onfocusin={onfocus}
 	style={styleToString(visuallyHidden)}
 	aria-hidden={role ? undefined : true}
 	tabindex={0}

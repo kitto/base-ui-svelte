@@ -18,14 +18,15 @@
 	<Popover.Trigger data-testid="trigger">Open</Popover.Trigger>
 	<Popover.Portal>
 		<Popover.Backdrop data-testid="backdrop" />
-		<Popover.Viewport data-testid="viewport">
-			<Popover.Positioner>
-				<Popover.Popup data-testid="popup">
+		<!-- Base UI 1.9: Viewport sits inside Popup and reads the positioner context. -->
+		<Popover.Positioner>
+			<Popover.Popup data-testid="popup">
+				<Popover.Viewport data-testid="viewport">
 					<Popover.Title>Title</Popover.Title>
 					<Popover.Description>Description</Popover.Description>
 					<Popover.Close data-testid="close">Close</Popover.Close>
-				</Popover.Popup>
-			</Popover.Positioner>
-		</Popover.Viewport>
+				</Popover.Viewport>
+			</Popover.Popup>
+		</Popover.Positioner>
 	</Popover.Portal>
 </Popover.Root>

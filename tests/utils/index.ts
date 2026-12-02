@@ -217,6 +217,14 @@ export function createRenderer(options: CreateRendererOptions = {}) {
 			...(renderOptions.container ? { target: renderOptions.container } : {}),
 		});
 		await flushMicrotasks();
+		// jsdom's requestAnimationFrame (vitest-setup.ts) is a 0ms timer, which Node runs no sooner
+		// than 1ms later, while `flushMicrotasks` waits on a MessageChannel message that can land
+		// first. React's slower first render lets that frame (an initial focus, say) run before the
+		// test continues; wait for it here so a fast mount does not leave it to race the test.
+		if (isJSDOM && !vi.isFakeTimers()) {
+			await new Promise((resolve) => setTimeout(resolve, 0));
+			await flushMicrotasks();
+		}
 		// As in `@mui/internal-test-utils`, a clock that follows real time leaves user-event's pauses to
 		// real time, so animation frames scheduled during an interaction still run.
 		const user = userEvent.setup(
