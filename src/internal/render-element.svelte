@@ -73,7 +73,25 @@
 		return next;
 	});
 
+	// React updates `style` one property at a time, so inline properties that Base UI sets
+	// imperatively (the safe-polygon `pointer-events`, popup size variables) survive a re-render.
+	// Svelte writes the whole `style` attribute instead. Snapshot those foreign properties before
+	// the attribute updates and put them back after it.
+	let styleNode: HTMLElement | null = null;
+	let managedStyleNames = new Set<string>();
+	let foreignStyles: Array<[string, string, string]> = [];
+
+	function readStyleNames(node: HTMLElement) {
+		const names = new Set<string>();
+		for (let i = 0; i < node.style.length; i += 1) names.add(node.style[i]);
+		return names;
+	}
+
 	function attachRef(node: Element) {
+		if (node instanceof HTMLElement) {
+			styleNode = node;
+			managedStyleNames = readStyleNames(node);
+		}
 		ref = node as HTMLElement;
 		const cleanups = (refs ?? []).map((target) => setRef(target, node as HTMLElement));
 		for (const attachment of forwarded) {
@@ -81,6 +99,7 @@
 			if (typeof cleanup === 'function') cleanups.push(cleanup as () => void);
 		}
 		return () => {
+			if (styleNode === node) styleNode = null;
 			if (ref === node) ref = null;
 			for (const cleanup of cleanups) cleanup();
 		};
@@ -109,6 +128,36 @@
 		}
 		merged[refKey] = attachRef;
 		return merged;
+	});
+
+	$effect.pre(() => {
+		void outProps.style;
+		const node = styleNode;
+		if (!node) return;
+		foreignStyles = [];
+		for (let i = 0; i < node.style.length; i += 1) {
+			const name = node.style[i];
+			if (!managedStyleNames.has(name)) {
+				foreignStyles.push([
+					name,
+					node.style.getPropertyValue(name),
+					node.style.getPropertyPriority(name),
+				]);
+			}
+		}
+	});
+
+	$effect(() => {
+		void outProps.style;
+		const node = styleNode;
+		if (!node) return;
+		managedStyleNames = readStyleNames(node);
+		for (const [name, value, priority] of foreignStyles) {
+			if (!managedStyleNames.has(name) && node.style.getPropertyValue(name) === '') {
+				node.style.setProperty(name, value, priority);
+			}
+		}
+		foreignStyles = [];
 	});
 
 	const element = $derived(typeof render === 'string' ? render : tag);

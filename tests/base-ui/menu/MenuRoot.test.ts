@@ -1,11 +1,14 @@
 // Ported from mui/base-ui packages/react/src/menu/root/MenuRoot.test.tsx @ v1.9.0
 //
 // Svelte shape: `ContainedTriggerMenu` and `DetachedTriggerMenu` are `fixtures/TestMenu.svelte`
-// with `mode`; `popupProps.children` is its `popupChildren` snippet. Module-level `userEvent`
-// calls use the `user` from `render`.
+// with `mode`; `popupProps.children` is its `popupChildren` snippet. Module-level
+// `userEvent.keyboard` calls use the `user` from `render`; `userEvent.hover` stays module-level,
+// as its fresh pointer state fires no `mouseleave` on the previously hovered element.
 import { expect, vi, describe, beforeEach, it } from 'vitest';
+import { userEvent } from '@testing-library/user-event';
 import { Menu } from '../../../src/index.js';
 import { REASONS } from '../../../src/base/react/internals/reasons.js';
+import { PATIENT_CLICK_THRESHOLD } from '../../../src/base/react/internals/constants.js';
 import {
 	act,
 	createRenderer,
@@ -14,6 +17,7 @@ import {
 	flushMicrotasks,
 	isJSDOM,
 	isScrollLocked,
+	moveMouse,
 	popupConformanceTests,
 	resetBrowserPointer,
 	screen,
@@ -430,7 +434,7 @@ describe('<Menu.Root />', () => {
 				expect(openChangeSpy.mock.lastCall?.[1].reason).toBe(REASONS.itemPress);
 				// Keyboard activation clicks carry `detail === 0`, which MenuRoot classifies
 				// as a keyboard (instant) activation.
-				expect((openChangeSpy.mock.lastCall?.[1].event as MouseEvent).detail).toBe(0);
+				expect((openChangeSpy.mock.lastCall![1].event as MouseEvent).detail).toBe(0);
 			});
 
 			it('changes the highlighted item using the Home and End keys', async () => {
@@ -2118,6 +2122,421 @@ describe('<Menu.Root />', () => {
 				await waitFor(() => {
 					expect(screen.queryByRole('menu')).toBe(null);
 				});
+			});
+		});
+
+		describe('prop: openOnHover', () => {
+			it('opens when the trigger is hovered and closes when it is no longer hovered', async () => {
+				await render(TestMenu, {
+					props: { mode, triggerProps: { openOnHover: true, delay: 0 } },
+				});
+
+				const trigger = screen.getByRole('button', { name: 'Toggle' });
+
+				await act(async () => {
+					trigger.focus();
+				});
+
+				enterWithMouse(trigger);
+
+				await waitFor(() => {
+					expect(screen.queryByRole('menu')).not.toBe(null);
+				});
+
+				moveMouse(trigger, document.body);
+
+				await waitFor(() => {
+					expect(screen.queryByRole('menu')).toBe(null);
+				});
+			});
+
+			it('opens the submenu on hover with zero delay', async () => {
+				await render(TestMenu, {
+					props: {
+						mode: 'contained',
+						rootProps: { defaultOpen: true },
+						submenuTriggerProps: { delay: 0 },
+					},
+				});
+
+				const submenuTrigger = screen.getByTestId('submenu-trigger');
+
+				await userEvent.hover(submenuTrigger);
+
+				await waitFor(() => {
+					expect(screen.queryByTestId('submenu')).not.toBe(null);
+				});
+			});
+
+			it('does not clear body pointer-events styles when closing a scoped submenu', async () => {
+				await render(TestMenu, {
+					props: {
+						mode,
+						rootProps: { defaultOpen: true },
+						submenuTriggerProps: { delay: 0, closeDelay: 0 },
+					},
+				});
+
+				const submenuTrigger = screen.getByTestId('submenu-trigger');
+				await userEvent.hover(submenuTrigger);
+
+				await waitFor(() => {
+					expect(screen.queryByTestId('submenu')).not.toBe(null);
+				});
+
+				const previousBodyPointerEvents = document.body.style.pointerEvents;
+				try {
+					document.body.style.pointerEvents = 'none';
+
+					const sibling = screen.getByTestId('item-2');
+					// Use fireEvent to bypass pointer-events checks during safe-polygon pointer events mutation
+					fireEvent.mouseMove(sibling);
+
+					await waitFor(() => {
+						expect(screen.queryByTestId('submenu')).toBe(null);
+					});
+
+					expect(document.body.style.pointerEvents).toBe('none');
+				} finally {
+					document.body.style.pointerEvents = previousBodyPointerEvents;
+				}
+			});
+
+			it('scopes submenu safePolygon pointer events to the parent menu with keepMounted portal', async () => {
+				await render(
+					svelte`
+						<script lang="ts">
+							import TestMenu from './fixtures/TestMenu.svelte';
+							let { mode } = $props();
+						</script>
+						<TestMenu {mode} rootProps={{ defaultOpen: true }}>
+							{#snippet popupChildren()}
+								<Menu.Item data-testid="item-1">Item 1</Menu.Item>
+								<Menu.SubmenuRoot>
+									<Menu.SubmenuTrigger data-testid="submenu-trigger" delay={0}>
+										Item 2
+									</Menu.SubmenuTrigger>
+									<Menu.Portal keepMounted>
+										<Menu.Positioner data-testid="submenu-positioner">
+											<Menu.Popup data-testid="submenu">
+												<Menu.Item>Item 2.1</Menu.Item>
+											</Menu.Popup>
+										</Menu.Positioner>
+									</Menu.Portal>
+								</Menu.SubmenuRoot>
+								<Menu.Item data-testid="item-3">Item 3</Menu.Item>
+							{/snippet}
+						</TestMenu>
+					`,
+					{ props: { mode } },
+				);
+
+				const submenuTrigger = screen.getByTestId('submenu-trigger');
+				await userEvent.hover(submenuTrigger);
+
+				await waitFor(() => {
+					expect(screen.getByTestId('submenu')).not.toBe(null);
+				});
+
+				const menu = screen.getByTestId('menu');
+				const submenuPositioner = screen.getByTestId('submenu-positioner');
+
+				expect(menu.style.pointerEvents).toBe('none');
+				expect(submenuPositioner.style.pointerEvents).toBe('auto');
+				expect(screen.getByTestId('item-3').style.pointerEvents).toBe('');
+			});
+
+			it('should not close when submenu is hovered after root menu is hovered', async () => {
+				await render(TestMenu, {
+					props: {
+						mode,
+						triggerProps: { openOnHover: true, delay: 0 },
+						submenuTriggerProps: { delay: 0 },
+					},
+				});
+
+				const trigger = screen.getByRole('button', { name: 'Toggle' });
+
+				await act(async () => {
+					trigger.focus();
+				});
+
+				await userEvent.hover(trigger);
+
+				await waitFor(() => {
+					expect(screen.getByTestId('menu')).not.toBe(null);
+				});
+
+				const menu = screen.getByTestId('menu');
+
+				await userEvent.hover(menu);
+
+				const submenuTrigger = screen.getByRole('menuitem', { name: 'Item 4' });
+
+				await userEvent.hover(submenuTrigger);
+
+				await waitFor(() => {
+					expect(screen.getByTestId('menu')).not.toBe(null);
+				});
+				await waitFor(() => {
+					expect(screen.getByTestId('submenu')).not.toBe(null);
+				});
+
+				const submenu = screen.getByTestId('submenu');
+
+				// Use fireEvent to bypass pointer-events checks during safe-polygon pointer events mutation
+				fireEvent.mouseMove(menu);
+				fireEvent.mouseLeave(menu);
+				await userEvent.hover(submenu);
+
+				await waitFor(() => {
+					expect(screen.getByTestId('menu')).not.toBe(null);
+				});
+				await waitFor(() => {
+					expect(screen.getByTestId('submenu')).not.toBe(null);
+				});
+			});
+
+			it('keeps the parent submenu open after a third-level submenu closes due to sibling hover', async () => {
+				await render(TestMenu, {
+					props: {
+						mode: 'contained',
+						triggerProps: { openOnHover: true, delay: 0 },
+						submenuTriggerProps: { delay: 0 },
+					},
+				});
+
+				const trigger = screen.getByRole('button', { name: 'Toggle' });
+
+				await act(async () => {
+					trigger.focus();
+				});
+
+				await userEvent.hover(trigger);
+
+				await waitFor(() => {
+					expect(screen.getByTestId('menu')).not.toBe(null);
+				});
+
+				// Open first-level submenu
+				const level1Trigger = screen.getByRole('menuitem', { name: 'Item 4' });
+				await userEvent.hover(level1Trigger);
+
+				await waitFor(() => {
+					expect(screen.getByTestId('submenu')).not.toBe(null);
+				});
+
+				// Open second-level submenu
+				const level2Trigger = screen.getByRole('menuitem', { name: 'Item 4.3' });
+				await userEvent.hover(level2Trigger);
+
+				await waitFor(() => {
+					expect(screen.getByTestId('nested-submenu')).not.toBe(null);
+				});
+
+				// Hover a sibling item in the parent submenu to close the second-level submenu
+				const parentSibling = screen.getByRole('menuitem', { name: 'Item 4.2' });
+				// Use fireEvent to bypass pointer-events checks during safe-polygon pointer events mutation
+				fireEvent.mouseMove(parentSibling);
+
+				await waitFor(() => {
+					expect(screen.queryByTestId('nested-submenu')).toBe(null);
+				});
+
+				// Now unhover the parent submenu container; it should remain open
+				const submenu1 = screen.getByTestId('submenu');
+				fireEvent.mouseLeave(submenu1);
+
+				// Parent submenu should still be open
+				await waitFor(() => {
+					expect(screen.getByTestId('submenu')).not.toBe(null);
+				});
+			});
+
+			describe('modal behavior', () => {
+				const { render: renderFakeTimers, clock } = createRenderer();
+
+				clock.withFakeTimers();
+
+				it('reopens on hover after an impatient click closes via item press', async () => {
+					await renderFakeTimers(TestMenu, {
+						props: { mode, triggerProps: { openOnHover: true, delay: 100 } },
+					});
+
+					const trigger = screen.getByRole('button', { name: 'Toggle' });
+
+					fireEvent.pointerEnter(trigger, { pointerType: 'mouse' });
+					fireEvent.mouseEnter(trigger);
+					fireEvent.mouseMove(trigger, { movementX: 10, movementY: 0 });
+
+					await clock.tick(100);
+					await flushMicrotasks();
+
+					expect(screen.queryByRole('menu')).not.toBe(null);
+
+					await clock.tick(PATIENT_CLICK_THRESHOLD - 1);
+					fireEvent.click(trigger);
+
+					await flushMicrotasks();
+
+					fireEvent.click(screen.getByTestId('item-1'));
+
+					await flushMicrotasks();
+
+					expect(screen.queryByRole('menu')).toBe(null);
+
+					// Re-enter with mouse events only. A fresh pointerenter can be
+					// missed after the click-driven close, but hover should still work.
+					fireEvent.mouseEnter(trigger);
+					fireEvent.mouseMove(trigger, { movementX: 10, movementY: 0 });
+
+					await clock.tick(100);
+					await flushMicrotasks();
+
+					expect(screen.queryByRole('menu')).not.toBe(null);
+				});
+
+				it('treats hover-opened menus as modal after a click', async () => {
+					await renderFakeTimers(svelte`
+						<Menu.Root>
+							<Menu.Trigger openOnHover delay={0}>Toggle</Menu.Trigger>
+							<Menu.Portal>
+								<Menu.Positioner data-testid="positioner">
+									<Menu.Popup>
+										<Menu.Item>Item 1</Menu.Item>
+									</Menu.Popup>
+								</Menu.Positioner>
+							</Menu.Portal>
+						</Menu.Root>
+					`);
+
+					const trigger = screen.getByRole('button', { name: 'Toggle' });
+
+					fireEvent.mouseEnter(trigger);
+					fireEvent.mouseMove(trigger);
+
+					await flushMicrotasks();
+					expect(screen.queryByRole('menu')).not.toBe(null);
+
+					const positioner = screen.getByTestId('positioner');
+					expect(positioner.previousElementSibling).toBe(null);
+
+					await clock.tick(PATIENT_CLICK_THRESHOLD - 1);
+					fireEvent.click(trigger);
+
+					await flushMicrotasks();
+					expect(positioner.previousElementSibling).toHaveAttribute('role', 'presentation');
+				});
+			});
+		});
+
+		describe('prop: closeDelay', () => {
+			const { render: renderFakeTimers, clock } = createRenderer();
+
+			clock.withFakeTimers();
+
+			it('should close after delay', async () => {
+				await renderFakeTimers(TestMenu, {
+					props: { mode, triggerProps: { openOnHover: true, delay: 0, closeDelay: 100 } },
+				});
+
+				const anchor = screen.getByRole('button');
+
+				fireEvent.mouseEnter(anchor);
+				fireEvent.mouseMove(anchor);
+
+				await flushMicrotasks();
+
+				expect(screen.getByText('Item 1')).not.toBe(null);
+
+				fireEvent.mouseLeave(anchor);
+
+				await clock.tick(50);
+
+				expect(screen.getByText('Item 1')).not.toBe(null);
+
+				await clock.tick(50);
+
+				expect(screen.queryByText('Item 1')).toBe(null);
+			});
+
+			it('should close submenu after delay when hovering a sibling item', async () => {
+				await renderFakeTimers(TestMenu, {
+					props: {
+						mode,
+						triggerProps: { openOnHover: true, delay: 0 },
+						submenuTriggerProps: { delay: 0, closeDelay: 100 },
+					},
+				});
+
+				const trigger = screen.getByRole('button');
+
+				fireEvent.mouseEnter(trigger);
+				fireEvent.mouseMove(trigger);
+
+				await flushMicrotasks();
+
+				// Open the submenu by hovering its trigger
+				const submenuTrigger = screen.getByRole('menuitem', { name: 'Item 4' });
+				fireEvent.mouseEnter(submenuTrigger);
+				fireEvent.mouseMove(submenuTrigger);
+
+				await flushMicrotasks();
+
+				expect(screen.queryByTestId('submenu')).not.toBe(null);
+
+				// Hover a sibling item in the parent menu
+				const siblingItem = screen.getByRole('menuitem', { name: 'Item 1' });
+				fireEvent.mouseMove(siblingItem);
+
+				// Submenu should still be open after partial delay
+				await clock.tick(50);
+				expect(screen.queryByTestId('submenu')).not.toBe(null);
+
+				// Submenu should close after the full delay
+				await clock.tick(50);
+				expect(screen.queryByTestId('submenu')).toBe(null);
+			});
+
+			it('should not restart closeDelay on repeated mousemove over sibling items', async () => {
+				await renderFakeTimers(TestMenu, {
+					props: {
+						mode,
+						triggerProps: { openOnHover: true, delay: 0 },
+						submenuTriggerProps: { delay: 0, closeDelay: 100 },
+					},
+				});
+
+				const trigger = screen.getByRole('button');
+
+				fireEvent.mouseEnter(trigger);
+				fireEvent.mouseMove(trigger);
+
+				await flushMicrotasks();
+
+				// Open the submenu by hovering its trigger
+				const submenuTrigger = screen.getByRole('menuitem', { name: 'Item 4' });
+				fireEvent.mouseEnter(submenuTrigger);
+				fireEvent.mouseMove(submenuTrigger);
+
+				await flushMicrotasks();
+
+				expect(screen.queryByTestId('submenu')).not.toBe(null);
+
+				// Hover a sibling item in the parent menu
+				const siblingItem = screen.getByRole('menuitem', { name: 'Item 1' });
+				fireEvent.mouseMove(siblingItem);
+
+				// Wait 80ms (most of the delay), then move again over the sibling
+				await clock.tick(80);
+				expect(screen.queryByTestId('submenu')).not.toBe(null);
+
+				// Move again - this should NOT restart the timer
+				fireEvent.mouseMove(siblingItem);
+
+				// After 20 more ms (100ms total from first move), the submenu should close
+				await clock.tick(20);
+				expect(screen.queryByTestId('submenu')).toBe(null);
 			});
 		});
 
