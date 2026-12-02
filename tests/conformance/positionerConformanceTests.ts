@@ -212,6 +212,7 @@ export function positionerConformanceTests(config: PositionerTestConfig) {
 			});
 		});
 
+		// oxlint-disable-next-line vitest/no-conditional-tests -- registered only for parts with a Viewport, as in Base UI
 		if (hasViewport) {
 			it('uses top/left positioning with Viewport', async () => {
 				await renderHost(prepareProps({ viewport: true }));
