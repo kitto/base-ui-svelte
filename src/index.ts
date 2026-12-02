@@ -353,7 +353,19 @@ export type {
 	MeterContext,
 } from './meter/index.js';
 
-export { NavigationMenu } from './navigation-menu/index.js';
+export {
+	NavigationMenu,
+	NavigationMenuContentDataAttributes,
+	NavigationMenuTriggerDataAttributes,
+	NavigationMenuPositionerCssVariables,
+	NavigationMenuPositionerDataAttributes,
+	NavigationMenuBackdropDataAttributes,
+	NavigationMenuPopupCssVariables,
+	NavigationMenuPopupDataAttributes,
+	NavigationMenuArrowDataAttributes,
+	NavigationMenuLinkDataAttributes,
+	NavigationMenuIconDataAttributes,
+} from './navigation-menu/index.js';
 export type {
 	NavigationMenuRootProps,
 	NavigationMenuRootState,
