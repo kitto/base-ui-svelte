@@ -11,6 +11,19 @@ import type {
 	UseAnchorPositioningSharedParameters,
 } from '../base/react/internals/useAnchorPositioning.svelte.js';
 import type { MenuHandle } from '../base/react/menu/store/MenuHandle.js';
+import type { MenuFilterProviderOptions } from '../base/react/menu/filter-provider/MenuFilterProviderContext.svelte.js';
+import type {
+	FilterDropdownRootChangeEventDetails,
+	FilterDropdownRootChangeEventReason,
+} from '../base/react/filter-dropdown/FilterDropdownRootContext.svelte.js';
+import type {
+	FilterDropdownClearProps,
+	FilterDropdownClearState,
+	FilterDropdownEmptyProps,
+	FilterDropdownEmptyState,
+	FilterDropdownInputProps,
+	FilterDropdownInputState,
+} from '../base/react/filter-dropdown/types.js';
 import type {
 	MenuRootProps as BaseMenuRootProps,
 	MenuRootActions,
@@ -23,6 +36,7 @@ import type {
 } from '../base/react/menu/root/MenuRoot.js';
 
 export type {
+	MenuFilterProviderOptions,
 	MenuHandle,
 	MenuRootActions,
 	MenuRootChangeEventDetails,
@@ -441,3 +455,37 @@ export interface MenuSubmenuTriggerProps
 	openOnHover?: boolean | undefined;
 	children?: Snippet | undefined;
 }
+
+// Filtering, as Base UI 1.9's `Menu.FilterProvider`, `Menu.Input`, `Menu.List`, `Menu.Clear` and
+// `Menu.Empty`.
+
+// oxlint-disable-next-line typescript/no-empty-object-type
+export interface MenuFilterProviderState {}
+
+export type MenuFilterProviderChangeEventReason = FilterDropdownRootChangeEventReason;
+export type MenuFilterProviderChangeEventDetails = FilterDropdownRootChangeEventDetails;
+
+export interface MenuFilterProviderProps extends MenuFilterProviderOptions {
+	/** The `<Menu.Root>` or `<Menu.SubmenuRoot>` to make filterable. */
+	children?: Snippet | undefined;
+}
+
+export interface MenuInputState extends FilterDropdownInputState {}
+export interface MenuInputProps extends FilterDropdownInputProps {}
+
+// oxlint-disable-next-line typescript/no-empty-object-type
+export interface MenuListState {}
+
+export interface MenuListProps
+	extends
+		Omit<ElementAttributes<HTMLDivElement>, 'id'>,
+		BaseUIComponentProps<MenuListState, HTMLDivElement> {
+	id?: string | undefined;
+	children?: Snippet | undefined;
+}
+
+export interface MenuClearState extends FilterDropdownClearState {}
+export interface MenuClearProps extends FilterDropdownClearProps {}
+
+export interface MenuEmptyState extends FilterDropdownEmptyState {}
+export interface MenuEmptyProps extends FilterDropdownEmptyProps {}

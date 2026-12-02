@@ -1,7 +1,9 @@
 // Ported from mui/base-ui packages/react/src/internals/resolveRenderedId.ts @ v1.9.0
-// PORT: a `render` snippet is opaque, so only the part's own `id` prop counts. `useRenderedId`
-// returns a fresh ref callback per call; call it inside a `$derived` so the ref changes when the
-// registered id does, as Base UI's `useCallback` does.
+// PORT: a `render` snippet is opaque, so `resolveRenderedId` counts only the part's own `id` prop.
+// `useRenderedId`'s ref reads the id the element was rendered with instead, which covers an id a
+// snippet sets, as Base UI reads it off the render element. It returns a fresh ref callback per
+// call; call it inside a `$derived` so the ref changes when the registered id does, as Base UI's
+// `useCallback` does.
 
 interface ResolveRenderedIdProps {
 	id?: string | undefined;
@@ -35,7 +37,14 @@ export function useRenderedId(
 	const id = resolveRenderedId(props, defaultId);
 	const registeredId = id === defaultId ? undefined : id;
 
-	const ref = (element: HTMLElement | null) => setId?.(element ? registeredId : undefined);
+	const ref = (element: HTMLElement | null) => {
+		if (!element) {
+			setId?.(undefined);
+			return;
+		}
+		const renderedId = element.id;
+		setId?.(renderedId === id ? registeredId : renderedId);
+	};
 
 	return [id, ref] as const;
 }

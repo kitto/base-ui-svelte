@@ -64,9 +64,27 @@ describe('<Menu.Positioner />', () => {
 		}
 	});
 
-	// PENDING(filter-dropdown): Menu.FilterProvider and Menu.Input are not ported yet.
-	// oxlint-disable-next-line vitest/no-disabled-tests
-	it.skip('enables lazy flipping for a filter menu', async () => {});
+	it('enables lazy flipping for a filter menu', async () => {
+		await render(svelte`
+			<Menu.FilterProvider>
+				<Menu.Root open>
+					<Menu.Trigger>Actions</Menu.Trigger>
+					<Menu.Portal>
+						<Menu.Positioner>
+							<Menu.Popup>
+								<Menu.Input aria-label="Filter" />
+							</Menu.Popup>
+						</Menu.Positioner>
+					</Menu.Portal>
+				</Menu.Root>
+			</Menu.FilterProvider>
+		`);
+
+		// `'placement'` and not `true`: the filter menu locks the alignment as well as the side, so a
+		// popup that flipped once does not jitter back while typing resizes it. Combobox stays on
+		// `true` (side only), which is what it shipped with.
+		expect(useAnchorPositioningSpy.mock.lastCall?.[0].lazyFlip).toBe('placement');
+	});
 
 	it('leaves lazy flipping off for a plain menu', async () => {
 		await render(svelte`

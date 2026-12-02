@@ -1,5 +1,4 @@
 // The `Menu.*` namespace, as packages/react/src/menu/index.parts.ts in Base UI.
-// PENDING(filter-dropdown): `FilterProvider`, `Input`, `List`, `Clear`, `Empty` and `useFilter`.
 export { default as Arrow } from './menu-arrow.svelte';
 export { default as Backdrop } from './menu-backdrop.svelte';
 export { default as CheckboxItem } from './menu-checkbox-item.svelte';
@@ -24,3 +23,11 @@ export {
 	MenuHandle as Handle,
 	createMenuHandle as createHandle,
 } from '../base/react/menu/store/MenuHandle.js';
+
+// Filtering.
+export { default as FilterProvider } from './menu-filter-provider.svelte';
+export { default as Input } from './menu-input.svelte';
+export { default as List } from './menu-list.svelte';
+export { default as Clear } from './menu-clear.svelte';
+export { default as Empty } from './menu-empty.svelte';
+export { getFilter as useFilter } from '../base/react/internals/filter.js';

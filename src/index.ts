@@ -313,7 +313,21 @@ export type {
 	MenuRootChangeEventDetails,
 	MenuRootChangeEventReason,
 	MenuHandle,
+	MenuFilterProviderProps,
+	MenuFilterProviderChangeEventDetails,
+	MenuFilterProviderChangeEventReason,
+	MenuInputProps,
+	MenuInputState,
+	MenuListProps,
+	MenuListState,
+	MenuClearProps,
+	MenuClearState,
+	MenuEmptyProps,
+	MenuEmptyState,
+	MenuFilter,
+	MenuFilterOptions,
 } from './menu/index.js';
+export { MenuInputDataAttributes, MenuClearDataAttributes } from './menu/index.js';
 
 export { Menubar, MenubarDataAttributes } from './menubar/index.js';
 export type { MenubarProps, MenubarState, MenubarOrientation } from './menubar/index.js';
