@@ -1102,13 +1102,71 @@ describe('<Form />', () => {
 			expect(actionsRef.current).toBe(null);
 		});
 
-		// PENDING(number-field): the NumberField snapshot does not register with Field yet.
-		// oxlint-disable-next-line vitest/no-disabled-tests
-		it.skip('validates the form when the `validate` method is called', () => {});
+		it('validates the form when the `validate` method is called', async () => {
+			const { user } = await render(svelte`
+				<script lang="ts">
+					const actionsRef: { current: { validate: (name?: string) => void } | null } = {
+						current: null,
+					};
+				</script>
+				<div>
+					<Form {actionsRef}>
+						<Field.Root name="username">
+							<Field.Control defaultValue="" required />
+							<Field.Error data-testid="error" />
+						</Field.Root>
+						<Field.Root name="quantity" validate={() => 'error'}>
+							<NumberField.Root defaultValue={5}>
+								<NumberField.Input />
+							</NumberField.Root>
+							<Field.Error data-testid="error" />
+						</Field.Root>
+						<button type="submit">submit</button>
+					</Form>
+					<button type="button" onclick={() => actionsRef.current?.validate()}>validate</button>
+				</div>
+			`);
 
-		// PENDING(number-field): the NumberField snapshot does not register with Field yet.
-		// oxlint-disable-next-line vitest/no-disabled-tests
-		it.skip('validates a field when the `validate` method is called with the field name', () => {});
+			expect(screen.queryByTestId('error')).toBe(null);
+
+			await user.click(screen.getByText('validate'));
+
+			await expect(screen.queryAllByTestId('error').length).toBe(2);
+		});
+
+		it('validates a field when the `validate` method is called with the field name', async () => {
+			const { user } = await render(svelte`
+				<script lang="ts">
+					const actionsRef: { current: { validate: (name?: string) => void } | null } = {
+						current: null,
+					};
+				</script>
+				<div>
+					<Form {actionsRef}>
+						<Field.Root name="username">
+							<Field.Control defaultValue="" required />
+							<Field.Error data-testid="error" />
+						</Field.Root>
+						<Field.Root name="quantity" validate={() => 'number field error'}>
+							<NumberField.Root defaultValue={5}>
+								<NumberField.Input />
+							</NumberField.Root>
+							<Field.Error data-testid="error" />
+						</Field.Root>
+						<button type="submit">submit</button>
+					</Form>
+					<button type="button" onclick={() => actionsRef.current?.validate('quantity')}>
+						validate
+					</button>
+				</div>
+			`);
+
+			expect(screen.queryByTestId('error')).toBe(null);
+
+			await user.click(screen.getByText('validate'));
+
+			await expect(screen.queryByTestId('error')).toHaveTextContent('number field error');
+		});
 
 		// Svelte has no Strict Mode; the test still covers name, id and control replacement.
 		it('targets only the current Strict Mode registration after name, id, and control replacement', async () => {
