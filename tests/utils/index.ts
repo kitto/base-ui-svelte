@@ -36,15 +36,36 @@ export { dialogRootSharedTests } from '../conformance/dialogRootSharedTests.js';
 export { popupConformanceTests } from '../conformance/popupConformanceTests.js';
 export { detachedTriggersConformanceTests } from '../conformance/detachedTriggersConformanceTests.js';
 export { viewportConformanceTests } from '../conformance/viewportConformanceTests.js';
+export { positionerConformanceTests } from '../conformance/positionerConformanceTests.js';
+export { waitForPositioned } from './waitForPositioned.js';
+export { resetBrowserPointer } from './resetBrowserPointer.js';
 export { enterWithMouse, moveMouse } from './pointer.js';
 
 export const isJSDOM = typeof navigator !== 'undefined' && /jsdom/.test(navigator.userAgent);
 
-/** Settles Svelte: flushes pending effects, then microtasks. */
+/**
+ * A macrotask that fake timers leave alone. React's async `act` waits on one (`enqueueTask`)
+ * before it finishes, so promise chains started during the work, such as floating-ui's
+ * `computePosition`, settle and commit inside it.
+ */
+function macrotask(): Promise<void> {
+	return new Promise((resolve) => {
+		const channel = new MessageChannel();
+		channel.port1.onmessage = () => {
+			channel.port1.close();
+			resolve();
+		};
+		channel.port2.postMessage(undefined);
+	});
+}
+
+/** Settles Svelte: flushes pending effects, then lets queued promise work commit. */
 export async function flushMicrotasks(): Promise<void> {
 	flushSync();
 	await tick();
-	await Promise.resolve();
+	await macrotask();
+	flushSync();
+	await tick();
 }
 
 /** Runs `callback`, then lets Svelte settle. Mirrors React's `act`. */

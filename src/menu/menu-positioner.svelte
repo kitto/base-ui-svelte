@@ -232,11 +232,22 @@
 		});
 	});
 
+	// PORT: React runs this child effect before the Root's effects, so a close is announced with
+	// the node ids the menu had while open. Svelte runs the Root's effects first, and a popup that
+	// unmounts at once clears the active trigger and swaps in the Root's own ids before this effect
+	// sees `open` turn false, so the close reuses the ids of the last open announcement.
+	let lastOpenNodeIds: { nodeId: string | undefined; parentNodeId: string | null } | null = null;
+
 	$effect(() => {
+		const isOpen = open;
+		const nodeId = floatingNodeId;
+		const parentNodeId = floatingParentNodeId;
+		const ids = !isOpen && lastOpenNodeIds ? lastOpenNodeIds : { nodeId, parentNodeId };
+		lastOpenNodeIds = isOpen ? { nodeId, parentNodeId } : null;
 		const eventDetails: MenuOpenEventDetails = {
-			open,
-			nodeId: floatingNodeId,
-			parentNodeId: floatingParentNodeId,
+			open: isOpen,
+			nodeId: ids.nodeId,
+			parentNodeId: ids.parentNodeId,
 			reason: untrack(() => store.select('lastOpenChangeReason')),
 		};
 		const events = floatingTreeRoot.events;
