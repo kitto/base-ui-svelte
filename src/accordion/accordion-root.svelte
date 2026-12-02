@@ -1,125 +1,134 @@
-<script lang="ts">
-	import { setContext } from 'svelte';
-	import { useId } from '../internal/controllable.svelte.js';
-	import { ACCORDION_CONTEXT } from '../internal/context-keys.js';
-	import { legacyMergeProps as mergeProps } from '../internal/legacy-merge-props.js';
-	import type { AccordionContext, AccordionRootProps, AccordionValue } from './types.js';
+<!-- Ported from mui/base-ui packages/react/src/accordion/root/AccordionRoot.tsx @ v1.9.0 -->
+<script lang="ts" generics="Value = any">
+	import { EMPTY_ARRAY } from '../base/utils/empty.js';
+	import { useControlled } from '../base/utils/useControlled.svelte.js';
+	import { warn } from '../base/utils/warn.js';
+	import CompositeList from '../base/react/internals/composite/list/CompositeList.svelte';
+	import { setAccordionRootContext } from '../base/react/accordion/root/AccordionRootContext.js';
+	import RenderElement from '../internal/render-element.svelte';
+	import type { StateAttributesMapping } from '../internal/render.js';
+	import type {
+		AccordionRootChangeEventDetails,
+		AccordionRootProps,
+		AccordionRootState,
+		AccordionValue,
+	} from './types.js';
 
+	const rootStateAttributesMapping: StateAttributesMapping<AccordionRootState> = {
+		value: () => null,
+	};
+
+	/**
+	 * Groups all parts of the accordion.
+	 * Renders a `<div>` element.
+	 *
+	 * Documentation: [Base UI Accordion](https://base-ui.com/react/components/accordion)
+	 */
 	let {
-		value = $bindable(undefined),
-		defaultValue,
+		render,
+		class: className,
+		disabled = false,
+		hiddenUntilFound: hiddenUntilFoundProp,
+		keepMounted: keepMountedProp,
+		loopFocus: _loopFocus,
 		onValueChange,
 		multiple = false,
-		disabled = false,
 		orientation = 'vertical',
-		class: className,
+		value: valueProp = $bindable(),
+		defaultValue: defaultValueProp,
 		style,
-		id = useId('accordion'),
+		ref = $bindable(null),
 		children,
-		...rest
-	}: AccordionRootProps = $props();
+		...elementProps
+	}: AccordionRootProps<Value> = $props();
 
-	function toArray(next: AccordionValue | undefined): string[] {
-		if (next === undefined) return [];
-		return Array.isArray(next) ? [...next] : [next];
-	}
-
-	function fromArray(values: string[]): AccordionValue {
-		if (multiple) return values;
-		return values[0] ?? '';
-	}
-
-	let uncontrolled = $state<string[] | undefined>(undefined);
-
-	const isControlled = $derived(value !== undefined);
-	const openValues = $derived(
-		isControlled ? toArray(value) : (uncontrolled ?? toArray(defaultValue)),
-	);
-
-	function setValues(next: string[]): void {
-		const normalized = multiple ? next : next.slice(0, 1);
-		if (isControlled) {
-			value = fromArray(normalized);
-		} else {
-			uncontrolled = normalized;
-		}
-		onValueChange?.(fromArray(normalized));
-	}
-
-	function isOpen(itemValue: string): boolean {
-		return openValues.includes(itemValue);
-	}
-
-	function toggle(itemValue: string): void {
-		if (disabled) return;
-		if (multiple) {
-			if (isOpen(itemValue)) {
-				setValues(openValues.filter((v) => v !== itemValue));
-			} else {
-				setValues([...openValues, itemValue]);
+	if (process.env.NODE_ENV !== 'production') {
+		$effect(() => {
+			if (hiddenUntilFoundProp && keepMountedProp === false) {
+				warn(
+					'The `keepMounted={false}` prop on `Accordion.Root` is ignored when `hiddenUntilFound` is enabled, since panels must remain mounted while closed.',
+				);
 			}
+		});
+	}
+
+	const accordionItemRefs: { current: Array<HTMLElement | null> } = { current: [] };
+
+	const valueState = useControlled<AccordionValue<Value>>({
+		controlled: () => valueProp,
+		default: () => defaultValueProp ?? EMPTY_ARRAY,
+		name: 'Accordion',
+		state: 'value',
+	});
+	const value = $derived(valueState.value);
+
+	function handleValueChange(
+		newValue: Value,
+		nextOpen: boolean,
+		details: AccordionRootChangeEventDetails,
+	) {
+		let nextValue: AccordionValue<Value>;
+		if (!multiple) {
+			nextValue = value[0] === newValue ? [] : [newValue];
+		} else if (nextOpen) {
+			// Not `concat`: an item value can itself be an array, which `concat` would flatten.
+			nextValue = [...value, newValue];
+		} else {
+			nextValue = value.filter((v) => v !== newValue);
+		}
+
+		onValueChange?.(nextValue, details);
+		if (details.isCanceled) {
 			return;
 		}
-		if (isOpen(itemValue)) {
-			setValues([]);
-		} else {
-			setValues([itemValue]);
+		valueState.setValue(nextValue);
+		// DIVERGENCE: `value` is bindable (PORTING.md), so a controlled accordion writes the new
+		// value back to the parent's binding.
+		if (valueProp !== undefined) {
+			valueProp = nextValue;
 		}
 	}
 
-	let registeredItems = $state<string[]>([]);
+	const rootState: AccordionRootState<Value> = $derived({
+		value,
+		disabled,
+		orientation,
+	});
 
-	function registerItem(itemValue: string): () => void {
-		queueMicrotask(() => {
-			if (registeredItems.includes(itemValue)) return;
-			registeredItems = [...registeredItems, itemValue];
-		});
-		return () => {
-			registeredItems = registeredItems.filter((v) => v !== itemValue);
-		};
-	}
-
-	function getTriggerId(itemValue: string): string {
-		return `${id}-trigger-${itemValue}`;
-	}
-
-	function getPanelId(itemValue: string): string {
-		return `${id}-panel-${itemValue}`;
-	}
-
-	setContext(ACCORDION_CONTEXT, {
-		get openValues() {
-			return openValues;
-		},
-		isOpen,
-		toggle,
-		get multiple() {
-			return multiple;
-		},
+	setAccordionRootContext({
 		get disabled() {
 			return disabled;
 		},
-		get orientation() {
-			return orientation;
+		handleValueChange,
+		get hiddenUntilFound() {
+			return hiddenUntilFoundProp ?? false;
 		},
-		registerItem,
-		getTriggerId,
-		getPanelId,
-	} satisfies AccordionContext);
-
-	const rootProps: Record<string, unknown> = $derived(
-		mergeProps(rest, {
-			id,
-			class: className,
-			style,
-			'data-orientation': orientation,
-			'data-disabled': disabled ? '' : undefined,
-		}),
-	);
+		get keepMounted() {
+			return keepMountedProp ?? false;
+		},
+		get state() {
+			return rootState;
+		},
+		get value() {
+			return value;
+		},
+	});
 </script>
 
-<div {...rootProps} style={typeof rootProps.style === 'string' ? rootProps.style : undefined}>
-	{#if children}
-		{@render children({ openValues })}
-	{/if}
-</div>
+{#snippet content()}
+	{@render children?.(rootState)}
+{/snippet}
+
+<CompositeList elementsRef={accordionItemRefs}>
+	<RenderElement
+		tag="div"
+		{render}
+		class={className}
+		{style}
+		state={rootState}
+		bind:ref
+		stateAttributesMapping={rootStateAttributesMapping}
+		props={elementProps}
+		children={content}
+	/>
+</CompositeList>

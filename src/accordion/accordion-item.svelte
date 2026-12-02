@@ -1,79 +1,153 @@
+<!-- Ported from mui/base-ui packages/react/src/accordion/item/AccordionItem.tsx @ v1.9.0 -->
 <script lang="ts">
-	import { getContext, setContext } from 'svelte';
-	import { useId } from '../internal/controllable.svelte.js';
-	import { ACCORDION_CONTEXT, ACCORDION_ITEM_CONTEXT } from '../internal/context-keys.js';
-	import { createPresence } from '../internal/presence.svelte.js';
-	import { legacyMergeProps as mergeProps } from '../internal/legacy-merge-props.js';
-	import type { AccordionContext, AccordionItemContext, AccordionItemProps } from './types.js';
+	import { useBaseUiId } from '../base/react/internals/useBaseUiId.js';
+	import { useCollapsibleRoot } from '../base/react/collapsible/root/useCollapsibleRoot.svelte.js';
+	import { setCollapsibleRootContext } from '../base/react/collapsible/root/CollapsibleRootContext.js';
+	import { useCompositeListItem } from '../base/react/internals/composite/list/useCompositeListItem.svelte.js';
+	import { useAccordionRootContext } from '../base/react/accordion/root/AccordionRootContext.js';
+	import { setAccordionItemContext } from '../base/react/accordion/item/AccordionItemContext.js';
+	import { accordionStateAttributesMapping } from '../base/react/accordion/item/stateAttributesMapping.js';
+	import RenderElement from '../internal/render-element.svelte';
+	import type { SetStateAction } from '../base/shims/react.js';
+	import type {
+		CollapsibleRootChangeEventDetails,
+		CollapsibleRootState,
+	} from '../collapsible/types.js';
+	import type { AccordionItemProps, AccordionItemState } from './types.js';
 
+	/**
+	 * Groups an accordion header with the corresponding panel.
+	 * Renders a `<div>` element.
+	 *
+	 * Documentation: [Base UI Accordion](https://base-ui.com/react/components/accordion)
+	 */
 	let {
-		value = useId('accordion-item'),
-		disabled = false,
-		onOpenChange,
 		class: className,
+		disabled: disabledProp = false,
+		onOpenChange: onOpenChangeProp,
+		render,
+		value: valueProp,
 		style,
-		id,
+		ref = $bindable(null),
 		children,
-		...rest
+		...elementProps
 	}: AccordionItemProps = $props();
 
-	const root = getContext<AccordionContext>(ACCORDION_CONTEXT);
+	const uid = $props.id();
 
-	const itemDisabled = $derived(disabled || root.disabled);
-	const open = $derived(root.isOpen(value));
-	let previousOpen = $state<boolean | undefined>(undefined);
-	$effect(() => {
-		const next = open;
-		if (previousOpen === undefined) {
-			previousOpen = next;
+	const listItem = useCompositeListItem();
+
+	const root = useAccordionRootContext();
+
+	const fallbackValue = useBaseUiId(undefined, uid);
+
+	const value = $derived(valueProp ?? fallbackValue);
+
+	const disabled = $derived(disabledProp || root.disabled);
+
+	const isOpen = $derived(root.value.includes(value));
+
+	function onOpenChange(nextOpen: boolean, eventDetails: CollapsibleRootChangeEventDetails) {
+		onOpenChangeProp?.(nextOpen, eventDetails);
+
+		if (eventDetails.isCanceled) {
 			return;
 		}
-		if (previousOpen !== next) {
-			onOpenChange?.(next, { reason: 'trigger-press' });
-			previousOpen = next;
-		}
-	});
-	const presence = createPresence(() => open);
-	const triggerId = $derived(root.getTriggerId(value));
-	const panelId = $derived(root.getPanelId(value));
 
-	setContext(ACCORDION_ITEM_CONTEXT, {
-		get value() {
-			return value;
-		},
-		get open() {
-			return open;
+		root.handleValueChange(value, nextOpen, eventDetails);
+	}
+
+	const collapsible = useCollapsibleRoot(
+		() => ({
+			open: isOpen,
+			onOpenChange,
+			disabled,
+		}),
+		`${uid}-panel`,
+	);
+
+	const collapsibleState: CollapsibleRootState = $derived({
+		open: collapsible.open,
+		disabled: collapsible.disabled,
+		transitionStatus: collapsible.transitionStatus,
+	});
+
+	setCollapsibleRootContext({
+		get defaultPanelId() {
+			return collapsible.defaultPanelId;
 		},
 		get disabled() {
-			return itemDisabled;
+			return collapsible.disabled;
 		},
+		handleTrigger: collapsible.handleTrigger,
+		get mounted() {
+			return collapsible.mounted;
+		},
+		get open() {
+			return collapsible.open;
+		},
+		get panelId() {
+			return collapsible.panelId;
+		},
+		setMounted: collapsible.setMounted,
+		setOpen: collapsible.setOpen,
+		setPanelIdState: collapsible.setPanelIdState,
+		get transitionStatus() {
+			return collapsible.transitionStatus;
+		},
+		onOpenChange,
+		get state() {
+			return collapsibleState;
+		},
+	});
+
+	const itemState: AccordionItemState = $derived({
+		...root.state,
+		hidden: !isOpen && !collapsible.mounted,
+		index: listItem.index,
+		disabled,
+		open: isOpen,
+	});
+
+	const defaultTriggerId = useBaseUiId(undefined, `${uid}-trigger`);
+	// `undefined` uses the initial generated fallback; `null` means the trigger unmounted.
+	let registeredTriggerId = $state<string | null | undefined>();
+	const triggerId = $derived(
+		registeredTriggerId === null ? undefined : (registeredTriggerId ?? defaultTriggerId),
+	);
+
+	function setTriggerId(action: SetStateAction<string | null | undefined>) {
+		registeredTriggerId = typeof action === 'function' ? action(registeredTriggerId) : action;
+	}
+
+	setAccordionItemContext({
+		defaultTriggerId,
+		get open() {
+			return isOpen;
+		},
+		get state() {
+			return itemState;
+		},
+		setTriggerId,
 		get triggerId() {
 			return triggerId;
 		},
-		get panelId() {
-			return panelId;
-		},
-		presence,
-	} satisfies AccordionItemContext);
-
-	const itemProps: Record<string, unknown> = $derived(
-		mergeProps(rest, {
-			id,
-			class: className,
-			style,
-			'data-open': open ? '' : undefined,
-			'data-closed': !open ? '' : undefined,
-			'data-disabled': itemDisabled ? '' : undefined,
-		}),
-	);
+	});
 </script>
 
-<div
-	{...itemProps}
-	style={typeof itemProps.style === 'string' ? itemProps.style : undefined}
-	{@attach () => root.registerItem(value)}
->
-	{#if children}
-		{@render children({ open, disabled: itemDisabled })}
-	{/if}
-</div>
+{#snippet content()}
+	{@render children?.(itemState)}
+{/snippet}
+
+<RenderElement
+	tag="div"
+	{render}
+	class={className}
+	{style}
+	state={itemState}
+	bind:ref
+	refs={[listItem.ref]}
+	stateAttributesMapping={accordionStateAttributesMapping}
+	props={elementProps}
+	children={content}
+/>

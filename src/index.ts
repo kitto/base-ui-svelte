@@ -1,14 +1,31 @@
-export { Accordion } from './accordion/index.js';
+export {
+	Accordion,
+	AccordionRootDataAttributes,
+	AccordionItemDataAttributes,
+	AccordionHeaderDataAttributes,
+	AccordionTriggerDataAttributes,
+	AccordionPanelCssVariables,
+	AccordionPanelDataAttributes,
+} from './accordion/index.js';
 export type {
+	AccordionValue,
 	AccordionRootProps,
+	AccordionRootState,
+	AccordionRootChangeEventReason,
+	AccordionRootChangeEventDetails,
 	AccordionItemProps,
+	AccordionItemState,
+	AccordionItemChangeEventReason,
+	AccordionItemChangeEventDetails,
 	AccordionHeaderProps,
+	AccordionHeaderState,
 	AccordionTriggerProps,
+	AccordionTriggerState,
 	AccordionPanelProps,
+	AccordionPanelState,
 	AccordionContext,
 	AccordionItemContext,
 	AccordionOrientation,
-	AccordionValue,
 } from './accordion/index.js';
 
 export { AlertDialog } from './alert-dialog/index.js';

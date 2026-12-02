@@ -100,3 +100,10 @@ The API parity script reads this file.
 - `Collapsible.Root` `children` is a snippet that receives the root state. Kept for base-ui-svelte compatibility; Base UI's children take no arguments.
 - `CollapsibleContext` is also exported, the type of the root context. Kept for base-ui-svelte compatibility.
 - `Collapsible.Panel` has no `React.Activity` handling. Svelte has no way to hide a subtree while keeping its state, so the replay guards for revealed panels do not apply.
+
+## Accordion
+
+- `Accordion.Root` `value` is bindable (PORTING.md). On change the new value is also written to the prop unless `onValueChange` cancels it; Base UI leaves the prop to the parent.
+- `Accordion.Root` `children` is a snippet that receives the root state, and `Accordion.Item` `children` one that receives the item state. Kept for base-ui-svelte compatibility; Base UI's children take no arguments.
+- `AccordionContext`, `AccordionItemContext` and `AccordionOrientation` are also exported: the root and item context types and the orientation type. Kept for base-ui-svelte compatibility.
+- `Accordion.Panel` has no `React.Activity` handling, as for `Collapsible.Panel`.

@@ -1,83 +1,118 @@
+<!-- Ported from mui/base-ui packages/react/src/accordion/panel/AccordionPanel.tsx @ v1.9.0 -->
 <script lang="ts">
-	import { getContext } from 'svelte';
-	import { ACCORDION_ITEM_CONTEXT } from '../internal/context-keys.js';
-	import { legacyMergeProps as mergeProps } from '../internal/legacy-merge-props.js';
-	import type { AccordionItemContext, AccordionPanelProps } from './types.js';
+	import { useIsoLayoutEffect } from '../base/utils/useIsoLayoutEffect.svelte.js';
+	import { warn } from '../base/utils/warn.js';
+	import { useCollapsibleRootContext } from '../base/react/collapsible/root/CollapsibleRootContext.js';
+	import { useCollapsiblePanel } from '../base/react/collapsible/panel/useCollapsiblePanel.svelte.js';
+	import { useAccordionRootContext } from '../base/react/accordion/root/AccordionRootContext.js';
+	import { useAccordionItemContext } from '../base/react/accordion/item/AccordionItemContext.js';
+	import { accordionStateAttributesMapping } from '../base/react/accordion/item/stateAttributesMapping.js';
+	import * as AccordionPanelCssVars from '../base/react/accordion/panel/AccordionPanelCssVars.js';
+	import { resolveStyle } from '../internal/render.js';
+	import { mergeProps } from '../internal/merge-props.js';
+	import RenderElement from '../internal/render-element.svelte';
+	import type { AccordionPanelProps, AccordionPanelState } from './types.js';
 
+	/**
+	 * A collapsible panel with the accordion item contents.
+	 * Renders a `<div>` element.
+	 *
+	 * Documentation: [Base UI Accordion](https://base-ui.com/react/components/accordion)
+	 */
 	let {
-		keepMounted = false,
-		hiddenUntilFound = false,
-		role,
 		class: className,
+		hiddenUntilFound: hiddenUntilFoundProp,
+		keepMounted: keepMountedProp,
+		id: idProp,
+		render,
 		style,
+		ref = $bindable(null),
 		children,
-		...rest
+		...elementProps
 	}: AccordionPanelProps = $props();
 
-	const item = getContext<AccordionItemContext>(ACCORDION_ITEM_CONTEXT);
+	const root = useAccordionRootContext();
+	const collapsible = useCollapsibleRootContext();
 
-	let panelHeight = $state<string | undefined>(undefined);
-	let panelWidth = $state<string | undefined>(undefined);
+	const hiddenUntilFound = $derived(hiddenUntilFoundProp ?? root.hiddenUntilFound);
+	const keepMounted = $derived(keepMountedProp ?? root.keepMounted);
+	const registeredId = $derived(idProp || undefined);
+	const id = $derived(idProp ?? collapsible.defaultPanelId);
 
-	const shouldRender = $derived(keepMounted || hiddenUntilFound || item.presence.isPresent);
-
-	function attachPanel(element: HTMLElement) {
-		item.presence.setNode(element);
-
-		const sync = () => {
-			// Freeze dimensions while collapsing so height transitions stay stable.
-			if (item.presence.isEnding) return;
-			panelHeight = `${element.scrollHeight}px`;
-			panelWidth = `${element.scrollWidth}px`;
-		};
-		sync();
-		const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(sync) : null;
-		observer?.observe(element);
-
-		return () => {
-			observer?.disconnect();
-			item.presence.setNode(null);
-		};
+	if (process.env.NODE_ENV !== 'production') {
+		$effect(() => {
+			if (keepMountedProp === false && hiddenUntilFound) {
+				warn(
+					'The `keepMounted={false}` prop on an `Accordion.Panel` is ignored when `hiddenUntilFound` is enabled on the panel or root, since the panel must remain mounted while closed.',
+				);
+			}
+		});
 	}
 
-	const mergedProps: Record<string, unknown> = $derived(
-		mergeProps(rest, {
-			id: item.panelId,
-			role: role ?? 'region',
-			class: className,
-			style: [
-				panelHeight ? `--accordion-panel-height:${panelHeight}` : undefined,
-				panelWidth ? `--accordion-panel-width:${panelWidth}` : undefined,
-				panelHeight ? `--collapsible-panel-height:${panelHeight}` : undefined,
-				panelWidth ? `--collapsible-panel-width:${panelWidth}` : undefined,
-				typeof style === 'string' ? style : undefined,
-			]
-				.filter(Boolean)
-				.join(';'),
-			hidden: !item.open
-				? hiddenUntilFound
-					? ('until-found' as unknown as boolean)
-					: keepMounted
-						? true
-						: undefined
-				: undefined,
-			'aria-labelledby': item.triggerId,
-			'data-open': item.open ? '' : undefined,
-			'data-closed': !item.open ? '' : undefined,
-			'data-starting-style': item.presence.isStarting ? '' : undefined,
-			'data-ending-style': item.presence.isEnding ? '' : undefined,
-		}),
+	useIsoLayoutEffect(
+		() => {
+			const currentRegisteredId = registeredId;
+			collapsible.setPanelIdState(
+				(currentId) => currentRegisteredId ?? (currentId === null ? undefined : currentId),
+			);
+			return () => {
+				collapsible.setPanelIdState((currentId) =>
+					currentId === currentRegisteredId ? null : currentId,
+				);
+			};
+		},
+		() => [registeredId, collapsible.setPanelIdState],
 	);
+
+	const panel = useCollapsiblePanel(() => ({
+		hiddenUntilFound,
+		id,
+		keepMounted,
+		mounted: collapsible.mounted,
+		onOpenChange: collapsible.onOpenChange,
+		open: collapsible.open,
+		setMounted: collapsible.setMounted,
+		setOpen: collapsible.setOpen,
+		transitionStatus: collapsible.transitionStatus,
+	}));
+
+	const item = useAccordionItemContext();
+
+	const panelState: AccordionPanelState = $derived({
+		...item.state,
+		transitionStatus: panel.transitionStatus,
+	});
+
+	// The public `style` is merged here rather than by RenderElement, so the temporary
+	// `animation-name: none` still wins after the user's inline styles.
+	const resolvedStyle = $derived(resolveStyle(style, panelState));
 </script>
 
-{#if shouldRender}
-	<div
-		{...mergedProps}
-		style={typeof mergedProps.style === 'string' ? mergedProps.style : undefined}
-		{@attach attachPanel}
-	>
-		{#if children}
-			{@render children()}
-		{/if}
-	</div>
+{#if panel.shouldRender}
+	<RenderElement
+		tag="div"
+		{render}
+		class={className}
+		state={panelState}
+		bind:ref
+		refs={[panel.panelRef]}
+		stateAttributesMapping={accordionStateAttributesMapping}
+		props={mergeProps(
+			panel.props,
+			{
+				'aria-labelledby': item.triggerId,
+				role: 'region',
+				style: {
+					[AccordionPanelCssVars.accordionPanelHeight]:
+						panel.height === undefined ? 'auto' : `${panel.height}px`,
+					[AccordionPanelCssVars.accordionPanelWidth]:
+						panel.width === undefined ? 'auto' : `${panel.width}px`,
+				},
+			},
+			elementProps,
+			resolvedStyle ? { style: resolvedStyle } : undefined,
+			panel.shouldPreventOpenAnimation ? { style: { animationName: 'none' } } : undefined,
+		)}
+		{children}
+	/>
 {/if}
