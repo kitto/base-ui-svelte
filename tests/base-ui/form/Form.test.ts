@@ -799,6 +799,26 @@ describe('<Form />', () => {
 	});
 
 	describe('prop: actionsRef', () => {
+		// Svelte: React's `useImperativeHandle` clears the ref when the component unmounts.
+		it('clears the ref on unmount', async () => {
+			const actionsRef: { current: { validate: (name?: string) => void } | null } = {
+				current: null,
+			};
+			const { unmount } = await render(
+				svelte`
+					<script lang="ts">
+						let { actionsRef } = $props();
+					</script>
+					<Form {actionsRef} />
+				`,
+				{ props: { actionsRef } },
+			);
+
+			expect(actionsRef.current).not.toBe(null);
+			unmount();
+			expect(actionsRef.current).toBe(null);
+		});
+
 		// PENDING(number-field): the NumberField snapshot does not register with Field yet.
 		// oxlint-disable-next-line vitest/no-disabled-tests
 		it.skip('validates the form when the `validate` method is called', () => {});
