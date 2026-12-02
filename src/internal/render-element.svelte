@@ -53,9 +53,33 @@
 
 	const refKey = createAttachmentKey();
 
+	// Attachments that reach this element through `props` (a parent part's ref, forwarded by a
+	// render snippet or a component that spreads its props). They run inside this part's own
+	// attachment, after its refs, the way `useRenderElement` merges every ref into one callback:
+	// all of them re-run together when any of them changes, and an outer part's ref attaches last.
+	let lastForwarded: Array<(node: Element) => unknown> = [];
+	const forwarded = $derived.by(() => {
+		const next: Array<(node: Element) => unknown> = [];
+		for (const key of Object.getOwnPropertySymbols(props)) {
+			const value = props[key];
+			if (key.description === '@attach' && typeof value === 'function') {
+				next.push(value as (node: Element) => unknown);
+			}
+		}
+		if (next.length === lastForwarded.length && next.every((fn, i) => fn === lastForwarded[i])) {
+			return lastForwarded;
+		}
+		lastForwarded = next;
+		return next;
+	});
+
 	function attachRef(node: Element) {
 		ref = node as HTMLElement;
 		const cleanups = (refs ?? []).map((target) => setRef(target, node as HTMLElement));
+		for (const attachment of forwarded) {
+			const cleanup = attachment(node);
+			if (typeof cleanup === 'function') cleanups.push(cleanup as () => void);
+		}
 		return () => {
 			if (ref === node) ref = null;
 			for (const cleanup of cleanups) cleanup();
@@ -67,7 +91,11 @@
 			stateAttributesMapping === false
 				? {}
 				: getStateAttributesProps(state, stateAttributesMapping || undefined);
-		const merged: Record<string | symbol, unknown> = { ...stateProps, ...props };
+		const merged: Record<string | symbol, unknown> = { ...stateProps };
+		for (const key of Reflect.ownKeys(props)) {
+			if (typeof key === 'symbol' && key.description === '@attach') continue;
+			merged[key] = props[key];
+		}
 		const resolvedClass = resolveClass(classProp, state);
 		if (resolvedClass !== undefined) {
 			merged.class = mergeClassNames(merged.class as never, resolvedClass);

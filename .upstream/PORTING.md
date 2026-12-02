@@ -78,6 +78,12 @@ A snippet that draws a component can spread everything, `children` included:
 - `waitFor` drains one 0ms macrotask after it passes, like the React Testing Library wrapper Base
   UI runs under. A browser event that lands just after the awaited state (a `transitionend` after
   an animation's `finished` promise) has fired by the time the next line runs.
+- `render` gives the component one reactive cell per prop, so `setProps({ a })` leaves the other
+  props' readers alone, as a React re-render keeps unchanged props' identity. Pass every prop a
+  test will change in the initial `render` call (as `undefined` if need be).
+- `fireEvent` returns the `dispatchEvent` result synchronously (`false` when prevented).
+- `ReactDOM.createPortal(children, container)` in a fixture is `<TestPortal {container}>` from
+  `tests/utils`.
 - A test fails on any `console.warn` or `console.error` it did not expect, as in Base UI. That
   includes Svelte's runtime warnings. A test that expects one spies on the console method.
 - Fixture `children` in prop bags is a string or a snippet declared in the inline template
@@ -129,5 +135,18 @@ A snippet that draws a component can spread everything, `children` included:
 - React synthetic events bubble through portals along the component tree; DOM events do not.
   `reactTreeScope.ts` carries the component-tree ancestry through context so a press inside a
   portaled child still counts as inside its parent popup.
+- On mount Svelte runs a component's `$effect`s after its children's effects and attachments, as
+  React runs a parent's layout effects after its children's refs. A parent effect that reads what
+  its children registered (`CompositeList`) sees all of them on its first run.
+- A hook that returns getters (`{ get index() {…} }`) must not be destructured with a rest
+  pattern: `const { ref, ...rest } = hook()` copies the getters' values once. Keep the object.
+- React's `onFocus`/`onBlur` bubble (they listen to `focusin`/`focusout`). Where a Base UI handler
+  on a container relies on that, the port uses `onfocusin`/`onfocusout`.
+- A ref that reaches a part through its props (a parent part's ref, forwarded by a `render`
+  snippet or by a component that spreads its props) runs inside the part's own ref attachment,
+  after the part's refs, as `useRenderElement` merges refs. They re-run together. Nested composite
+  items rely on this order: the outer item registers last and owns the shared node.
+- A callback ref that registers a node returns a cleanup that releases only that node (React 19 ref
+  cleanup semantics), because Svelte can attach a replacement element before it detaches the old.
 - `ReactDOM.flushSync` is Svelte's `flushSync`. React's synthetic `click` has no `pointerType`, so
   code that reads the type uses the one recorded on `pointerdown`.

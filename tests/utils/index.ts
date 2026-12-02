@@ -1,7 +1,7 @@
 // Test helpers that mirror the names Base UI's tests import from `@mui/internal-test-utils`
 // and `#test-utils`, so ported tests read like their source.
+import { fireEvent as baseFireEvent } from '@testing-library/dom';
 import {
-	fireEvent as baseFireEvent,
 	render as baseRender,
 	screen,
 	waitFor as baseWaitFor,
@@ -9,6 +9,7 @@ import {
 	type RenderResult,
 } from '@testing-library/svelte';
 import { userEvent } from '@testing-library/user-event';
+import { createTestProps } from './props.svelte.js';
 import { flushSync, tick, type Component } from 'svelte';
 import { afterEach, beforeEach, vi } from 'vitest';
 
@@ -65,7 +66,11 @@ export function waitSingleFrame(): Promise<void> {
 
 type FireEvent = typeof baseFireEvent;
 
-/** testing-library's fireEvent, flushed so the DOM reflects the event when it returns. */
+/**
+ * DOM Testing Library's fireEvent, flushed so the DOM reflects the event when it returns. It
+ * returns the `dispatchEvent` result synchronously, as in Base UI's tests (Svelte Testing
+ * Library's own fireEvent returns a promise).
+ */
 export const fireEvent = new Proxy(baseFireEvent, {
 	apply(target, thisArg, args: Parameters<FireEvent>) {
 		const result = Reflect.apply(target, thisArg, args);
@@ -171,18 +176,23 @@ export function createRenderer(options: CreateRendererOptions = {}) {
 		component: Component<Props>,
 		renderOptions: RenderOptions<Props> = {},
 	): Promise<BaseUIRenderResult<Props>> {
+		const [props, updateProps] = createTestProps((renderOptions.props ?? {}) as Props);
 		const result = baseRender(component as Component<Props & Record<string, unknown>>, {
-			props: (renderOptions.props ?? {}) as Props & Record<string, unknown>,
+			props: props as Props & Record<string, unknown>,
 			...(renderOptions.container ? { target: renderOptions.container } : {}),
 		});
 		await flushMicrotasks();
 		const user = userEvent.setup(
 			clock.isReal() ? {} : { advanceTimers: (ms) => vi.advanceTimersByTime(ms) },
 		);
+		async function rerender(nextProps: Partial<Props>) {
+			flushSync(() => updateProps(nextProps));
+		}
 		return Object.assign(result, {
 			user,
-			async setProps(props: Partial<Props>) {
-				await result.rerender(props as Props & Record<string, unknown>);
+			rerender,
+			async setProps(nextProps: Partial<Props>) {
+				await rerender(nextProps);
 				await flushMicrotasks();
 			},
 		});
