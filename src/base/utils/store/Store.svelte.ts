@@ -67,7 +67,17 @@ export class Store<State> {
 	notifyAll() {
 		this.setState({ ...untrack(() => this.#state) });
 	}
+
+	/** Reads a selector. Reactive when called inside a template, `$derived` or `$effect`. */
+	use<F extends (state: State, ...args: any[]) => any>(
+		selector: F,
+		...args: SelectorArgs<F>
+	): ReturnType<F> {
+		return selector(this.#state, ...args);
+	}
 }
+
+export type ReadonlyStore<State> = Pick<Store<State>, 'getSnapshot' | 'subscribe' | 'state'>;
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type SelectorFunction<State> = (state: State, ...args: any[]) => any;
@@ -85,8 +95,8 @@ type KeysAllowingUndefined<State> = {
 	[K in keyof State]-?: undefined extends State[K] ? K : never;
 }[keyof State];
 
-/** The counterpart of Base UI's `ReactStore`. */
-export class ComponentStore<
+/** Base UI's `ReactStore`. The name is kept so ported files import it unchanged. */
+export class ReactStore<
 	State extends object,
 	Context = Record<string, never>,
 	Selectors extends Record<string, SelectorFunction<State>> = Record<string, never>,

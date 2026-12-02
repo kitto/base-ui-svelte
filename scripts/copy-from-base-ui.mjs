@@ -21,6 +21,14 @@ const version = JSON.parse(
 function target(sourcePath) {
 	const match = sourcePath.match(/^packages\/(react|utils)\/src\/(.+)$/);
 	if (!match) throw new Error(`Not a Base UI source path: ${sourcePath}`);
+	// Tests go to tests/base-ui/<path>, keeping Base UI's folder layout.
+	if (/\.test\.tsx?$/.test(match[2])) {
+		return join(
+			'tests/base-ui',
+			match[1] === 'utils' ? 'utils' : '',
+			match[2].replace(/\.tsx$/, '.ts'),
+		);
+	}
 	return join('src/base', match[1], match[2].replace(/\.tsx$/, '.ts'));
 }
 
@@ -32,6 +40,10 @@ function resolveSpecifier(fromSource, specifier) {
 		sourceTarget = `packages/react/src/${specifier.slice('@base-ui/react/'.length)}`;
 	} else if (specifier.startsWith('.')) {
 		sourceTarget = relative(baseUiRoot, resolve(baseUiRoot, dirname(fromSource), specifier));
+	} else if (specifier === '#test-utils') {
+		let rel = relative(dirname(target(fromSource)), 'tests/utils/index.js');
+		if (!rel.startsWith('.')) rel = `./${rel}`;
+		return rel;
 	} else {
 		return null;
 	}
@@ -41,7 +53,11 @@ function resolveSpecifier(fromSource, specifier) {
 		`${sourceTarget}/index.ts`,
 	]) {
 		if (existsSync(join(baseUiRoot, candidate))) {
-			let rel = relative(dirname(target(fromSource)), target(candidate)).replace(/\.ts$/, '.js');
+			let dest = target(candidate);
+			// Point at our Svelte port when the module was hand-ported to `.svelte.ts`.
+			const sveltePort = dest.replace(/\.ts$/, '.svelte.ts');
+			if (!existsSync(dest) && existsSync(sveltePort)) dest = sveltePort;
+			let rel = relative(dirname(target(fromSource)), dest).replace(/\.ts$/, '.js');
 			if (!rel.startsWith('.')) rel = `./${rel}`;
 			return rel;
 		}
@@ -51,14 +67,35 @@ function resolveSpecifier(fromSource, specifier) {
 
 for (const file of files) {
 	const source = readFileSync(join(baseUiRoot, file), 'utf8');
-	const out = source.replace(/(from\s+|import\s+)'([^']+)'/g, (whole, lead, specifier) => {
-		const rewritten = resolveSpecifier(file, specifier);
-		return rewritten ? `${lead}'${rewritten}'` : whole;
-	});
+	// Rewrites module specifiers in imports, dynamic imports, `vi.mock` and `vi.importActual`.
+	const out = source.replace(
+		/(from\s+|import\s+|import\(|mock\(|importActual(?:<[^>]*>)?\()'([^']+)'/g,
+		(whole, lead, specifier) => {
+			const rewritten = resolveSpecifier(file, specifier);
+			return rewritten ? `${lead}'${rewritten}'` : whole;
+		},
+	);
 	const dest = target(file);
+	// Type-only React usage goes through src/base/shims/react.ts so the body can stay as upstream.
+	let shim = relative(dirname(dest), 'src/base/shims/react.js');
+	if (!shim.startsWith('.')) shim = `./${shim}`;
+	let shimmed = out.replace(
+		/^import (?:type )?\* as React from 'react';$/m,
+		`import type * as React from '${shim}';`,
+	);
+	// Some files use React's global types without importing React.
+	if (/\bReact\./.test(shimmed) && !/\* as React from/.test(shimmed)) {
+		shimmed = `import type * as React from '${shim}';\n${shimmed}`;
+	}
 	mkdirSync(dirname(dest), { recursive: true });
 	const header = `// Ported from mui/base-ui ${file} @ v${version}\n`;
-	writeFileSync(dest, header + out.replace(/^'use client';\n/m, ''));
-	const needsHand = /from 'react'|from 'react-dom'|React\./.test(out);
+	writeFileSync(dest, header + shimmed.replace(/^'use client';\n/m, ''));
+	// Runtime React (hooks, createElement, JSX) still needs a hand port.
+	const needsHand =
+		/from 'react'|from 'react-dom'|React\.(use[A-Z]\w*|create\w+|forwardRef|memo|Children|cloneElement|isValidElement|Fragment|version)\b/.test(
+			shimmed,
+		) ||
+		file.endsWith('.tsx') ||
+		/from '[^']*\/use[A-Z]\w*\.js'/.test(shimmed);
 	console.log(`${needsHand ? 'HAND ' : 'ok   '} ${file} -> ${dest}`);
 }
