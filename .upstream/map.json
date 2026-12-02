@@ -173,8 +173,8 @@
 			"baseUi": "packages/react/src/otp-field",
 			"ours": "src/otp-field",
 			"group": "second-20",
-			"status": "snapshot",
-			"baseUiVersion": null
+			"status": "hardening",
+			"baseUiVersion": "1.9.0"
 		},
 		"popover": {
 			"baseUi": "packages/react/src/popover",

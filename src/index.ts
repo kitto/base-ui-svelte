@@ -363,10 +363,18 @@ export type {
 
 export { OTPField } from './otp-field/index.js';
 export type {
-	OtpFieldRootProps,
-	OtpFieldInputProps,
-	OtpFieldSeparatorProps,
-	OtpFieldContext,
+	OTPFieldContext,
+	OTPFieldRootState,
+	OTPFieldRootProps,
+	OTPFieldRootValidationType,
+	OTPFieldRootChangeEventReason,
+	OTPFieldRootChangeEventDetails,
+	OTPFieldRootInvalidEventReason,
+	OTPFieldRootInvalidEventDetails,
+	OTPFieldRootCompleteEventReason,
+	OTPFieldRootCompleteEventDetails,
+	OTPFieldInputState,
+	OTPFieldInputProps,
 } from './otp-field/index.js';
 
 export { Popover } from './popover/index.js';

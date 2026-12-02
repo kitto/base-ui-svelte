@@ -127,6 +127,14 @@ The API parity script reads this file.
 - `Tabs.Indicator` `renderBeforeHydration` renders its inline script until the component mounts, so it is in the server HTML and in the first client render, then removed. Base UI stubs the script body out of client bundles through a `browser` export condition; here the script text ships to the client too (about 1.3 kB).
 - `Tabs.Tab` ignores `click` events from the secondary mouse button. React drops these before `onClick` runs, so Base UI never sees them; Svelte handlers do, so the tab checks `event.button` itself.
 
+## OTPField
+
+- `OTPField.Root` `value` is bindable (PORTING.md). On change the new value is also written to the prop unless `onValueChange` cancels it; Base UI leaves the prop to the parent. A parent that passes `value` without binding it and never mirrors `onValueChange` sees the change stick, so completion and focus follow it where Base UI waits for the parent.
+- `OTPField.Root` `autoComplete` and `inputMode` keep Base UI's camelCase names; the slots and hidden input render them as `autocomplete` and `inputmode`.
+- `OTPField.Input` handlers are Svelte's DOM event props, and React's `onChange` is `oninput`. `focus` and `blur` are not cancelable DOM events, so a consumer's `preventDefault()` in `onfocus`/`onblur` does not stop the part's own handling as it does through React's synthetic events; `event.preventBaseUIHandler()` does.
+- `OTPFieldContext` is also exported: the root context type. Its base-ui-svelte shape (`slots`, `registerInput`, `setSlot`, …) is gone, as are the base-ui-svelte type names `OtpFieldRootProps`, `OtpFieldInputProps` and `OtpFieldSeparatorProps`.
+- base-ui-svelte's API differed and now follows Base UI: `length` is required (was 6 by default), `onComplete` is `onValueComplete`, `onValueChange` and `onValueInvalid` take `(value, eventDetails)`, `validationType` defaults to `numeric` and adds `alpha`, `mask` is a boolean, the `type`, `pattern` and `autoFocus` root props and the `Input` `index` prop are gone, the named hidden input is a visually hidden `type="text"` input (was `type="hidden"`), and `OTPField.Separator` is the shared `Separator` (no default `-` content, no `aria-hidden`).
+
 ## Popover
 
 - `Popover.Root` `children` is a snippet that receives `{ payload }`, in place of Base UI's payload render function.
