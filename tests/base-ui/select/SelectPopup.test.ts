@@ -1,6 +1,6 @@
 // Ported from mui/base-ui packages/react/src/select/popup/SelectPopup.test.tsx @ v1.9.0
 import { expect, describe, it, afterEach, vi } from 'vitest';
-import { DirectionProvider, Select, Toolbar } from '../../../src/index.js';
+import { Select } from '../../../src/index.js';
 import {
 	createRenderer,
 	describeConformance,
@@ -10,7 +10,6 @@ import {
 	waitFor,
 	isJSDOM,
 	svelte,
-	within,
 	ignoreActWarnings,
 	popupFocusPropsTests,
 } from '../../utils/index.js';
@@ -242,7 +241,8 @@ describe('<Select.Popup />', () => {
 							</Select.Positioner>
 						</Select.Portal>
 					</Select.Root>
-			`, { props: { popup } },
+			`,
+			{ props: { popup } },
 		);
 
 		await new Promise<void>(queueMicrotask);
@@ -558,7 +558,8 @@ describe('<Select.Popup />', () => {
 							</Select.Portal>
 						</Select.Root>
 					</div>
-			`, { props: { itemStyle } },
+			`,
+			{ props: { itemStyle } },
 		);
 
 		const trigger = screen.getByTestId('trigger');
@@ -944,7 +945,8 @@ describe('<Select.Popup />', () => {
 									</Select.Positioner>
 								</Select.Portal>
 							</Select.Root>
-					`, { props: { createRect } },
+					`,
+					{ props: { createRect } },
 				);
 
 				const positioner = screen.getByTestId('positioner');
@@ -1048,7 +1050,8 @@ describe('<Select.Popup />', () => {
 									</Select.Positioner>
 								</Select.Portal>
 							</Select.Root>
-					`, { props: { createRect } },
+					`,
+					{ props: { createRect } },
 				);
 
 				await waitFor(() => {
@@ -1149,9 +1152,9 @@ describe('<Select.Popup />', () => {
 		});
 
 		/**
-		* Renders an item-aligned select whose viewport and element geometry are fully stubbed, so
-		* the height-on-scroll behavior is reproducible instead of depending on the runner's window.
-		*/
+		 * Renders an item-aligned select whose viewport and element geometry are fully stubbed, so
+		 * the height-on-scroll behavior is reproducible instead of depending on the runner's window.
+		 */
 		async function renderAligned(options: {
 			viewportHeight: number;
 			triggerTop: number;
@@ -1236,7 +1239,21 @@ describe('<Select.Popup />', () => {
 								</Select.Positioner>
 							</Select.Portal>
 						</Select.Root>
-				`, { props: { uncontrolledOpen, stubRect, triggerTop, positionerHeight, popupMaxHeight, scroll, stubProperty, listScrollHeight, listClientHeight, selectedTextTop } },
+				`,
+				{
+					props: {
+						uncontrolledOpen,
+						stubRect,
+						triggerTop,
+						positionerHeight,
+						popupMaxHeight,
+						scroll,
+						stubProperty,
+						listScrollHeight,
+						listClientHeight,
+						selectedTextTop,
+					},
+				},
 			);
 
 			const positioner = screen.getByTestId('positioner');
@@ -1635,7 +1652,8 @@ describe('<Select.Popup />', () => {
 								</Select.Positioner>
 							</Select.Portal>
 						</Select.Root>
-				`, { props: { stubRect, scroll, stubProperty } },
+				`,
+				{ props: { stubRect, scroll, stubProperty } },
 			);
 
 			const positioner = screen.getByTestId('positioner');
@@ -1701,5 +1719,3 @@ describe('<Select.Popup />', () => {
 		`,
 	});
 });
-
-

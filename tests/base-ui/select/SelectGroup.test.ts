@@ -1,12 +1,7 @@
 // Ported from mui/base-ui packages/react/src/select/group/SelectGroup.test.tsx @ v1.9.0
 import { expect, describe, it } from 'vitest';
 import { Select } from '../../../src/index.js';
-import {
-	createRenderer,
-	describeConformance,
-	screen,
-	svelte,
-} from '../../utils/index.js';
+import { createRenderer, describeConformance, screen, svelte } from '../../utils/index.js';
 
 describe('<Select.Group />', () => {
 	const { render } = createRenderer();
@@ -59,5 +54,3 @@ describe('<Select.Group />', () => {
 		expect(Group).toHaveAttribute('aria-labelledby', label.id);
 	});
 });
-
-

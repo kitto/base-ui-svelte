@@ -35,20 +35,21 @@ describe('useLabel', () => {
 			</Field.Root>
 		`;
 
-		// PENDING(combobox): the Combobox.Label branch needs Combobox at Base UI 1.9.
-		const itUnlessCombobox = labelType === 'Combobox.Label' ? it.skip : it;
+		// PENDING(combobox): the Combobox.Label cases below are skipped until Combobox is at Base UI 1.9.
+		it.skipIf(labelType === 'Combobox.Label')(
+			'focuses the trigger without opening the popup in the document',
+			async () => {
+				const { user } = await render(TestControl, { props: { labelType } });
+				const trigger = screen.getByRole('combobox', { name: 'Country' });
 
-		itUnlessCombobox('focuses the trigger without opening the popup in the document', async () => {
-			const { user } = await render(TestControl, { props: { labelType } });
-			const trigger = screen.getByRole('combobox', { name: 'Country' });
+				await user.click(screen.getByText('Country'));
 
-			await user.click(screen.getByText('Country'));
+				expect(trigger).toHaveFocus();
+				expect(trigger).toHaveAttribute('aria-expanded', 'false');
+			},
+		);
 
-			expect(trigger).toHaveFocus();
-			expect(trigger).toHaveAttribute('aria-expanded', 'false');
-		});
-
-		itUnlessCombobox.each([false, true])(
+		it.skipIf(labelType === 'Combobox.Label').each([false, true])(
 			'focuses the trigger in its shadow root without opening the popup (outer matching ID: %s)',
 			async (outerMatchingId) => {
 				const host = document.createElement('div');

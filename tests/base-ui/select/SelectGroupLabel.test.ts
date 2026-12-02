@@ -1,13 +1,7 @@
 // Ported from mui/base-ui packages/react/src/select/group-label/SelectGroupLabel.test.tsx @ v1.9.0
 import { expect, vi, describe, it } from 'vitest';
 import { Select } from '../../../src/index.js';
-import {
-	createRenderer,
-	describeConformance,
-	screen,
-	svelte,
-	within,
-} from '../../utils/index.js';
+import { createRenderer, describeConformance, screen, svelte } from '../../utils/index.js';
 
 describe('<Select.GroupLabel />', () => {
 	const { render } = createRenderer();

@@ -15,6 +15,7 @@
 	import { useClick } from '../base/react/floating-ui-react/hooks/useClick.svelte.js';
 	import { useDismiss } from '../base/react/floating-ui-react/hooks/useDismiss.svelte.js';
 	import { useFloatingRootContext } from '../base/react/floating-ui-react/hooks/useFloatingRootContext.svelte.js';
+	import { provideReactTreeScope } from '../base/react/floating-ui-react/utils/reactTreeScope.js';
 	import { useListNavigation } from '../base/react/floating-ui-react/hooks/useListNavigation.svelte.js';
 	import { useTypeahead } from '../base/react/floating-ui-react/hooks/useTypeahead.svelte.js';
 	import {
@@ -225,7 +226,12 @@
 	const positionerElement = $derived(store.useState('positionerElement'));
 
 	const previousOpenMethod = usePreviousValue(() => interactionType.openMethod);
-	const renderedOpenMethod = $derived(interactionType.openMethod ?? previousOpenMethod());
+	// Svelte: read the previous value before the `??` short-circuits, so `usePreviousValue` sees
+	// every change, as it does on each React render.
+	const renderedOpenMethod = $derived.by(() => {
+		const previous = previousOpenMethod();
+		return interactionType.openMethod ?? previous;
+	});
 
 	const serializedValue = $derived.by(() => {
 		// In multiple mode the shared input is nameless; per-value entries are submitted via
@@ -384,6 +390,9 @@
 		store.set('scrollUpArrowVisible', shouldShowUp);
 		store.set('scrollDownArrowVisible', shouldShowDown);
 	}
+
+	// Svelte: stands in for React's event bubbling through portals (see reactTreeScope.ts).
+	provideReactTreeScope();
 
 	const floatingContext = useFloatingRootContext(
 		() => ({

@@ -1,12 +1,7 @@
 // Ported from mui/base-ui packages/react/src/select/item-text/SelectItemText.test.tsx @ v1.9.0
 import { expect, vi, describe, it } from 'vitest';
 import { Select } from '../../../src/index.js';
-import {
-	createRenderer,
-	describeConformance,
-	svelte,
-	within,
-} from '../../utils/index.js';
+import { createRenderer, describeConformance, svelte } from '../../utils/index.js';
 
 describe('<Select.ItemText />', () => {
 	const { render } = createRenderer();
@@ -46,5 +41,3 @@ describe('<Select.ItemText />', () => {
 		}
 	});
 });
-
-

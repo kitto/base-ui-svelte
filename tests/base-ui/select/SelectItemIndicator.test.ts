@@ -1,13 +1,7 @@
 // Ported from mui/base-ui packages/react/src/select/item-indicator/SelectItemIndicator.test.tsx @ v1.9.0
 import { expect, describe, it } from 'vitest';
 import { Select } from '../../../src/index.js';
-import {
-	createRenderer,
-	describeConformance,
-	screen,
-	waitFor,
-	svelte,
-} from '../../utils/index.js';
+import { createRenderer, describeConformance, screen, waitFor, svelte } from '../../utils/index.js';
 
 describe('<Select.ItemIndicator />', () => {
 	const { render } = createRenderer();
@@ -83,7 +77,9 @@ describe('<Select.ItemIndicator />', () => {
 	});
 
 	it('mounts only while selected when keepMounted is false', async () => {
-		const { setProps } = await render(TestComponent, { props: { value: 'b', keepMounted: undefined } });
+		const { setProps } = await render(TestComponent, {
+			props: { value: 'b', keepMounted: undefined },
+		});
 
 		expect(screen.queryByTestId('indicator')).toBe(null);
 
@@ -128,5 +124,3 @@ describe('<Select.ItemIndicator />', () => {
 		expect(indicator).toHaveAttribute('data-selected');
 	});
 });
-
-

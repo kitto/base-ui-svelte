@@ -1,14 +1,9 @@
 // Ported from mui/base-ui packages/react/src/select/store.test.tsx @ v1.9.0
 import { expect, vi, describe, beforeEach, it } from 'vitest';
-import { Select } from '../../../src/index.js';
 import type { SelectStore } from '../../../src/base/react/select/store.js';
 import StoreProbe from './fixtures/StoreProbe.svelte';
 import CommandProbe from './fixtures/CommandProbe.svelte';
-import {
-	createRenderer,
-	screen,
-	svelte,
-} from '../../utils/index.js';
+import { createRenderer, screen, svelte } from '../../utils/index.js';
 
 describe('select store synchronization', () => {
 	beforeEach(() => {
@@ -31,7 +26,17 @@ describe('select store synchronization', () => {
 			svelte`
 					<script lang="ts">let { storeRef, StoreProbe, SynchronizationFixture, id, modal, disabled } = $props();</script>
 					<SynchronizationFixture {id} {modal} {disabled} {storeRef} {StoreProbe} />
-			`, { props: { storeRef, StoreProbe, SynchronizationFixture, id: 'first', modal: true, disabled: false } },
+			`,
+			{
+				props: {
+					storeRef,
+					StoreProbe,
+					SynchronizationFixture,
+					id: 'first',
+					modal: true,
+					disabled: false,
+				},
+			},
 		);
 
 		const store = storeRef.current!;
@@ -73,7 +78,8 @@ describe('select store synchronization', () => {
 							</Select.Positioner>
 						</Select.Portal>
 					</Select.Root>
-			`, { props: { handleOpenChange, CommandProbe, probe } },
+			`,
+			{ props: { handleOpenChange, CommandProbe, probe } },
 		);
 
 		expect(probe.invoked).toBe(true);
@@ -134,5 +140,3 @@ describe('select store synchronization', () => {
 		expect(screen.getByRole('combobox')).toBeDisabled();
 	});
 });
-
-

@@ -11,7 +11,6 @@ import {
 	isJSDOM,
 	svelte,
 	wait,
-	within,
 	ignoreActWarnings,
 } from '../../utils/index.js';
 
@@ -32,9 +31,11 @@ describe('<Select.Trigger />', () => {
 		const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
 
 		try {
-			await expect(render(svelte`
+			await expect(
+				render(svelte`
 					<Select.Trigger />
-			`)).rejects.toThrow(
+			`),
+			).rejects.toThrow(
 				'Base UI: SelectRootContext is missing. Select parts must be placed within <Select.Root>.',
 			);
 		} finally {
@@ -68,7 +69,8 @@ describe('<Select.Trigger />', () => {
 								</Select.Portal>
 							</Select.Root>
 						</div>
-				`, { props: { onOpenChange } },
+				`,
+				{ props: { onOpenChange } },
 			);
 
 			const trigger = screen.getByTestId('trigger');
@@ -109,7 +111,8 @@ describe('<Select.Trigger />', () => {
 							</Select.Positioner>
 						</Select.Portal>
 					</Select.Root>
-			`, { props: { onOpenChange } },
+			`,
+			{ props: { onOpenChange } },
 		);
 
 		const trigger = screen.getByTestId('trigger');
@@ -240,7 +243,8 @@ describe('<Select.Trigger />', () => {
 								</Select.Positioner>
 							</Select.Portal>
 						</Select.Root>
-				`, { props: { handleOpenChange } },
+				`,
+				{ props: { handleOpenChange } },
 			);
 
 			const trigger = screen.getByTestId('trigger');
@@ -297,7 +301,8 @@ describe('<Select.Trigger />', () => {
 								<Select.Value data-testid="value" />
 							</Select.Trigger>
 						</Select.Root>
-				`, { props: { shippingMethods } },
+				`,
+				{ props: { shippingMethods } },
 			);
 
 			const trigger = screen.getByTestId('trigger');
@@ -319,7 +324,8 @@ describe('<Select.Trigger />', () => {
 								<Select.Value data-testid="value" />
 							</Select.Trigger>
 						</Select.Root>
-				`, { props: { fonts } },
+				`,
+				{ props: { fonts } },
 			);
 
 			const trigger = screen.getByTestId('trigger');
@@ -469,5 +475,3 @@ describe('<Select.Trigger />', () => {
 		});
 	});
 });
-
-

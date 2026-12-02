@@ -11,7 +11,6 @@ import {
 	flushMicrotasks,
 	isJSDOM,
 	svelte,
-	within,
 	ignoreActWarnings,
 } from '../../utils/index.js';
 
@@ -49,7 +48,8 @@ describe('<Select.Item />', () => {
 							</Select.Positioner>
 						</Select.Portal>
 					</Select.Root>
-			`, { props: { handleValueChange } },
+			`,
+			{ props: { handleValueChange } },
 		);
 
 		await user.click(screen.getByTestId('trigger'));
@@ -300,7 +300,8 @@ describe('<Select.Item />', () => {
 							</Select.Positioner>
 						</Select.Portal>
 					</Select.Root>
-			`, { props: { handleValueChange } },
+			`,
+			{ props: { handleValueChange } },
 		);
 
 		await user.click(screen.getByTestId('trigger'));
@@ -331,7 +332,8 @@ describe('<Select.Item />', () => {
 							</Select.Positioner>
 						</Select.Portal>
 					</Select.Root>
-			`, { props: { handleValueChange } },
+			`,
+			{ props: { handleValueChange } },
 		);
 
 		await act(() => screen.getByTestId('trigger').focus());
@@ -373,7 +375,8 @@ describe('<Select.Item />', () => {
 							</Select.Positioner>
 						</Select.Portal>
 					</Select.Root>
-			`, { props: { handleClick } },
+			`,
+			{ props: { handleClick } },
 		);
 
 		const item = screen.getByRole('option', { name: 'one' });
@@ -406,7 +409,8 @@ describe('<Select.Item />', () => {
 							</Select.Positioner>
 						</Select.Portal>
 					</Select.Root>
-			`, { props: { handleClick } },
+			`,
+			{ props: { handleClick } },
 		);
 
 		fireEvent.click(screen.getByTestId('trigger'));
@@ -472,7 +476,8 @@ describe('<Select.Item />', () => {
 							</Select.Positioner>
 						</Select.Portal>
 					</Select.Root>
-			`, { props: { onValueChange } },
+			`,
+			{ props: { onValueChange } },
 		);
 
 		const trigger = screen.getByTestId('trigger');
@@ -642,7 +647,8 @@ describe('<Select.Item />', () => {
 								</Select.Positioner>
 							</Select.Portal>
 						</Select.Root>
-				`, { props: { onClick } },
+				`,
+				{ props: { onClick } },
 			);
 
 			await user.click(screen.getByTestId('trigger'));
@@ -686,7 +692,8 @@ describe('<Select.Item />', () => {
 								</Select.Positioner>
 							</Select.Portal>
 						</Select.Root>
-				`, { props: { fonts } },
+				`,
+				{ props: { fonts } },
 			);
 
 			const trigger = screen.getByTestId('trigger');
@@ -771,7 +778,8 @@ describe('<Select.Item />', () => {
 								</Select.Positioner>
 							</Select.Portal>
 						</Select.Root>
-				`, { props: { handleClick } },
+				`,
+				{ props: { handleClick } },
 			);
 
 			const trigger = screen.getByTestId('trigger');
@@ -820,7 +828,8 @@ describe('<Select.Item />', () => {
 								</Select.Positioner>
 							</Select.Portal>
 						</Select.Root>
-				`, { props: { handleClick } },
+				`,
+				{ props: { handleClick } },
 			);
 
 			const trigger = screen.getByTestId('trigger');
@@ -866,7 +875,8 @@ describe('<Select.Item />', () => {
 								</Select.Positioner>
 							</Select.Portal>
 						</Select.Root>
-				`, { props: { handleValueChange } },
+				`,
+				{ props: { handleValueChange } },
 			);
 
 			const trigger = screen.getByTestId('trigger');
@@ -914,7 +924,8 @@ describe('<Select.Item />', () => {
 								</Select.Positioner>
 							</Select.Portal>
 						</Select.Root>
-				`, { props: { handleValueChange } },
+				`,
+				{ props: { handleValueChange } },
 			);
 
 			const trigger = screen.getByTestId('trigger');
@@ -1171,7 +1182,8 @@ describe('<Select.Item />', () => {
 								</Select.Positioner>
 							</Select.Portal>
 						</Select.Root>
-				`, { props: { handleClick } },
+				`,
+				{ props: { handleClick } },
 			);
 
 			const trigger = screen.getByTestId('trigger');
@@ -1260,5 +1272,3 @@ describe('<Select.Item />', () => {
 		});
 	});
 });
-
-

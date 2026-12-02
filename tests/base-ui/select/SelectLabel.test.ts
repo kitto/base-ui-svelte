@@ -1,11 +1,7 @@
 // Ported from mui/base-ui packages/react/src/select/label/SelectLabel.test.tsx @ v1.9.0
 import { describe } from 'vitest';
 import { Select } from '../../../src/index.js';
-import {
-	createRenderer,
-	describeConformance,
-	svelte,
-} from '../../utils/index.js';
+import { createRenderer, describeConformance, svelte } from '../../utils/index.js';
 
 describe('<Select.Label />', () => {
 	const { render } = createRenderer();
@@ -25,5 +21,3 @@ describe('<Select.Label />', () => {
 		`,
 	}));
 });
-
-

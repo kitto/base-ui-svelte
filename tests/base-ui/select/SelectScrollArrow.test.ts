@@ -1,22 +1,14 @@
 // Ported from mui/base-ui packages/react/src/select/scroll-arrow/SelectScrollArrow.test.tsx @ v1.9.0
 import { expect, vi, describe, it, beforeEach, afterEach } from 'vitest';
-import { Select } from '../../../src/index.js';
-import {
-	createRenderer,
-	screen,
-	fireEvent,
-	act,
-	svelte,
-	within,
-} from '../../utils/index.js';
+import { createRenderer, screen, fireEvent, act, svelte } from '../../utils/index.js';
 
 const DEFAULT_ITEM_OFFSETS = [0, 40, 80, 120, 160, 200, 240, 280, 320, 360];
 
 /**
-* Installs a mutable `scrollTop` plus fixed `scrollHeight`/`clientHeight` on a scroller so the
-* hover auto-scroll can be exercised in both environments (jsdom reports zeroed geometry, and
-* Chromium won't lay out enough content to overflow at these sizes).
-*/
+ * Installs a mutable `scrollTop` plus fixed `scrollHeight`/`clientHeight` on a scroller so the
+ * hover auto-scroll can be exercised in both environments (jsdom reports zeroed geometry, and
+ * Chromium won't lay out enough content to overflow at these sizes).
+ */
 function stubScroller(
 	node: HTMLElement | null,
 	geometry: { scrollHeight: number; clientHeight: number },
@@ -52,9 +44,9 @@ function stubItem(node: HTMLElement | null, offsetTop: number, offsetHeight: num
 }
 
 /**
-* Collapses the arrows so their own height doesn't shift the visible edge the scroll target is
-* measured against.
-*/
+ * Collapses the arrows so their own height doesn't shift the visible edge the scroll target is
+ * measured against.
+ */
 function collapseArrows() {
 	const downArrow = screen.getByTestId('down');
 	const upArrow = screen.getByTestId('up');
@@ -85,9 +77,9 @@ describe('<Select.ScrollArrow />', () => {
 	});
 
 	/**
-	* Renders a scrollable select whose list geometry is fully stubbed, and returns a live view of
-	* the scroll offset the component writes back.
-	*/
+	 * Renders a scrollable select whose list geometry is fully stubbed, and returns a live view of
+	 * the scroll offset the component writes back.
+	 */
 	async function renderScrollableSelect(options: {
 		initialScrollTop: number;
 		scrollHeight?: number;
@@ -147,7 +139,15 @@ describe('<Select.ScrollArrow />', () => {
 				</Select.Root>
 			`,
 			{
-				props: { stubScroller, stubItem, scrollHeight, clientHeight, scroll, itemOffsets, itemHeight },
+				props: {
+					stubScroller,
+					stubItem,
+					scrollHeight,
+					clientHeight,
+					scroll,
+					itemOffsets,
+					itemHeight,
+				},
 			},
 		);
 
@@ -158,8 +158,8 @@ describe('<Select.ScrollArrow />', () => {
 		};
 	}
 	/**
-	* Renders a select without `Select.List`, so the popup itself is the stubbed scroller.
-	*/
+	 * Renders a select without `Select.List`, so the popup itself is the stubbed scroller.
+	 */
 	async function renderPopupScroller(options: { initialScrollTop: number; withItems: boolean }) {
 		const { initialScrollTop, withItems } = options;
 		const scroll = { top: initialScrollTop };
@@ -391,5 +391,3 @@ describe('<Select.ScrollArrow />', () => {
 		expect(() => advanceTimers(400)).not.toThrow();
 	});
 });
-
-

@@ -273,14 +273,18 @@ export interface SelectIconState {
 }
 
 export interface SelectIconProps
-	extends ElementAttributes<HTMLSpanElement>, BaseUIComponentProps<SelectIconState, HTMLSpanElement> {
+	extends
+		ElementAttributes<HTMLSpanElement>,
+		BaseUIComponentProps<SelectIconState, HTMLSpanElement> {
 	children?: Snippet | undefined;
 }
 
 export interface SelectPortalState {}
 
 export interface SelectPortalProps
-	extends ElementAttributes<HTMLDivElement>, BaseUIComponentProps<SelectPortalState, HTMLDivElement> {
+	extends
+		ElementAttributes<HTMLDivElement>,
+		BaseUIComponentProps<SelectPortalState, HTMLDivElement> {
 	/**
 	 * A parent element to render the portal element into.
 	 */
@@ -363,7 +367,9 @@ export interface SelectPopupState {
 }
 
 export interface SelectPopupProps
-	extends ElementAttributes<HTMLDivElement>, BaseUIComponentProps<SelectPopupState, HTMLDivElement> {
+	extends
+		ElementAttributes<HTMLDivElement>,
+		BaseUIComponentProps<SelectPopupState, HTMLDivElement> {
 	children?: Snippet | undefined;
 	/**
 	 * Determines the element to focus when the select popup is closed.
@@ -478,7 +484,9 @@ export interface SelectArrowState {
 }
 
 export interface SelectArrowProps
-	extends ElementAttributes<HTMLDivElement>, BaseUIComponentProps<SelectArrowState, HTMLDivElement> {
+	extends
+		ElementAttributes<HTMLDivElement>,
+		BaseUIComponentProps<SelectArrowState, HTMLDivElement> {
 	children?: Snippet | undefined;
 }
 
@@ -525,7 +533,9 @@ export interface SelectScrollDownArrowProps extends Omit<SelectScrollArrowProps,
 export interface SelectGroupState {}
 
 export interface SelectGroupProps
-	extends ElementAttributes<HTMLDivElement>, BaseUIComponentProps<SelectGroupState, HTMLDivElement> {
+	extends
+		ElementAttributes<HTMLDivElement>,
+		BaseUIComponentProps<SelectGroupState, HTMLDivElement> {
 	children?: Snippet | undefined;
 }
 

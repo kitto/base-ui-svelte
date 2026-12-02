@@ -43,7 +43,8 @@ describe('<Select.Value />', () => {
 								</Select.Positioner>
 							</Select.Portal>
 						</Select.Root>
-				`, { props: { children } },
+				`,
+				{ props: { children } },
 			);
 
 			fireEvent.click(screen.getByText('1'));
@@ -91,7 +92,8 @@ describe('<Select.Value />', () => {
 								</Select.Positioner>
 							</Select.Portal>
 						</Select.Root>
-				`, { props: { items } },
+				`,
+				{ props: { items } },
 			);
 
 			expect(screen.getByTestId('value')).toHaveTextContent('Sans-serif');
@@ -103,7 +105,6 @@ describe('<Select.Value />', () => {
 				serif: 'Serif',
 				mono: 'Monospace',
 			};
-
 
 			const { user } = await render(
 				svelte`
@@ -157,7 +158,8 @@ describe('<Select.Value />', () => {
 						<Select.Root value="unknown" {items}>
 							<Select.Value data-testid="value" />
 						</Select.Root>
-				`, { props: { items } },
+				`,
+				{ props: { items } },
 			);
 
 			expect(screen.getByTestId('value')).toHaveTextContent('unknown');
@@ -175,7 +177,8 @@ describe('<Select.Value />', () => {
 						<Select.Root value="sans" {items}>
 							<Select.Value data-testid="value" />
 						</Select.Root>
-				`, { props: { items } },
+				`,
+				{ props: { items } },
 			);
 
 			expect(screen.getByTestId('value').querySelector('span')).toHaveTextContent('Sans-serif');
@@ -194,7 +197,8 @@ describe('<Select.Value />', () => {
 						<Select.Root value={null} {items}>
 							<Select.Value data-testid="value" />
 						</Select.Root>
-				`, { props: { items } },
+				`,
+				{ props: { items } },
 			);
 
 			expect(screen.getByTestId('value')).toHaveTextContent('Null');
@@ -226,7 +230,8 @@ describe('<Select.Value />', () => {
 								</Select.Positioner>
 							</Select.Portal>
 						</Select.Root>
-				`, { props: { items } },
+				`,
+				{ props: { items } },
 			);
 
 			expect(screen.getByTestId('value')).toHaveTextContent('Serif');
@@ -238,7 +243,6 @@ describe('<Select.Value />', () => {
 				{ value: 'serif', label: 'Serif' },
 				{ value: 'mono', label: 'Monospace' },
 			];
-
 
 			const { user } = await render(
 				svelte`
@@ -292,7 +296,8 @@ describe('<Select.Value />', () => {
 						<Select.Root value="unknown" {items}>
 							<Select.Value data-testid="value" />
 						</Select.Root>
-				`, { props: { items } },
+				`,
+				{ props: { items } },
 			);
 
 			expect(screen.getByTestId('value')).toHaveTextContent('unknown');
@@ -300,8 +305,14 @@ describe('<Select.Value />', () => {
 
 		it('supports ReactNode labels in items array', async () => {
 			const items = [
-				{ value: 'bold', label: createRawSnippet(() => ({ render: () => '<strong>Bold Text</strong>' })) },
-				{ value: 'italic', label: createRawSnippet(() => ({ render: () => '<em>Italic Text</em>' })) },
+				{
+					value: 'bold',
+					label: createRawSnippet(() => ({ render: () => '<strong>Bold Text</strong>' })),
+				},
+				{
+					value: 'italic',
+					label: createRawSnippet(() => ({ render: () => '<em>Italic Text</em>' })),
+				},
 			];
 
 			await render(
@@ -310,14 +321,14 @@ describe('<Select.Value />', () => {
 						<Select.Root value="bold" {items}>
 							<Select.Value data-testid="value" />
 						</Select.Root>
-				`, { props: { items } },
+				`,
+				{ props: { items } },
 			);
 
 			expect(screen.getByTestId('value').querySelector('strong')).toHaveTextContent('Bold Text');
 		});
 
 		it('is not stale after being updated', async () => {
-
 			const { user } = await render(
 				svelte`
 					<script lang="ts">
@@ -398,7 +409,8 @@ describe('<Select.Value />', () => {
 								</Select.Positioner>
 							</Select.Portal>
 						</Select.Root>
-				`, { props: { items } },
+				`,
+				{ props: { items } },
 			);
 
 			expect(screen.getByTestId('value')).toHaveTextContent('Canada');
@@ -429,7 +441,8 @@ describe('<Select.Value />', () => {
 								</Select.Positioner>
 							</Select.Portal>
 						</Select.Root>
-				`, { props: { items } },
+				`,
+				{ props: { items } },
 			);
 
 			expect(screen.getByTestId('value')).toHaveTextContent('Canada');
@@ -454,7 +467,8 @@ describe('<Select.Value />', () => {
 						<Select.Root value="sans" {items}>
 							<Select.Value data-testid="value">Custom Text</Select.Value>
 						</Select.Root>
-				`, { props: { items } },
+				`,
+				{ props: { items } },
 			);
 
 			expect(screen.getByTestId('value')).toHaveTextContent('Custom Text');
@@ -472,7 +486,8 @@ describe('<Select.Value />', () => {
 						<Select.Root value="sans" {items}>
 							<Select.Value data-testid="value">{#snippet children(value)}Custom: {value}{/snippet}</Select.Value>
 						</Select.Root>
-				`, { props: { items } },
+				`,
+				{ props: { items } },
 			);
 
 			expect(screen.getByTestId('value')).toHaveTextContent('Custom: sans');
@@ -480,7 +495,6 @@ describe('<Select.Value />', () => {
 	});
 
 	it('changes text when the value changes', async () => {
-
 		const { user } = await render(
 			svelte`
 				<script lang="ts">
@@ -541,7 +555,8 @@ describe('<Select.Value />', () => {
 								</span>
 							</Select.Trigger>
 						</Select.Root>
-				`, { props: { items } },
+				`,
+				{ props: { items } },
 			);
 
 			expect(screen.getByTestId('value')).toHaveTextContent('Sans-serif, Serif');
@@ -563,7 +578,8 @@ describe('<Select.Value />', () => {
 								</span>
 							</Select.Trigger>
 						</Select.Root>
-				`, { props: { items } },
+				`,
+				{ props: { items } },
 			);
 
 			expect(screen.getByTestId('value')).toHaveTextContent('Serif, Monospace');
@@ -571,8 +587,14 @@ describe('<Select.Value />', () => {
 
 		it('supports ReactNode labels for multiple selections', async () => {
 			const items = [
-				{ value: 'bold', label: createRawSnippet(() => ({ render: () => '<strong>Bold Text</strong>' })) },
-				{ value: 'italic', label: createRawSnippet(() => ({ render: () => '<em>Italic Text</em>' })) },
+				{
+					value: 'bold',
+					label: createRawSnippet(() => ({ render: () => '<strong>Bold Text</strong>' })),
+				},
+				{
+					value: 'italic',
+					label: createRawSnippet(() => ({ render: () => '<em>Italic Text</em>' })),
+				},
 			];
 
 			await render(
@@ -585,7 +607,8 @@ describe('<Select.Value />', () => {
 								</span>
 							</Select.Trigger>
 						</Select.Root>
-				`, { props: { items } },
+				`,
+				{ props: { items } },
 			);
 
 			const value = screen.getByTestId('value');
@@ -649,7 +672,8 @@ describe('<Select.Value />', () => {
 								{#snippet children(values)}{(childrenSpy(values), 'Selected: ' + (Array.isArray(values) ? values.join(' + ') : values))}{/snippet}
 							</Select.Value>
 						</Select.Root>
-				`, { props: { items, children } },
+				`,
+				{ props: { items, children } },
 			);
 
 			expect(children.mock.calls[0]?.[0]).toEqual(['sans', 'serif']);
@@ -668,7 +692,8 @@ describe('<Select.Value />', () => {
 						<Select.Root value={['sans', 'serif']} {items} multiple>
 							<Select.Value data-testid="value">Custom Multiple Text</Select.Value>
 						</Select.Root>
-				`, { props: { items } },
+				`,
+				{ props: { items } },
 			);
 
 			expect(screen.getByTestId('value')).toHaveTextContent('Custom Multiple Text');
@@ -683,7 +708,8 @@ describe('<Select.Value />', () => {
 						<Select.Root multiple>
 							<Select.Value>{#snippet children(value)}{renderValue(value)}{/snippet}</Select.Value>
 						</Select.Root>
-				`, { props: { renderValue } },
+				`,
+				{ props: { renderValue } },
 			);
 
 			expect(renderValue.mock.calls[0]?.[0]).toEqual([]);
@@ -782,7 +808,8 @@ describe('<Select.Value />', () => {
 								</Select.Positioner>
 							</Select.Portal>
 						</Select.Root>
-				`, { props: { items } },
+				`,
+				{ props: { items } },
 			);
 
 			expect(screen.getByTestId('value')).toHaveTextContent('None');
@@ -808,7 +835,8 @@ describe('<Select.Value />', () => {
 								</Select.Positioner>
 							</Select.Portal>
 						</Select.Root>
-				`, { props: { items } },
+				`,
+				{ props: { items } },
 			);
 
 			expect(screen.getByTestId('value')).toHaveTextContent('Select an option');
@@ -826,7 +854,8 @@ describe('<Select.Value />', () => {
 						<Select.Root {items}>
 							<Select.Value data-testid="value" placeholder="Select an option" />
 						</Select.Root>
-				`, { props: { items } },
+				`,
+				{ props: { items } },
 			);
 
 			expect(screen.getByTestId('value')).toHaveTextContent('Select an option');
@@ -844,7 +873,8 @@ describe('<Select.Value />', () => {
 						<Select.Root {items}>
 							<Select.Value data-testid="value" placeholder="Select an option" />
 						</Select.Root>
-				`, { props: { items } },
+				`,
+				{ props: { items } },
 			);
 
 			expect(screen.getByTestId('value')).toHaveTextContent('None');
@@ -865,5 +895,3 @@ describe('<Select.Value />', () => {
 		});
 	});
 });
-
-

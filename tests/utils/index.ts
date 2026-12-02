@@ -121,7 +121,11 @@ export const fireEvent = new Proxy(baseFireEvent, {
 	get(target, key: string) {
 		const value = Reflect.get(target, key);
 		if (typeof value !== 'function') return value;
+		// As React Testing Library's fireEvent (which Base UI's tests use): `focus` and `blur` also
+		// fire `focusin` and `focusout` first, so native focusin/focusout listeners see them.
+		const paired = key === 'focus' ? target.focusIn : key === 'blur' ? target.focusOut : undefined;
 		return (...args: unknown[]) => {
+			if (paired) (paired as (...a: unknown[]) => unknown)(...args);
 			const result = (value as (...a: unknown[]) => unknown)(...args);
 			flushSync();
 			return result;
@@ -142,12 +146,18 @@ export interface Clock {
 	restore(): void;
 }
 
+// Whether the installed fake clock follows real time. A renderer from another `createRenderer`
+// in the same file can render under that clock (Base UI's tests mix them), and its user-event
+// pauses then need real time as well.
+let fakeClockAdvancesTime = false;
+
 function createClock(
 	defaultMode: 'fake' | 'real',
 	clockOptions: { shouldAdvanceTime?: boolean } = {},
 ): Clock {
 	let mode = defaultMode;
-	const install = () =>
+	const install = () => {
+		fakeClockAdvancesTime = clockOptions.shouldAdvanceTime ?? false;
 		vi.useFakeTimers({
 			shouldAdvanceTime: clockOptions.shouldAdvanceTime ?? false,
 			toFake: [
@@ -161,12 +171,14 @@ function createClock(
 				'performance',
 			],
 		});
+	};
 
 	beforeEach(() => {
 		if (mode === 'fake') install();
 	});
 	afterEach(() => {
 		vi.useRealTimers();
+		fakeClockAdvancesTime = false;
 		mode = defaultMode;
 	});
 
@@ -240,7 +252,7 @@ export function createRenderer(options: CreateRendererOptions = {}) {
 		// As in `@mui/internal-test-utils`, a clock that follows real time leaves user-event's pauses to
 		// real time, so animation frames scheduled during an interaction still run.
 		const user = userEvent.setup(
-			clock.isReal() || options.clockOptions?.shouldAdvanceTime
+			clock.isReal() || options.clockOptions?.shouldAdvanceTime || fakeClockAdvancesTime
 				? {}
 				: { advanceTimers: (ms) => vi.advanceTimersByTime(ms) },
 		);

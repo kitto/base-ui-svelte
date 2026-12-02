@@ -56,7 +56,8 @@ describe('<Select.Positioner />', () => {
 								</Select.Positioner>
 							</Select.Portal>
 						</Select.Root>
-				`, { props: { triggerStyle, popupStyle } },
+				`,
+				{ props: { triggerStyle, popupStyle } },
 			);
 
 			const positioner = screen.getByTestId('positioner');
@@ -82,5 +83,3 @@ describe('<Select.Positioner />', () => {
 		});
 	});
 });
-
-

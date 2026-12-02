@@ -222,8 +222,8 @@
 			"baseUi": "packages/react/src/select",
 			"ours": "src/select",
 			"group": "first-20",
-			"status": "snapshot",
-			"baseUiVersion": null
+			"status": "hardening",
+			"baseUiVersion": "1.9.0"
 		},
 		"separator": {
 			"baseUi": "packages/react/src/separator",

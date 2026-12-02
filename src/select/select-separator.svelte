@@ -4,7 +4,7 @@
 	import type { SelectSeparatorProps } from './types.js';
 
 	/**
-	 * A separator element accessible to screen readers.
+	 * A visual separator between items or groups.
 	 * Renders a `<div>` element.
 	 *
 	 * Documentation: [Base UI Select](https://base-ui.com/react/components/select)

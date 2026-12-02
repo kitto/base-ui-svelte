@@ -26,7 +26,10 @@
 	import { useSetFieldFocused } from '../base/react/internals/field-root-context/useSetFieldFocused.svelte.js';
 	import { useLabelableContext } from '../base/react/internals/labelable-provider/LabelableContext.js';
 	import { isMouseWithinBounds } from '../base/react/utils/getPseudoElementBounds.js';
-	import { contains, getFloatingFocusElement } from '../base/react/floating-ui-react/utils/element.js';
+	import {
+		contains,
+		getFloatingFocusElement,
+	} from '../base/react/floating-ui-react/utils/element.js';
 	import { useButton } from '../base/react/internals/use-button/useButton.svelte.js';
 	import { createChangeEventDetails } from '../base/react/internals/createBaseUIEventDetails.js';
 	import { REASONS } from '../base/react/internals/reasons.js';
