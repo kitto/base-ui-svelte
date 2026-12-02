@@ -159,8 +159,7 @@ describe('<Field.Root />', () => {
 		expect(label).toHaveAttribute('for', updatedId);
 	});
 
-	// PENDING(ssr-harness): needs a renderToString/hydrate helper in tests/utils. PENDING(select):
-	// needs Select at 1.9 with Field integration.
+	// PENDING(ssr-harness): needs a renderToString/hydrate helper in tests/utils.
 	// oxlint-disable-next-line vitest/no-disabled-tests
 	it.skip('does not set `aria-labelledby` during SSR when Field.Label is absent', () => {
 		renderToString(svelte`
@@ -176,8 +175,7 @@ describe('<Field.Root />', () => {
 		expect(screen.getByTestId('trigger')).not.toHaveAttribute('aria-labelledby');
 	});
 
-	// PENDING(ssr-harness): needs a renderToString/hydrate helper in tests/utils. PENDING(select):
-	// needs Select at 1.9 with Field integration.
+	// PENDING(ssr-harness): needs a renderToString/hydrate helper in tests/utils.
 	// oxlint-disable-next-line vitest/no-disabled-tests
 	it.skip('keeps `aria-labelledby` valid when toggling from Checkbox.Root to Select.Root after hydration', async () => {
 		const { hydrate } = renderToString(svelte`
@@ -219,8 +217,7 @@ describe('<Field.Root />', () => {
 		expect(checkboxAfterToggle).toHaveAttribute('aria-labelledby', label.id);
 	});
 
-	// PENDING(ssr-harness): needs a renderToString/hydrate helper in tests/utils. PENDING(select):
-	// needs Select at 1.9 with Field integration.
+	// PENDING(ssr-harness): needs a renderToString/hydrate helper in tests/utils.
 	// oxlint-disable-next-line vitest/no-disabled-tests
 	it.skip('removes `aria-labelledby` when Field.Label is removed after hydration', async () => {
 		const { hydrate } = renderToString(svelte`
