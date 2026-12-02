@@ -1,101 +1,572 @@
+<!--
+	Ported from mui/base-ui packages/react/src/slider/control/SliderControl.tsx @ v1.9.0
+-->
+<script lang="ts" module>
+	import type { Coords } from '../base/react/floating-ui-react/types.js';
+
+	const INTENTIONAL_DRAG_COUNT_THRESHOLD = 2;
+
+	interface FingerState {
+		value: number | number[];
+		thumbIndex: number;
+		didSwap: boolean;
+	}
+
+	function getControlOffset(styles: CSSStyleDeclaration | null, vertical: boolean) {
+		if (!styles) {
+			return {
+				start: 0,
+				end: 0,
+			};
+		}
+
+		function parseSize(value: string | null | undefined) {
+			const parsed = value != null ? parseFloat(value) : 0;
+			return Number.isNaN(parsed) ? 0 : parsed;
+		}
+
+		const start = !vertical ? 'InlineStart' : 'Top';
+		const end = !vertical ? 'InlineEnd' : 'Bottom';
+
+		return {
+			start: parseSize(styles[`border${start}Width`]) + parseSize(styles[`padding${start}`]),
+			end: parseSize(styles[`border${end}Width`]) + parseSize(styles[`padding${end}`]),
+		};
+	}
+
+	function getFingerCoords(
+		event: TouchEvent | PointerEvent,
+		touchIdRef: { current: number | null },
+	): Coords | null {
+		// The event is TouchEvent
+		if (touchIdRef.current != null && (event as TouchEvent).changedTouches) {
+			const touchEvent = event as TouchEvent;
+			for (let i = 0; i < touchEvent.changedTouches.length; i += 1) {
+				const touch = touchEvent.changedTouches[i];
+				if (touch.identifier === touchIdRef.current) {
+					return {
+						x: touch.clientX,
+						y: touch.clientY,
+					};
+				}
+			}
+
+			return null;
+		}
+
+		// The event is PointerEvent
+		return {
+			x: (event as PointerEvent).clientX,
+			y: (event as PointerEvent).clientY,
+		};
+	}
+</script>
+
 <script lang="ts">
-	import { getContext } from 'svelte';
-	import { SLIDER_CONTEXT } from '../internal/context-keys.js';
-	import { legacyMergeProps as mergeProps } from '../internal/legacy-merge-props.js';
-	import type { SliderContext, SliderControlProps } from './types.js';
+	import { isElement } from '@floating-ui/utils/dom';
+	import { addEventListener } from '../base/utils/addEventListener.js';
+	import { ownerDocument, ownerWindow } from '../base/utils/owner.js';
+	import { useAnimationFrame } from '../base/utils/useAnimationFrame.js';
+	import { useValueAsRef } from '../base/utils/useValueAsRef.svelte.js';
+	import { clamp } from '../base/utils/clamp.js';
+	import { activeElement, contains, getTarget } from '../base/react/floating-ui-react/utils.js';
+	import {
+		createChangeEventDetails,
+		createGenericEventDetails,
+	} from '../base/react/internals/createBaseUIEventDetails.js';
+	import { REASONS } from '../base/react/internals/reasons.js';
+	import { useDirection } from '../base/react/internals/direction-context/DirectionContext.svelte.js';
+	import { useSliderRootContext } from '../base/react/slider/root/SliderRootContext.js';
+	import { sliderStateAttributesMapping } from '../base/react/slider/root/stateAttributesMapping.js';
+	import { isTouchLikePointerType } from '../base/react/internals/usePressAndHold.svelte.js';
+	import { getMidpoint } from '../base/react/slider/utils/getMidpoint.js';
+	import { roundValueToStep } from '../base/react/slider/utils/roundValueToStep.js';
+	import { validateMinimumDistance } from '../base/react/slider/utils/validateMinimumDistance.js';
+	import { resolveThumbCollision } from '../base/react/slider/utils/resolveThumbCollision.js';
+	import { mergeProps } from '../internal/merge-props.js';
+	import RenderElement from '../internal/render-element.svelte';
+	import type { SliderControlProps } from './types.js';
 
-	let { class: className, style, children, ...rest }: SliderControlProps = $props();
+	/**
+	 * The clickable, interactive part of the slider.
+	 * Renders a `<div>` element.
+	 *
+	 * Documentation: [Base UI Slider](https://base-ui.com/react/components/slider)
+	 */
+	let {
+		render,
+		class: className,
+		style,
+		ref = $bindable(null),
+		children,
+		...elementProps
+	}: SliderControlProps = $props();
 
-	const ctx = getContext<SliderContext>(SLIDER_CONTEXT);
+	const context = useSliderRootContext();
+	const {
+		lastChangeReasonRef,
+		onValueCommitted,
+		pressedThumbCenterOffsetRef,
+		pressedThumbIndexRef,
+		pressedValuesRef,
+		registerFieldControlRef,
+		setActive,
+		setDragging,
+		setValue,
+		thumbRefs,
+	} = context;
 
-	let controlEl: HTMLDivElement | undefined = $state();
-	let dragging = $state(false);
-	let dragThumbIndex = $state<number | undefined>(undefined);
+	const direction = useDirection();
+	const range = $derived(context.values.length > 1);
+	const vertical = $derived(context.orientation === 'vertical');
 
-	function valueFromPointer(clientX: number, clientY: number): number {
-		if (!controlEl) return ctx.value;
-		const rect = controlEl.getBoundingClientRect();
-		let ratio: number;
-		if (ctx.orientation === 'horizontal') {
-			if (rect.width === 0) {
-				ratio = 0;
-			} else if (ctx.direction === 'rtl') {
-				ratio = (rect.right - clientX) / rect.width;
-			} else {
-				ratio = (clientX - rect.left) / rect.width;
+	const controlRef: { current: HTMLElement | null } = { current: null };
+	const stylesRef: { current: CSSStyleDeclaration | null } = { current: null };
+	function setStylesRef(element: HTMLElement | null) {
+		if (element && stylesRef.current == null) {
+			stylesRef.current = ownerWindow(element).getComputedStyle(element);
+		}
+	}
+
+	// A number that uniquely identifies the current finger in the touch session.
+	const touchIdRef: { current: number | null } = { current: null };
+	// The number of touch/pointermove events that have fired.
+	const moveCountRef = { current: 0 };
+	// The offset amount to each side of the control for inset sliders.
+	// This value should be equal to the radius or half the width/height of the thumb.
+	const insetThumbOffsetRef = { current: 0 };
+	const currentInteractionValueRef: { current: number | number[] | null } = { current: null };
+	// Whether `pointerdown` started the current gesture, so the `touchstart` that follows it
+	// doesn't restart it.
+	const pointerGestureRef = { current: false };
+	const latestValuesRef = useValueAsRef<readonly number[]>(() => context.values);
+
+	function getThumbInput(el: Element | null | undefined) {
+		return el?.querySelector<HTMLInputElement>('input[type="range"]');
+	}
+
+	function updatePressedThumb(nextIndex: number) {
+		pressedThumbIndexRef.current = nextIndex;
+		if (!thumbRefs.current[nextIndex]) {
+			pressedThumbCenterOffsetRef.current = null;
+		}
+	}
+
+	function resetPressedThumb() {
+		pressedThumbIndexRef.current = -1;
+		pressedThumbCenterOffsetRef.current = null;
+	}
+
+	function isTargetDisabledThumb(target: EventTarget | null) {
+		if (!isElement(target)) {
+			return false;
+		}
+
+		return thumbRefs.current.some((thumbEl) => {
+			if (!isElement(thumbEl) || !contains(thumbEl, target)) {
+				return false;
+			}
+
+			return getThumbInput(thumbEl)?.disabled === true;
+		});
+	}
+
+	function getFingerState(fingerCoords: Coords): FingerState | null {
+		const control = controlRef.current;
+		const thumbIndex = pressedThumbIndexRef.current;
+		const { values, max, min, step, isArrayValue, minStepsBetweenValues } = context;
+
+		if (!control || thumbIndex < 0 || thumbIndex >= values.length) {
+			if (thumbIndex >= values.length) {
+				currentInteractionValueRef.current = null;
+			}
+			return null;
+		}
+
+		const { width, height, bottom, left, right } = control.getBoundingClientRect();
+
+		const controlOffset = getControlOffset(stylesRef.current, vertical);
+		const insetThumbOffset = insetThumbOffsetRef.current;
+		const controlSize =
+			(vertical ? height : width) - controlOffset.start - controlOffset.end - insetThumbOffset * 2;
+		const thumbCenterOffset = pressedThumbCenterOffsetRef.current ?? 0;
+		const fingerX = fingerCoords.x - thumbCenterOffset;
+		const fingerY = fingerCoords.y - thumbCenterOffset;
+
+		const valueSize = vertical
+			? bottom - fingerY - controlOffset.end
+			: (direction() === 'rtl' ? right - fingerX : fingerX - left) - controlOffset.start;
+		// the value at the finger origin scaled down to fit the range [0, 1]
+		const valueRescaled = clamp((valueSize - insetThumbOffset) / controlSize, 0, 1);
+
+		let newValue = (max - min) * valueRescaled + min;
+		newValue = roundValueToStep(newValue, step, min);
+		newValue = clamp(newValue, min, max);
+
+		if (!range) {
+			return {
+				value: isArrayValue ? [newValue] : newValue,
+				thumbIndex,
+				didSwap: false,
+			};
+		}
+
+		return resolveThumbCollision(
+			context.thumbCollisionBehavior,
+			values,
+			latestValuesRef.current,
+			pressedValuesRef.current,
+			thumbIndex,
+			newValue,
+			min,
+			max,
+			step,
+			minStepsBetweenValues,
+		);
+	}
+
+	function startPressing(fingerCoords: Coords) {
+		const { values, max } = context;
+		pressedValuesRef.current = range ? values.slice() : null;
+		currentInteractionValueRef.current = null;
+		latestValuesRef.current = values;
+
+		const pressedThumbIndex = pressedThumbIndexRef.current;
+		let closestThumbIndex = pressedThumbIndex;
+
+		if (pressedThumbIndex > -1 && pressedThumbIndex < values.length) {
+			if (values[pressedThumbIndex] === max) {
+				let candidateIndex = pressedThumbIndex;
+
+				while (candidateIndex > 0 && values[candidateIndex - 1] === max) {
+					candidateIndex -= 1;
+				}
+
+				closestThumbIndex = candidateIndex;
 			}
 		} else {
-			ratio = rect.height === 0 ? 0 : 1 - (clientY - rect.top) / rect.height;
-		}
-		ratio = Math.min(1, Math.max(0, ratio));
-		return ctx.min + ratio * (ctx.max - ctx.min);
-	}
+			// pressed on control
+			const axis = !vertical ? 'x' : 'y';
+			let minDistance: number | undefined;
 
-	function onPointerDown(event: PointerEvent): void {
-		if (ctx.disabled || event.button !== 0) return;
-		const target = event.currentTarget;
-		if (!(target instanceof HTMLElement)) return;
-		target.setPointerCapture?.(event.pointerId);
-		dragging = true;
-		const pointerValue = valueFromPointer(event.clientX, event.clientY);
-		const fromThumb =
-			event.target instanceof Element ? event.target.closest('[role="slider"]') : null;
-		const preferred =
-			fromThumb instanceof HTMLElement && fromThumb.dataset.index != null
-				? Number(fromThumb.dataset.index)
-				: undefined;
-		dragThumbIndex = preferred;
-		ctx.setValueFromPointer(pointerValue, event, preferred);
-		dragThumbIndex = ctx.activeThumbIndex;
-	}
+			closestThumbIndex = -1;
 
-	function onPointerMove(event: PointerEvent): void {
-		if (!dragging || ctx.disabled) return;
-		ctx.setValueFromPointer(valueFromPointer(event.clientX, event.clientY), event, dragThumbIndex);
-	}
+			for (let i = 0; i < thumbRefs.current.length; i += 1) {
+				const thumbEl = thumbRefs.current[i];
+				if (isElement(thumbEl) && !getThumbInput(thumbEl)?.disabled) {
+					const midpoint = getMidpoint(thumbEl, vertical);
+					const distance = Math.abs(fingerCoords[axis] - midpoint);
 
-	function onPointerUp(event: PointerEvent): void {
-		if (!dragging) return;
-		dragging = false;
-		dragThumbIndex = undefined;
-		const target = event.currentTarget;
-		if (!(target instanceof HTMLElement)) return;
-		if (target.hasPointerCapture(event.pointerId)) {
-			target.releasePointerCapture?.(event.pointerId);
-		}
-		ctx.commitValue(event);
-	}
-
-	const controlStyle = $derived.by(() => {
-		const parts = ['position:relative', 'touch-action:none'];
-		if (typeof style === 'string' && style.length > 0) {
-			parts.push(style);
-		} else if (typeof style === 'object' && style !== null) {
-			for (const [key, value] of Object.entries(style)) {
-				if (value != null && value !== '') {
-					parts.push(`${key}:${value}`);
+					if (minDistance === undefined || distance <= minDistance) {
+						closestThumbIndex = i;
+						minDistance = distance;
+					}
 				}
 			}
 		}
-		return parts.join(';');
+
+		if (closestThumbIndex > -1 && closestThumbIndex !== pressedThumbIndex) {
+			updatePressedThumb(closestThumbIndex);
+		}
+
+		if (context.inset) {
+			const thumbEl = thumbRefs.current[closestThumbIndex];
+			if (isElement(thumbEl)) {
+				const thumbRect = thumbEl.getBoundingClientRect();
+				const side = !vertical ? 'width' : 'height';
+				insetThumbOffsetRef.current = thumbRect[side] / 2;
+			}
+		}
+	}
+
+	function focusThumb(thumbIndex: number) {
+		const input = getThumbInput(thumbRefs.current?.[thumbIndex]);
+		if (!input) {
+			return;
+		}
+
+		input.focus({
+			preventScroll: true,
+			// Prevent pointer-driven focus rings in browsers that support this option.
+			// Supported in Chrome from 144+.
+			focusVisible: false,
+		} as FocusOptions);
+	}
+
+	function setValueFromPointer(
+		finger: FingerState,
+		reason: typeof REASONS.trackPress | typeof REASONS.drag,
+		nativeEvent: TouchEvent | PointerEvent,
+	) {
+		const applied = setValue(
+			finger.value,
+			createChangeEventDetails(reason, nativeEvent, undefined, {
+				activeThumbIndex: finger.thumbIndex,
+			}),
+		);
+
+		if (applied) {
+			currentInteractionValueRef.current = finger.value;
+			latestValuesRef.current = Array.isArray(finger.value) ? finger.value : [finger.value];
+
+			// Only track and focus the swapped thumb once the change is actually applied so a
+			// canceled swap doesn't leak the new index into subsequent moves.
+			if (finger.didSwap) {
+				updatePressedThumb(finger.thumbIndex);
+				focusThumb(finger.thumbIndex);
+			}
+		}
+
+		return applied;
+	}
+
+	function handleTouchMove(nativeEvent: TouchEvent | PointerEvent) {
+		const fingerCoords = getFingerCoords(nativeEvent, touchIdRef);
+
+		if (fingerCoords == null) {
+			return;
+		}
+
+		moveCountRef.current += 1;
+
+		// Cancel move in case some other element consumed a pointerup event and it was not fired.
+		if (nativeEvent.type === 'pointermove' && (nativeEvent as PointerEvent).buttons === 0) {
+			handleTouchEnd(nativeEvent);
+			return;
+		}
+
+		const finger = getFingerState(fingerCoords);
+
+		if (finger == null) {
+			return;
+		}
+
+		if (validateMinimumDistance(finger.value, context.step, context.minStepsBetweenValues)) {
+			if (!context.dragging && moveCountRef.current > INTENTIONAL_DRAG_COUNT_THRESHOLD) {
+				setDragging(true);
+			}
+
+			setValueFromPointer(finger, REASONS.drag, nativeEvent);
+		}
+	}
+
+	function handleTouchEnd(nativeEvent: TouchEvent | PointerEvent) {
+		if (getFingerCoords(nativeEvent, touchIdRef) == null) {
+			return;
+		}
+
+		setActive(-1);
+		setDragging(false);
+
+		pressedThumbCenterOffsetRef.current = null;
+
+		// If the value array shrank or grew mid-drag, the cached interaction value no longer
+		// matches the current thumbs (the pressed index can still be in range), so dropping it
+		// keeps a stale or malformed array from being committed on release.
+		const interactionValue = currentInteractionValueRef.current;
+		if (Array.isArray(interactionValue) && interactionValue.length !== context.values.length) {
+			currentInteractionValueRef.current = null;
+		}
+
+		if (currentInteractionValueRef.current != null) {
+			const commitReason = lastChangeReasonRef.current;
+			onValueCommitted(
+				currentInteractionValueRef.current,
+				createGenericEventDetails(commitReason, nativeEvent),
+			);
+		}
+
+		if (
+			'pointerType' in nativeEvent &&
+			controlRef.current?.hasPointerCapture(nativeEvent.pointerId)
+		) {
+			controlRef.current?.releasePointerCapture(nativeEvent.pointerId);
+		}
+
+		pressedThumbIndexRef.current = -1;
+		stopListening();
+	}
+
+	function handlePointerCancel(nativeEvent: PointerEvent) {
+		// The browser cancels a touch pointer once it starts panning, but the touch listeners keep
+		// tracking the finger until `touchend` or `touchcancel`.
+		if (touchIdRef.current != null) {
+			return;
+		}
+
+		handleTouchEnd(nativeEvent);
+	}
+
+	function handleTouchStart(nativeEvent: TouchEvent) {
+		// Only the `touchstart` right after `pointerdown` belongs to the pointer gesture, so consume
+		// the flag here where it can't outlive a cancelled gesture.
+		const startedByPointer = pointerGestureRef.current;
+		pointerGestureRef.current = false;
+
+		if (context.disabled) {
+			return;
+		}
+
+		if (isTargetDisabledThumb(getTarget(nativeEvent))) {
+			resetPressedThumb();
+			return;
+		}
+
+		const touch = nativeEvent.changedTouches[0];
+		if (touch == null) {
+			return;
+		}
+
+		touchIdRef.current = touch.identifier;
+
+		// The pointer handlers already started this gesture. Keep its state and only add the touch
+		// listeners, which continue tracking the finger if the browser cancels the pointer.
+		if (!startedByPointer) {
+			const fingerCoords = { x: touch.clientX, y: touch.clientY };
+			startPressing(fingerCoords);
+
+			const finger = getFingerState(fingerCoords);
+
+			if (finger == null) {
+				return;
+			}
+
+			focusThumb(finger.thumbIndex);
+			setValueFromPointer(finger, REASONS.trackPress, nativeEvent);
+
+			moveCountRef.current = 0;
+		}
+
+		const doc = ownerDocument(controlRef.current);
+		doc.addEventListener('touchmove', handleTouchMove, { passive: true });
+		doc.addEventListener('touchend', handleTouchEnd, { passive: true });
+		doc.addEventListener('touchcancel', handleTouchEnd, { passive: true });
+	}
+
+	function stopListening() {
+		const doc = ownerDocument(controlRef.current);
+		doc.removeEventListener('pointermove', handleTouchMove);
+		doc.removeEventListener('pointerup', handleTouchEnd);
+		doc.removeEventListener('pointercancel', handlePointerCancel);
+		doc.removeEventListener('touchmove', handleTouchMove);
+		doc.removeEventListener('touchend', handleTouchEnd);
+		doc.removeEventListener('touchcancel', handleTouchEnd);
+		touchIdRef.current = null;
+		pressedValuesRef.current = null;
+		currentInteractionValueRef.current = null;
+		pointerGestureRef.current = false;
+	}
+
+	const focusFrame = useAnimationFrame();
+
+	$effect(() => {
+		const control = controlRef.current;
+		if (!control) {
+			return () => stopListening();
+		}
+
+		const unsubscribeTouchStart = addEventListener(control, 'touchstart', handleTouchStart, {
+			passive: true,
+		});
+
+		return () => {
+			unsubscribeTouchStart();
+			focusFrame.cancel();
+
+			stopListening();
+		};
 	});
 
-	const controlProps: Record<string, unknown> = $derived(
-		mergeProps(rest, {
-			class: className,
-			style: controlStyle,
-			'data-disabled': ctx.disabled ? '' : undefined,
-			'data-orientation': ctx.orientation,
-			onpointerdown: onPointerDown,
-			onpointermove: onPointerMove,
-			onpointerup: onPointerUp,
-			onpointercancel: onPointerUp,
-		}),
+	$effect(() => {
+		if (context.disabled) {
+			stopListening();
+		}
+	});
+
+	function handlePointerDown(event: PointerEvent) {
+		// Replace a flag left by a cancelled gesture that had no `touchstart` to consume it.
+		pointerGestureRef.current = false;
+		const control = controlRef.current;
+		const target = getTarget(event);
+
+		if (
+			!control ||
+			context.disabled ||
+			event.defaultPrevented ||
+			!isElement(target) ||
+			// Only handle left clicks
+			event.button !== 0
+		) {
+			return;
+		}
+
+		if (isTargetDisabledThumb(target)) {
+			resetPressedThumb();
+			return;
+		}
+
+		const fingerCoords = { x: event.clientX, y: event.clientY };
+		startPressing(fingerCoords);
+
+		const finger = getFingerState(fingerCoords);
+
+		if (finger == null) {
+			return;
+		}
+
+		const pressedOnFocusedThumb = contains(
+			thumbRefs.current[finger.thumbIndex],
+			activeElement(ownerDocument(control)),
+		);
+
+		if (pressedOnFocusedThumb) {
+			event.preventDefault();
+		} else {
+			focusFrame.request(() => {
+				focusThumb(finger.thumbIndex);
+			});
+		}
+
+		setDragging(true);
+
+		const pressedOnAnyThumb = pressedThumbCenterOffsetRef.current != null;
+		if (!pressedOnAnyThumb) {
+			setValueFromPointer(finger, REASONS.trackPress, event);
+		}
+
+		if (event.pointerId) {
+			control.setPointerCapture(event.pointerId);
+		}
+
+		moveCountRef.current = 0;
+		// Touch and pen presses can be followed by a compatibility `touchstart` (Apple Pencil).
+		pointerGestureRef.current = isTouchLikePointerType(event.pointerType);
+		const doc = ownerDocument(control);
+		doc.addEventListener('pointermove', handleTouchMove, { passive: true });
+		doc.addEventListener('pointerup', handleTouchEnd, { once: true });
+		doc.addEventListener('pointercancel', handlePointerCancel, { once: true });
+	}
+
+	const controlProps = $derived(
+		mergeProps(
+			{
+				'data-base-ui-slider-control': context.renderBeforeHydration ? '' : undefined,
+				onpointerdown: handlePointerDown,
+			},
+			elementProps,
+		),
 	);
 </script>
 
-<div bind:this={controlEl} {...controlProps}>
-	{#if children}
-		{@render children()}
-	{/if}
-</div>
+<RenderElement
+	tag="div"
+	{render}
+	class={className}
+	{style}
+	state={context.state}
+	bind:ref
+	refs={[registerFieldControlRef, controlRef, setStylesRef]}
+	stateAttributesMapping={sliderStateAttributesMapping}
+	props={controlProps}
+	{children}
+/>

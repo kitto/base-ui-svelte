@@ -494,16 +494,27 @@ export type { SeparatorProps, SeparatorState, SeparatorOrientation } from './sep
 
 export { Slider } from './slider/index.js';
 export type {
-	SliderRootProps,
-	SliderLabelProps,
-	SliderValueProps,
-	SliderControlProps,
-	SliderTrackProps,
-	SliderIndicatorProps,
-	SliderThumbProps,
 	SliderContext,
 	SliderOrientation,
 	SliderValue,
+	SliderRootState,
+	SliderRootProps,
+	SliderRootChangeEventReason,
+	SliderRootChangeEventDetails,
+	SliderRootCommitEventReason,
+	SliderRootCommitEventDetails,
+	SliderLabelState,
+	SliderLabelProps,
+	SliderValueState,
+	SliderValueProps,
+	SliderControlState,
+	SliderControlProps,
+	SliderTrackState,
+	SliderTrackProps,
+	SliderThumbState,
+	SliderThumbProps,
+	SliderIndicatorState,
+	SliderIndicatorProps,
 } from './slider/index.js';
 
 export { Switch, SwitchRootDataAttributes, SwitchThumbDataAttributes } from './switch/index.js';

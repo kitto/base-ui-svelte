@@ -62,6 +62,16 @@ The API parity script reads this file.
 
 - `SeparatorOrientation` is also exported, as an alias of `Orientation`. Kept for base-ui-svelte compatibility.
 
+## Slider
+
+- `Slider.Root` `value` is bindable (PORTING.md). On change the new value is also written to the prop unless `onValueChange` cancels it; Base UI leaves the prop to the parent.
+- `Slider.Thumb` forwards `onfocus`, `onblur`, `onkeydown` and `tabindex` (Svelte's DOM prop names) to its nested input, where Base UI takes `onFocus`, `onBlur`, `onKeyDown` and `tabIndex`. React's `onChange` on that input is the DOM `input` event.
+- `Slider.Thumb` `inputRef` is a bindable element, not a React ref.
+- `Slider.Value` `children` is a snippet that receives `(formattedValues, values)`, as Base UI's render function does. base-ui-svelte passed `(formattedValue, value)`.
+- `Slider.Thumb` and `Slider.Indicator` treat the render before mount as hydrating, in place of React's `useIsHydrating`. With `thumbAlignment="edge"` a client-only mount keeps the thumb and indicator hidden until mount, where Base UI shows them on the first client render; both end visible at the same position.
+- `SliderContext` is also exported: the root context type. Its base-ui-svelte shape (`percentage`, `claimThumbIndex`, `setThumbValue`, …) is gone. `SliderOrientation` and `SliderValue` stay as type aliases.
+- base-ui-svelte's parts differed and now follow Base UI: the thumb is a `<div>` around an `input type="range"` that carries the slider semantics (was a `<span role="slider">`), `Slider.Value` is an `<output>` (was a `<span>`), `Slider.Label` is a `<div>`, the root no longer sets `dir`, and `thumbCollisionBehavior` defaults to `push` (was `none`).
+
 ## Switch
 
 - `Switch.Root` `checked` is bindable (PORTING.md). On change the new value is also written to the prop unless `onCheckedChange` cancels it; Base UI leaves the prop to the parent.

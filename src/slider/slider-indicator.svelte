@@ -1,51 +1,113 @@
+<!--
+	Ported from mui/base-ui packages/react/src/slider/indicator/SliderIndicator.tsx @ v1.9.0
+	Svelte: React's `useIsHydrating` has no counterpart; the indicator treats the render before
+	mount as hydrating, as `PrehydrationScript` does.
+-->
+<script lang="ts" module>
+	function getIndicatorStyles(
+		vertical: boolean,
+		range: boolean,
+		inset: boolean,
+		start: number | undefined,
+		end: number | undefined,
+		forceHidden: boolean,
+	): Record<string, unknown> {
+		const styles: Record<string, unknown> = {
+			visibility:
+				forceHidden || (inset && (start === undefined || (range && end === undefined)))
+					? 'hidden'
+					: undefined,
+			position: vertical ? 'absolute' : 'relative',
+			[vertical ? 'width' : 'height']: 'inherit',
+		};
+
+		let startValue: string = `${start ?? 0}%`;
+		let sizeValue: string = `${(end ?? 0) - (start ?? 0)}%`;
+
+		if (inset) {
+			styles['--start-position'] = startValue;
+			startValue = 'var(--start-position)';
+
+			if (range) {
+				styles['--relative-size'] = sizeValue;
+				sizeValue = 'var(--relative-size)';
+			}
+		}
+
+		styles[vertical ? 'bottom' : 'insetInlineStart'] = range ? startValue : 0;
+		styles[vertical ? 'height' : 'width'] = range ? sizeValue : startValue;
+
+		return styles;
+	}
+</script>
+
 <script lang="ts">
-	import { getContext } from 'svelte';
-	import { SLIDER_CONTEXT } from '../internal/context-keys.js';
-	import { legacyMergeProps as mergeProps } from '../internal/legacy-merge-props.js';
-	import type { SliderContext, SliderIndicatorProps } from './types.js';
+	import { onMount } from 'svelte';
+	import { valueToPercent } from '../base/react/utils/valueToPercent.js';
+	import { useSliderRootContext } from '../base/react/slider/root/SliderRootContext.js';
+	import { sliderStateAttributesMapping } from '../base/react/slider/root/stateAttributesMapping.js';
+	import { mergeProps } from '../internal/merge-props.js';
+	import RenderElement from '../internal/render-element.svelte';
+	import type { SliderIndicatorProps } from './types.js';
 
-	let { class: className, style, children, ...rest }: SliderIndicatorProps = $props();
+	/**
+	 * Visualizes the current value of the slider.
+	 * Renders a `<div>` element.
+	 *
+	 * Documentation: [Base UI Slider](https://base-ui.com/react/components/slider)
+	 */
+	let {
+		render,
+		class: className,
+		style: styleProp,
+		ref = $bindable(null),
+		children,
+		...elementProps
+	}: SliderIndicatorProps = $props();
 
-	const ctx = getContext<SliderContext>(SLIDER_CONTEXT);
+	const context = useSliderRootContext();
 
-	const indicatorStyle = $derived.by(() => {
-		const start = ctx.percentageStart;
-		const end = ctx.percentageEnd;
-		const size = Math.max(0, end - start);
-		const parts: string[] = [];
-		if (ctx.orientation === 'horizontal') {
-			if (ctx.direction === 'rtl') {
-				parts.push(`right:${start}%`, `width:${size}%`, 'height:100%');
-			} else {
-				parts.push(`left:${start}%`, `width:${size}%`, 'height:100%');
-			}
-		} else {
-			parts.push(`bottom:${start}%`, `height:${size}%`, 'width:100%');
-		}
-		if (typeof style === 'string' && style.length > 0) {
-			parts.push(style);
-		} else if (typeof style === 'object' && style !== null) {
-			for (const [key, value] of Object.entries(style)) {
-				if (value != null && value !== '') {
-					parts.push(`${key}:${value}`);
-				}
-			}
-		}
-		return parts.join(';');
+	let isHydrating = $state(true);
+
+	onMount(() => {
+		isHydrating = false;
 	});
 
-	const indicatorProps: Record<string, unknown> = $derived(
-		mergeProps(rest, {
-			class: className,
-			style: indicatorStyle,
-			'data-disabled': ctx.disabled ? '' : undefined,
-			'data-orientation': ctx.orientation,
-		}),
+	const indicatorStyle = $derived.by(() => {
+		const { indicatorPosition, inset, max, min, orientation, renderBeforeHydration, values } =
+			context;
+		const vertical = orientation === 'vertical';
+		const range = values.length > 1;
+
+		return getIndicatorStyles(
+			vertical,
+			range,
+			inset,
+			inset ? indicatorPosition[0] : valueToPercent(values[0], min, max),
+			inset ? indicatorPosition[1] : valueToPercent(values[values.length - 1], min, max),
+			inset && renderBeforeHydration && isHydrating,
+		);
+	});
+
+	const indicatorProps = $derived(
+		mergeProps(
+			{
+				'data-base-ui-slider-indicator': context.renderBeforeHydration ? '' : undefined,
+				style: indicatorStyle,
+			},
+			elementProps,
+		),
 	);
 </script>
 
-<div {...indicatorProps}>
-	{#if children}
-		{@render children()}
-	{/if}
-</div>
+<RenderElement
+	tag="div"
+	{render}
+	class={className}
+	style={styleProp}
+	state={context.state}
+	bind:ref
+	stateAttributesMapping={sliderStateAttributesMapping}
+	props={indicatorProps}
+	{children}
+/>

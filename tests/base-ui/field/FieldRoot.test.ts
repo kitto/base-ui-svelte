@@ -771,8 +771,7 @@ describe('<Field.Root />', () => {
 			expect(control).toHaveAttribute('aria-invalid', 'true');
 		});
 
-		// PENDING(select), PENDING(slider): needs those modules
-		// at 1.9 with Field integration.
+		// PENDING(select): needs Select at 1.9 with Field integration.
 		// oxlint-disable-next-line vitest/no-disabled-tests
 		it.skip('receives all form values as the 2nd argument', async () => {
 			const validateSpy = vi.fn();
@@ -908,7 +907,7 @@ describe('<Field.Root />', () => {
 			expect(onSubmit).toHaveBeenCalledTimes(2);
 		});
 
-		// PENDING(select), PENDING(slider): needs Select and Slider at 1.9 with Field integration.
+		// PENDING(select): needs Select at 1.9 with Field integration.
 		// oxlint-disable-next-line vitest/no-disabled-tests
 		it.skip('submits the replacement control value when swapping field-aware controls', async () => {
 			const handleSubmit = vi.fn();
