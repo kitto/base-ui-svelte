@@ -1,30 +1,47 @@
+<!-- Ported from mui/base-ui packages/react/src/scroll-area/corner/ScrollAreaCorner.tsx @ v1.9.0 -->
 <script lang="ts">
-	import { getContext } from 'svelte';
-	import { SCROLL_AREA_CONTEXT } from '../internal/context-keys.js';
-	import { legacyMergeProps as mergeProps } from '../internal/legacy-merge-props.js';
-	import type { ScrollAreaContext, ScrollAreaCornerProps } from './types.js';
+	import { useScrollAreaRootContext } from '../base/react/scroll-area/root/ScrollAreaRootContext.svelte.js';
+	import { mergeProps } from '../internal/merge-props.js';
+	import RenderElement from '../internal/render-element.svelte';
+	import type { ScrollAreaCornerProps, ScrollAreaCornerState } from './types.js';
 
-	let { class: className, style, children, ...rest }: ScrollAreaCornerProps = $props();
+	let {
+		render,
+		class: className,
+		style,
+		ref = $bindable(null),
+		children,
+		...elementProps
+	}: ScrollAreaCornerProps = $props();
 
-	const ctx = getContext<ScrollAreaContext>(SCROLL_AREA_CONTEXT);
+	const root = useScrollAreaRootContext();
+	const { cornerRef } = root;
 
-	const cornerProps: Record<string, unknown> = $derived(
-		mergeProps(rest, {
-			class: className,
-			style,
-			'data-scrolling': ctx.scrolling ? '' : undefined,
-			'aria-hidden': 'true',
-			onpointerdown: (event: PointerEvent) => {
-				if (event.button === 0) {
-					event.preventDefault();
-				}
-			},
-		}),
-	);
+	const cornerState: ScrollAreaCornerState = {};
 </script>
 
-<div {...cornerProps}>
-	{#if children}
-		{@render children()}
-	{/if}
-</div>
+{#if !root.hiddenState.corner}
+	<RenderElement
+		tag="div"
+		{render}
+		class={className}
+		{style}
+		state={cornerState}
+		bind:ref
+		refs={[cornerRef]}
+		props={mergeProps(
+			{
+				'aria-hidden': true,
+				style: {
+					position: 'absolute',
+					bottom: 0,
+					insetInlineEnd: 0,
+					width: root.cornerSize.width,
+					height: root.cornerSize.height,
+				},
+			},
+			elementProps,
+		)}
+		{children}
+	/>
+{/if}

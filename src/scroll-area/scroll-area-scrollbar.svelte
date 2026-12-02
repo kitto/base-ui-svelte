@@ -1,97 +1,232 @@
+<!-- Ported from mui/base-ui packages/react/src/scroll-area/scrollbar/ScrollAreaScrollbar.tsx @ v1.9.0 -->
 <script lang="ts">
-	import { getContext, setContext } from 'svelte';
-	import { SCROLL_AREA_CONTEXT } from '../internal/context-keys.js';
-	import { legacyMergeProps as mergeProps } from '../internal/legacy-merge-props.js';
-	import { SCROLLBAR_CONTEXT } from './scrollbar-context.js';
-	import type { ScrollAreaContext, ScrollAreaScrollbarProps, ScrollbarContext } from './types.js';
+	import { untrack } from 'svelte';
+	import { addEventListener } from '../base/utils/addEventListener.js';
+	import { contains, getTarget } from '../base/react/floating-ui-react/utils/element.js';
+	import { useScrollAreaRootContext } from '../base/react/scroll-area/root/ScrollAreaRootContext.svelte.js';
+	import { setScrollAreaScrollbarContext } from '../base/react/scroll-area/scrollbar/ScrollAreaScrollbarContext.svelte.js';
+	import { getOffset } from '../base/react/scroll-area/utils/getOffset.js';
+	import { useDirection } from '../base/react/internals/direction-context/DirectionContext.svelte.js';
+	import { scrollAreaStateAttributesMapping } from '../base/react/scroll-area/root/stateAttributes.js';
+	import * as ScrollAreaRootCssVars from '../base/react/scroll-area/root/ScrollAreaRootCssVars.js';
+	import * as ScrollAreaScrollbarCssVars from '../base/react/scroll-area/scrollbar/ScrollAreaScrollbarCssVars.js';
+	import { mergeProps } from '../internal/merge-props.js';
+	import RenderElement from '../internal/render-element.svelte';
+	import type { ScrollAreaScrollbarProps, ScrollAreaScrollbarState } from './types.js';
 
 	let {
+		render,
+		class: className,
 		orientation = 'vertical',
 		keepMounted = false,
-		class: className,
 		style,
+		ref = $bindable(null),
 		children,
-		...rest
+		...elementProps
 	}: ScrollAreaScrollbarProps = $props();
 
-	const ctx = getContext<ScrollAreaContext>(SCROLL_AREA_CONTEXT);
+	const root = useScrollAreaRootContext();
+	const {
+		scrollbarYRef,
+		scrollbarXRef,
+		viewportRef,
+		thumbYRef,
+		thumbXRef,
+		handlePointerDown,
+		handlePointerUp,
+		handleScroll,
+		disableViewportSnap,
+		rootId,
+	} = root;
 
-	setContext(SCROLLBAR_CONTEXT, {
-		get orientation() {
-			return orientation;
-		},
-	} satisfies ScrollbarContext);
+	const vertical = $derived(orientation === 'vertical');
 
-	let trackEl: HTMLDivElement | undefined = $state();
-
-	const hasOverflow = $derived.by(() => {
-		const m = ctx.metrics;
-		if (orientation === 'vertical') return m.scrollHeight > m.clientHeight;
-		return m.scrollWidth > m.clientWidth;
+	const scrollbarState: ScrollAreaScrollbarState = $derived({
+		...root.viewportState,
+		hovering: root.hovering,
+		scrolling: vertical ? root.scrollingY : root.scrollingX,
+		orientation,
 	});
 
-	function onPointerDown(event: PointerEvent): void {
-		if (event.button === 0) {
-			event.preventDefault();
-		}
-		if (event.button !== 0 || !trackEl) return;
-		const target = event.target;
-		if (!(target instanceof Element)) return;
-		if (target.closest('[data-slot="scroll-area-thumb"]')) return;
+	const getDirection = useDirection();
+	const direction = $derived(getDirection());
+	const hideTrackUntilMeasured = $derived(!root.hasMeasuredScrollbar && !keepMounted);
+	const isHidden = $derived(vertical ? root.hiddenState.y : root.hiddenState.x);
+	const shouldRender = $derived(keepMounted || !isHidden);
 
-		const rect = trackEl.getBoundingClientRect();
-		const { metrics } = ctx;
-
-		if (orientation === 'vertical') {
-			const clickRatio = rect.height === 0 ? 0 : (event.clientY - rect.top) / rect.height;
-			const maxScroll = Math.max(0, metrics.scrollHeight - metrics.clientHeight);
-			ctx.scrollTo({ top: clickRatio * maxScroll });
-		} else {
-			const clickRatio = rect.width === 0 ? 0 : (event.clientX - rect.left) / rect.width;
-			const maxScroll = Math.max(0, metrics.scrollWidth - metrics.clientWidth);
-			ctx.scrollTo({ left: clickRatio * maxScroll });
-		}
-	}
-
-	const scrollbarStyle = $derived.by(() => {
-		const parts = ['position:absolute', 'touch-action:none'];
-		if (orientation === 'vertical') {
-			parts.push('top:0', 'bottom:0', 'inset-inline-end:0');
-		} else {
-			parts.push('bottom:0', 'inset-inline-start:0', 'inset-inline-end:0');
-		}
-		if (typeof style === 'string' && style.length > 0) {
-			parts.push(style);
-		} else if (typeof style === 'object' && style !== null) {
-			for (const [key, value] of Object.entries(style)) {
-				if (value != null && value !== '') {
-					parts.push(`${key}:${value}`);
-				}
+	// `React.useEffect(…, [direction, handleScroll, vertical, …, shouldRender, viewportRef])`
+	$effect(() => {
+		const deps = { direction, vertical, shouldRender };
+		return untrack(() => {
+			if (!deps.shouldRender) {
+				return undefined;
 			}
-		}
-		return parts.join(';');
+
+			const viewportEl = viewportRef.current;
+			const scrollbarEl = deps.vertical ? scrollbarYRef.current : scrollbarXRef.current;
+
+			if (!scrollbarEl) {
+				return undefined;
+			}
+
+			function handleWheel(event: WheelEvent) {
+				if (!viewportEl || event.ctrlKey) {
+					return;
+				}
+
+				const horizontal = !deps.vertical;
+				const scrollProperty = horizontal ? 'scrollLeft' : 'scrollTop';
+				const delta = horizontal ? event.deltaX : event.deltaY;
+				if (delta === 0) {
+					return;
+				}
+
+				const maxScroll = horizontal
+					? viewportEl.scrollWidth - viewportEl.clientWidth
+					: viewportEl.scrollHeight - viewportEl.clientHeight;
+				// RTL horizontal scrolling uses a negative `scrollLeft` range, from 0 to `-maxScroll`.
+				const minScroll = horizontal && deps.direction === 'rtl' ? -maxScroll : 0;
+				const maxScrollValue = horizontal && deps.direction === 'rtl' ? 0 : maxScroll;
+				const scrollValue = viewportEl[scrollProperty];
+
+				// At an edge (or with no overflow), let the wheel event chain to the
+				// parent/page instead of swallowing it via `preventDefault`.
+				if (
+					(scrollValue <= minScroll && delta < 0) ||
+					(scrollValue >= maxScrollValue && delta > 0)
+				) {
+					return;
+				}
+
+				event.preventDefault();
+
+				viewportEl[scrollProperty] = Math.min(
+					maxScrollValue,
+					Math.max(minScroll, scrollValue + delta),
+				);
+
+				handleScroll({ x: viewportEl.scrollLeft, y: viewportEl.scrollTop });
+			}
+
+			return addEventListener(scrollbarEl, 'wheel', handleWheel, { passive: false });
+		});
 	});
 
-	const scrollbarProps: Record<string, unknown> = $derived(
-		mergeProps(rest, {
-			class: className,
-			style: scrollbarStyle,
-			'data-orientation': orientation,
-			'data-scrolling': ctx.scrolling ? '' : undefined,
-			'aria-hidden': 'true',
-			onpointerdown: onPointerDown,
-		}),
-	);
+	const ownProps = $derived({
+		...(rootId && { 'data-id': `${rootId}-scrollbar` }),
+		'aria-hidden': true,
+		onpointerdown(event: PointerEvent) {
+			if (event.button !== 0) {
+				return;
+			}
+
+			const target = getTarget(event) as Element | null;
+			const thumbEl = vertical ? thumbYRef.current : thumbXRef.current;
+
+			// Ignore clicks on thumb, including cases where React retargets the
+			// synthetic event to the track host across a shadow boundary.
+			if (thumbEl && contains(thumbEl, target)) {
+				return;
+			}
+
+			const viewportEl = viewportRef.current;
+			if (!viewportEl) {
+				return;
+			}
+
+			const scrollbarEl = vertical ? scrollbarYRef.current : scrollbarXRef.current;
+
+			if (!thumbEl || !scrollbarEl) {
+				return;
+			}
+
+			const axis = vertical ? 'y' : 'x';
+			const thumbOffset = getOffset(thumbEl, 'margin', axis);
+			const scrollbarOffset = getOffset(scrollbarEl, 'padding', axis);
+			const thumbSizePx = vertical ? thumbEl.offsetHeight : thumbEl.offsetWidth;
+			const trackRect = scrollbarEl.getBoundingClientRect();
+			const clickPosition = vertical
+				? event.clientY - trackRect.top - thumbSizePx / 2 - scrollbarOffset + thumbOffset / 2
+				: event.clientX - trackRect.left - thumbSizePx / 2 - scrollbarOffset + thumbOffset / 2;
+
+			const scrollableSize = vertical ? viewportEl.scrollHeight : viewportEl.scrollWidth;
+			const viewportSize = vertical ? viewportEl.clientHeight : viewportEl.clientWidth;
+			const trackSize = vertical ? scrollbarEl.offsetHeight : scrollbarEl.offsetWidth;
+
+			const maxThumbOffset = trackSize - thumbSizePx - scrollbarOffset - thumbOffset;
+			// A short or heavily padded track can drive `maxThumbOffset` to zero or
+			// negative once the thumb hits its `MIN_THUMB_SIZE` floor. Dividing by it
+			// would yield a non-finite (`Infinity`/`NaN`) or inverted scroll position.
+			if (maxThumbOffset <= 0) {
+				return;
+			}
+
+			const scrollRatio = clickPosition / maxThumbOffset;
+			const maxScrollDistance = scrollableSize - viewportSize;
+
+			// Disable snapping before the jump-to-click assignment, or the
+			// assigned position quantizes to the nearest snap point and the thumb
+			// stays offset from the pointer for the whole drag. `handlePointerDown`
+			// below re-runs this as a guarded no-op for the thumb-drag path.
+			disableViewportSnap();
+
+			if (vertical) {
+				viewportEl.scrollTop = scrollRatio * maxScrollDistance;
+			} else if (direction === 'rtl') {
+				viewportEl.scrollLeft = -(1 - scrollRatio) * maxScrollDistance;
+			} else {
+				viewportEl.scrollLeft = scrollRatio * maxScrollDistance;
+			}
+
+			handleScroll({ x: viewportEl.scrollLeft, y: viewportEl.scrollTop });
+
+			handlePointerDown(event);
+		},
+		// Native scrollbars don't move focus when pressed, whichever button is used.
+		// Handled here rather than on the thumb so the bubbled press covers both.
+		onmousedown(event: MouseEvent) {
+			event.preventDefault();
+		},
+		onpointerup: handlePointerUp,
+		// Mirror `onPointerUp` so a browser-cancelled gesture on the track (no thumb
+		// child captures the pointer) still clears the drag state.
+		onpointercancel: handlePointerUp,
+		style: {
+			position: 'absolute',
+			touchAction: 'none',
+			WebkitUserSelect: 'none',
+			userSelect: 'none',
+			visibility: hideTrackUntilMeasured ? 'hidden' : undefined,
+			...(vertical
+				? {
+						top: 0,
+						bottom: `var(${ScrollAreaRootCssVars.scrollAreaCornerHeight})`,
+						insetInlineEnd: 0,
+						[ScrollAreaScrollbarCssVars.scrollAreaThumbHeight]: `${root.thumbSize.height}px`,
+					}
+				: {
+						insetInlineStart: 0,
+						insetInlineEnd: `var(${ScrollAreaRootCssVars.scrollAreaCornerWidth})`,
+						bottom: 0,
+						[ScrollAreaScrollbarCssVars.scrollAreaThumbWidth]: `${root.thumbSize.width}px`,
+					}),
+		},
+	});
+
+	setScrollAreaScrollbarContext(() => orientation);
 </script>
 
-{#if hasOverflow || keepMounted}
-	<div
-		bind:this={trackEl}
-		{...scrollbarProps}
-		hidden={!hasOverflow && keepMounted ? true : undefined}
-	>
-		{#if children}
-			{@render children()}
-		{/if}
-	</div>
+{#if shouldRender}
+	<RenderElement
+		tag="div"
+		{render}
+		class={className}
+		{style}
+		state={scrollbarState}
+		bind:ref
+		refs={[vertical ? scrollbarYRef : scrollbarXRef]}
+		stateAttributesMapping={scrollAreaStateAttributesMapping}
+		props={mergeProps(ownProps, elementProps)}
+		{children}
+	/>
 {/if}

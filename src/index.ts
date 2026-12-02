@@ -437,13 +437,18 @@ export type {
 export { ScrollArea } from './scroll-area/index.js';
 export type {
 	ScrollAreaRootProps,
+	ScrollAreaRootState,
 	ScrollAreaViewportProps,
+	ScrollAreaViewportState,
 	ScrollAreaContentProps,
+	ScrollAreaContentState,
 	ScrollAreaScrollbarProps,
+	ScrollAreaScrollbarState,
 	ScrollAreaThumbProps,
+	ScrollAreaThumbState,
 	ScrollAreaCornerProps,
+	ScrollAreaCornerState,
 	ScrollAreaContext,
-	ScrollAreaMetrics,
 	ScrollAreaOrientation,
 } from './scroll-area/index.js';
 

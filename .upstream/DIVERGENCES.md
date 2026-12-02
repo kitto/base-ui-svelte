@@ -129,6 +129,13 @@ The API parity script reads this file.
 - `createHandle` is also exported at the module root as an alias of `createPreviewCardHandle`. `PreviewCard.createHandle` is unchanged.
 - `PreviewCardContext` is also exported: the root context type. Kept for base-ui-svelte compatibility.
 
+## ScrollArea
+
+- The style element that hides the native scrollbar is rendered through `<svelte:head>`. Base UI renders `<style href precedence>`, which React 19 hoists into the head and deduplicates; here each Root adds its own copy. Same rules and nonce.
+- `disableStyleElements` from the CSP provider is not read yet: the style element always renders. PENDING(csp-provider).
+- `ScrollAreaContext` is also exported: the root context type. Kept for base-ui-svelte compatibility. `ScrollAreaOrientation` is kept for the same reason.
+- `ScrollArea.Root` hover tracking listens for the native `pointerenter`, so a dispatched `pointerover` alone does not set `data-hovering`. React derives `onPointerEnter` from `pointerover`.
+
 ## Tooltip
 
 - `Tooltip.Root` `children` is a snippet that receives `{ payload }`, in place of Base UI's payload render function.

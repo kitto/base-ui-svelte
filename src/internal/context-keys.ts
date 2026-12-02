@@ -39,7 +39,6 @@ export const AUTOCOMPLETE_GROUP_CONTEXT = Symbol('base-ui-svelte.autocomplete-gr
 export const NUMBER_FIELD_CONTEXT = Symbol('base-ui-svelte.number-field');
 export const OTP_FIELD_CONTEXT = Symbol('base-ui-svelte.otp-field');
 export const SLIDER_CONTEXT = Symbol('base-ui-svelte.slider');
-export const SCROLL_AREA_CONTEXT = Symbol('base-ui-svelte.scroll-area');
 export const TOAST_CONTEXT = Symbol('base-ui-svelte.toast');
 export const TOAST_POSITIONER_CONTEXT = Symbol('base-ui-svelte.toast-positioner');
 export const TOOLBAR_CONTEXT = Symbol('base-ui-svelte.toolbar');
