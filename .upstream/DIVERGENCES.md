@@ -10,6 +10,7 @@ The API parity script reads this file.
 - `render` takes a tag name or a snippet `(props, state)`. React elements cannot be cloned in Svelte.
 - DOM event props are lowercase (`onclick`). Svelte's event attribute names. Component callbacks (`onOpenChange`) keep Base UI's names.
 - `ref` is a bindable prop. Svelte has no forwardRef.
+- Internal leave handlers listen to native `pointerleave` and `mouseleave`. React derives them from `pointerout` and `mouseout`, so a dispatched `pointerout` alone reaches them in Base UI and not here. Real pointers fire both, so user-facing behavior matches.
 - Namespaced types (`Dialog.Root.Props`, `Dialog.Root.Actions`) are flat exports (`DialogRootProps`, `DialogRootActions`). Svelte components cannot carry type namespaces.
 
 ## Dialog and AlertDialog
