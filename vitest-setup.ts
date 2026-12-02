@@ -1,6 +1,6 @@
 import '@testing-library/jest-dom/vitest';
 import { cleanup } from '@testing-library/svelte';
-import { afterEach, expect, vi } from 'vitest';
+import { afterEach, beforeEach, expect, vi } from 'vitest';
 import { toHaveNoViolations } from './tests/utils/axe.js';
 import { toBeInaccessible } from './tests/utils/matchers.js';
 import { resetAnimationFrameScheduler } from './src/base/utils/useAnimationFrame.js';
@@ -34,6 +34,20 @@ for (const method of ['warn', 'error'] as const) {
 		original(...args);
 	};
 }
+
+// Not in Base UI's setup. Tests fire synthetic hover events and then yield to the browser, where
+// Chromium can also deliver real `mouseenter` events if the real pointer (left by an earlier
+// test's real hover) rests over a new trigger. That reopened hover popups in CI. Each test starts
+// with the pointer in the viewport's corner, away from rendered content.
+const isJSDOM = typeof window !== 'undefined' && window.navigator?.userAgent?.includes('jsdom');
+beforeEach(async () => {
+	if (isJSDOM) return;
+	const { userEvent } = await import('vitest/browser');
+	await userEvent.hover(document.documentElement, {
+		position: { x: window.innerWidth - 1, y: window.innerHeight - 1 },
+		force: true,
+	});
+});
 
 afterEach(async () => {
 	cleanup();

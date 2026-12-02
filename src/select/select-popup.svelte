@@ -508,6 +508,11 @@
 		return addEventListener(win, 'resize', handleResize);
 	});
 
+	let destroyed = false;
+	$effect(() => () => {
+		destroyed = true;
+	});
+
 	const defaultProps = $derived({
 		...(listElement
 			? {
@@ -525,7 +530,9 @@
 			}
 		},
 		onscroll(event: Event) {
-			if (listElement) {
+			// Svelte: a scroll event can arrive after the popup is destroyed, when its deriveds are
+			// inert and reading them warns. React has detached the handler by then.
+			if (destroyed || listElement) {
 				return;
 			}
 			handleScroll(event.currentTarget as HTMLDivElement);
