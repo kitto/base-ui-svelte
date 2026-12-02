@@ -187,10 +187,16 @@
 		},
 	});
 
+	// `useImperativeHandle(actionsRef, …)`, which also clears the ref on unmount.
 	$effect.pre(() => {
-		if (actionsRef) {
-			actionsRef.current = { validate: validateFieldControl };
+		const ref = actionsRef;
+		if (!ref) {
+			return undefined;
 		}
+		ref.current = { validate: validateFieldControl };
+		return () => {
+			ref.current = null;
+		};
 	});
 
 	setFieldRootContext({

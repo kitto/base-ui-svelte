@@ -411,11 +411,13 @@
 				name: context.name,
 				// Svelte: React's `onChange` on an input is the DOM `input` event.
 				oninput(event: Event) {
-					context.handleInputChange(
-						(event.currentTarget as HTMLInputElement).valueAsNumber,
-						index,
-						event,
-					);
+					const input = event.currentTarget as HTMLInputElement;
+					context.handleInputChange(input.valueAsNumber, index, event);
+					// PORT: React writes a controlled input's value back after a change it didn't
+					// apply. Svelte writes `value` only when it changes, so put it back here.
+					if (thumbValue !== undefined && input.valueAsNumber !== thumbValue) {
+						input.value = String(thumbValue);
+					}
 				},
 				onfocus(event: FocusEvent) {
 					const isRestoringFocusVisible = restoringFocusVisibleRef.current;

@@ -63,7 +63,11 @@ ratio = {k: s / r for k, (r, s) in by_kind.items() if r}
 print('ratio:', ', '.join(f'{k} {v:.2f}' for k, v in ratio.items()))
 
 first = [m for m, v in modules.items() if v.get('group') == 'first-20']
-others = [m for m, v in modules.items() if v.get('group') != 'first-20' and os.path.isdir(os.path.join(BASE, m))]
+others = [
+    m
+    for m, v in modules.items()
+    if v.get('group') != 'first-20' and m not in SHARED and os.path.isdir(os.path.join(BASE, m))
+]
 hardened = {m for m, v in modules.items() if v.get('baseUiVersion')}
 
 
