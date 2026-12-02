@@ -136,6 +136,13 @@ The API parity script reads this file.
 - `ScrollAreaContext` is also exported: the root context type. Kept for base-ui-svelte compatibility. `ScrollAreaOrientation` is kept for the same reason.
 - `ScrollArea.Root` hover tracking listens for the native `pointerenter`, so a dispatched `pointerover` alone does not set `data-hovering`. React derives `onPointerEnter` from `pointerover`.
 
+## Toolbar
+
+- `Toolbar.Root` `children` is a snippet that receives the root state (`{ disabled, orientation }`), as base-ui-svelte passed `{ orientation }`.
+- `Toolbar.Input` `value` is bindable, as in base-ui-svelte. Base UI's input takes only the native `value` attribute. base-ui-svelte's `onValueChange` is removed: Base UI has none, and `oninput` covers it.
+- `Toolbar.Button` with a `render` snippet forwards `disabled` only when it is `true`. React drops `disabled={false}` on a DOM element; a Svelte spread would write `disabled="false"` onto a custom element, which makes it unfocusable.
+- `ToolbarContext` is also exported: the root context type (`{ disabled, orientation }`). Its base-ui-svelte shape (item registry, `moveFocus`, `getTabIndex`) is gone, since navigation runs through the composite root as in Base UI.
+
 ## Tooltip
 
 - `Tooltip.Root` `children` is a snippet that receives `{ payload }`, in place of Base UI's payload render function.

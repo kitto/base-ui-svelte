@@ -1,31 +1,20 @@
+<!-- Ported from mui/base-ui packages/react/src/toolbar/separator/ToolbarSeparator.tsx @ v1.9.0 -->
 <script lang="ts">
-	import { getContext } from 'svelte';
-	import { TOOLBAR_CONTEXT } from '../internal/context-keys.js';
-	import { legacyMergeProps as mergeProps } from '../internal/legacy-merge-props.js';
-	import type { ToolbarContext, ToolbarSeparatorProps } from './types.js';
+	import Separator from '../separator/separator-root.svelte';
+	import { useToolbarRootContext } from '../base/react/toolbar/root/ToolbarRootContext.svelte.js';
+	import type { ToolbarSeparatorProps } from './types.js';
 
-	let {
-		orientation: orientationProp,
-		class: className,
-		style,
-		...rest
-	}: ToolbarSeparatorProps = $props();
+	/**
+	 * A separator element accessible to screen readers.
+	 * Renders a `<div>` element.
+	 *
+	 * Documentation: [Base UI Toolbar](https://base-ui.com/react/components/toolbar)
+	 */
+	let { ref = $bindable(null), ...props }: ToolbarSeparatorProps = $props();
 
-	const ctx = getContext<ToolbarContext>(TOOLBAR_CONTEXT);
-	const orientation = $derived(orientationProp ?? ctx.orientation);
+	const context = useToolbarRootContext();
 
-	const mergedProps: Record<string, unknown> = $derived(
-		mergeProps(rest, {
-			role: 'separator',
-			class: className,
-			style,
-			'aria-orientation': orientation === 'vertical' ? 'vertical' : undefined,
-			'data-orientation': orientation,
-		}),
-	);
+	const orientation = $derived(context.orientation === 'vertical' ? 'horizontal' : 'vertical');
 </script>
 
-<div
-	{...mergedProps}
-	style={typeof mergedProps.style === 'string' ? mergedProps.style : undefined}
-></div>
+<Separator {orientation} {...props} bind:ref />

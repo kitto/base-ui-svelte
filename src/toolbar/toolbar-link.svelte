@@ -1,65 +1,45 @@
-<script lang="ts">
-	import { getContext, hasContext } from 'svelte';
-	import { useId } from '../internal/controllable.svelte.js';
-	import { DIRECTION_CONTEXT, TOOLBAR_CONTEXT } from '../internal/context-keys.js';
-	import { legacyMergeProps as mergeProps } from '../internal/legacy-merge-props.js';
-	import type { DirectionContext } from '../direction-provider/types.js';
-	import type { ToolbarContext, ToolbarLinkProps } from './types.js';
-
-	let { class: className, style, id: idProp, children, ...rest }: ToolbarLinkProps = $props();
-
-	const fallbackId = useId('toolbar-link');
-	const id = $derived(idProp ?? fallbackId);
-
-	const ctx = getContext<ToolbarContext>(TOOLBAR_CONTEXT);
-	const directionContext = hasContext(DIRECTION_CONTEXT)
-		? getContext<DirectionContext>(DIRECTION_CONTEXT)
-		: undefined;
-
-	function onToolbarKeyDown(event: KeyboardEvent): void {
-		const direction = directionContext?.direction ?? 'ltr';
-		const rtl = direction === 'rtl' && ctx.orientation === 'horizontal';
-		const prevKey =
-			ctx.orientation === 'horizontal' ? (rtl ? 'ArrowRight' : 'ArrowLeft') : 'ArrowUp';
-		const nextKey =
-			ctx.orientation === 'horizontal' ? (rtl ? 'ArrowLeft' : 'ArrowRight') : 'ArrowDown';
-		if (event.key === prevKey) {
-			event.preventDefault();
-			ctx.moveFocus(id, -1);
-		} else if (event.key === nextKey) {
-			event.preventDefault();
-			ctx.moveFocus(id, 1);
-		}
-	}
-
-	const mergedProps: Record<string, unknown> = $derived(
-		mergeProps(rest, {
-			id,
-			class: className,
-			style,
-			tabindex: ctx.getTabIndex(id),
-			'data-orientation': ctx.orientation,
-			onfocus: () => {
-				ctx.setActiveId(id);
-			},
-			onkeydown: onToolbarKeyDown,
-		}),
-	);
+<!-- Ported from mui/base-ui packages/react/src/toolbar/link/ToolbarLink.tsx @ v1.9.0 -->
+<script lang="ts" module>
+	const TOOLBAR_LINK_METADATA = {
+		// Links cannot be disabled, but they still occupy a focusable composite item slot.
+		disabled: false,
+		focusableWhenDisabled: true,
+	};
 </script>
 
-<a
-	{...mergedProps}
-	{@attach (element) =>
-		ctx.registerItem({
-			id,
-			element,
-			kind: 'link',
-			disabled: false,
-			focusableWhenDisabled: true,
-		})}
-	style={typeof mergedProps.style === 'string' ? mergedProps.style : undefined}
->
-	{#if children}
-		{@render children()}
-	{/if}
-</a>
+<script lang="ts">
+	import CompositeItem from '../base/react/internals/composite/item/CompositeItem.svelte';
+	import { useToolbarRootContext } from '../base/react/toolbar/root/ToolbarRootContext.svelte.js';
+	import type { ToolbarLinkProps, ToolbarLinkState } from './types.js';
+
+	/**
+	 * A link component.
+	 * Renders an `<a>` element.
+	 *
+	 * Documentation: [Base UI Toolbar](https://base-ui.com/react/components/toolbar)
+	 */
+	let {
+		class: className,
+		render,
+		style,
+		ref = $bindable(null),
+		children,
+		...elementProps
+	}: ToolbarLinkProps = $props();
+
+	const toolbarContext = useToolbarRootContext();
+
+	const state: ToolbarLinkState = $derived({ orientation: toolbarContext.orientation });
+</script>
+
+<CompositeItem
+	tag="a"
+	{render}
+	class={className}
+	{style}
+	metadata={TOOLBAR_LINK_METADATA}
+	{state}
+	bind:ref
+	props={[elementProps]}
+	{children}
+/>

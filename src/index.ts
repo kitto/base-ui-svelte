@@ -584,11 +584,19 @@ export type {
 export { Toolbar } from './toolbar/index.js';
 export type {
 	ToolbarRootProps,
+	ToolbarRootState,
+	ToolbarRootOrientation,
+	ToolbarRootItemMetadata,
 	ToolbarButtonProps,
+	ToolbarButtonState,
 	ToolbarLinkProps,
+	ToolbarLinkState,
 	ToolbarSeparatorProps,
+	ToolbarSeparatorState,
 	ToolbarGroupProps,
+	ToolbarGroupState,
 	ToolbarInputProps,
+	ToolbarInputState,
 	ToolbarContext,
 	ToolbarOrientation,
 } from './toolbar/index.js';

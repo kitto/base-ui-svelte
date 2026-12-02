@@ -349,21 +349,12 @@ describe('<ToggleGroup />', () => {
 		}
 
 		// oxlint-disable-next-line vitest/expect-expect -- the assertions are in runCase
-		it.each([['standalone', false]] as const)(
-			'preserves selection and roving focus when %s',
-			async (_label, inToolbar) => {
-				await runCase(inToolbar);
-			},
-		);
-
-		// PENDING(toolbar): needs Toolbar.Root and Toolbar.Group at 1.9 to set the toolbar contexts.
-		// oxlint-disable-next-line vitest/no-disabled-tests, vitest/expect-expect
-		it.skip.each([['nested in Toolbar.Group', true]] as const)(
-			'preserves selection and roving focus when %s',
-			async (_label, inToolbar) => {
-				await runCase(inToolbar);
-			},
-		);
+		it.each([
+			['standalone', false],
+			['nested in Toolbar.Group', true],
+		] as const)('preserves selection and roving focus when %s', async (_label, inToolbar) => {
+			await runCase(inToolbar);
+		});
 	});
 
 	describe.skipIf(isJSDOM)('keyboard interactions', () => {

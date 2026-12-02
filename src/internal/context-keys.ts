@@ -41,7 +41,6 @@ export const OTP_FIELD_CONTEXT = Symbol('base-ui-svelte.otp-field');
 export const SLIDER_CONTEXT = Symbol('base-ui-svelte.slider');
 export const TOAST_CONTEXT = Symbol('base-ui-svelte.toast');
 export const TOAST_POSITIONER_CONTEXT = Symbol('base-ui-svelte.toast-positioner');
-export const TOOLBAR_CONTEXT = Symbol('base-ui-svelte.toolbar');
 export const FIELD_CONTEXT = Symbol('base-ui-svelte.field');
 export const FIELD_ITEM_CONTEXT = Symbol('base-ui-svelte.field-item');
 export const FIELDSET_CONTEXT = Symbol('base-ui-svelte.fieldset');
