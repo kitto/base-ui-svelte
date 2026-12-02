@@ -515,6 +515,23 @@ describe('<Slider.Thumb />', () => {
 				fireEvent.input(slider, { target: { value: '1e-7' } });
 				expect(slider).toHaveAttribute('aria-valuenow', '1e-7');
 			});
+
+			// Svelte: React writes a controlled input's value back after a rejected change. Svelte
+			// writes `value` only when it changes, so the thumb puts it back itself.
+			it('restores the input value when the change is canceled', async () => {
+				await render(svelte`
+					<Slider.Root defaultValue={50} onValueChange={(_value, details) => details.cancel()}>
+						<Slider.Control>
+							<Slider.Thumb />
+						</Slider.Control>
+					</Slider.Root>
+				`);
+
+				const slider = screen.getByRole<HTMLInputElement>('slider');
+				fireEvent.input(slider, { target: { value: '60' } });
+				expect(slider).toHaveAttribute('aria-valuenow', '50');
+				expect(slider.value).toBe('50');
+			});
 		});
 	});
 

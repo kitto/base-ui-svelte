@@ -11,45 +11,60 @@ describe('useLabel', () => {
 			<script lang="ts">
 				let { labelType } = $props();
 			</script>
-			<Field.Root name="country">
-				{#if labelType === 'Field.Label'}
-					<Field.Label nativeLabel={false} render="div">Country</Field.Label>
-				{/if}
-				<Select.Root>
-					{#if labelType === 'Select.Label'}
-						<Select.Label>Country</Select.Label>
+			{#if labelType === 'Combobox.Label'}
+				<Field.Root name="country">
+					<Combobox.Root>
+						<Combobox.Label>Country</Combobox.Label>
+						<Combobox.Trigger id="country">Choose a country</Combobox.Trigger>
+						<Combobox.Portal>
+							<Combobox.Positioner>
+								<Combobox.Popup>
+									<Combobox.Input aria-label="Search countries" />
+									<Combobox.List>
+										<Combobox.Item value="fr">France</Combobox.Item>
+									</Combobox.List>
+								</Combobox.Popup>
+							</Combobox.Positioner>
+						</Combobox.Portal>
+					</Combobox.Root>
+				</Field.Root>
+			{:else}
+				<Field.Root name="country">
+					{#if labelType === 'Field.Label'}
+						<Field.Label nativeLabel={false} render="div">Country</Field.Label>
 					{/if}
-					<Select.Trigger id="country">Choose a country</Select.Trigger>
-					<Select.Portal>
-						<Select.Positioner>
-							<Select.Popup>
-								<Select.List>
-									<Select.Item value="fr">
-										<Select.ItemText>France</Select.ItemText>
-									</Select.Item>
-								</Select.List>
-							</Select.Popup>
-						</Select.Positioner>
-					</Select.Portal>
-				</Select.Root>
-			</Field.Root>
+					<Select.Root>
+						{#if labelType === 'Select.Label'}
+							<Select.Label>Country</Select.Label>
+						{/if}
+						<Select.Trigger id="country">Choose a country</Select.Trigger>
+						<Select.Portal>
+							<Select.Positioner>
+								<Select.Popup>
+									<Select.List>
+										<Select.Item value="fr">
+											<Select.ItemText>France</Select.ItemText>
+										</Select.Item>
+									</Select.List>
+								</Select.Popup>
+							</Select.Positioner>
+						</Select.Portal>
+					</Select.Root>
+				</Field.Root>
+			{/if}
 		`;
 
-		// PENDING(combobox): the Combobox.Label cases below are skipped until Combobox is at Base UI 1.9.
-		it.skipIf(labelType === 'Combobox.Label')(
-			'focuses the trigger without opening the popup in the document',
-			async () => {
-				const { user } = await render(TestControl, { props: { labelType } });
-				const trigger = screen.getByRole('combobox', { name: 'Country' });
+		it('focuses the trigger without opening the popup in the document', async () => {
+			const { user } = await render(TestControl, { props: { labelType } });
+			const trigger = screen.getByRole('combobox', { name: 'Country' });
 
-				await user.click(screen.getByText('Country'));
+			await user.click(screen.getByText('Country'));
 
-				expect(trigger).toHaveFocus();
-				expect(trigger).toHaveAttribute('aria-expanded', 'false');
-			},
-		);
+			expect(trigger).toHaveFocus();
+			expect(trigger).toHaveAttribute('aria-expanded', 'false');
+		});
 
-		it.skipIf(labelType === 'Combobox.Label').each([false, true])(
+		it.each([false, true])(
 			'focuses the trigger in its shadow root without opening the popup (outer matching ID: %s)',
 			async (outerMatchingId) => {
 				const host = document.createElement('div');
@@ -124,13 +139,86 @@ describe('useLabel', () => {
 		}
 	});
 
-	// PENDING(combobox): needs Combobox.Label at Base UI 1.9.
-	// oxlint-disable-next-line vitest/no-disabled-tests
-	it.skip('focuses a control in the light DOM from a label in a shadow root', () => {});
+	// Svelte: `ReactDOM.createPortal(child, container)` is an attachment that moves a wrapper
+	// element holding the child into `container`.
+	it('focuses a control in the light DOM from a label in a shadow root', async () => {
+		const host = document.createElement('div');
+		const shadowRoot = host.attachShadow({ mode: 'open' });
+		const container = document.createElement('div');
+		shadowRoot.appendChild(container);
+		document.body.appendChild(host);
 
-	// PENDING(combobox): needs Combobox.Label at Base UI 1.9.
-	// oxlint-disable-next-line vitest/no-disabled-tests
-	it.skip('focuses a control in an ancestor shadow root from a label in a nested shadow root', () => {});
+		try {
+			const { user, unmount } = await render(
+				svelte`
+					<script lang="ts">
+						let { container } = $props();
+						const portal = (target: Element) => (node: Element) => {
+							target.appendChild(node);
+							return () => node.remove();
+						};
+					</script>
+					<Combobox.Root>
+						<div {@attach portal(container)}><Combobox.Label>Country</Combobox.Label></div>
+						<Combobox.Trigger id="country">Choose a country</Combobox.Trigger>
+					</Combobox.Root>
+				`,
+				{ props: { container } },
+			);
+
+			try {
+				await user.click(within(container).getByText('Country'));
+
+				expect(screen.getByRole('combobox')).toHaveFocus();
+			} finally {
+				unmount();
+			}
+		} finally {
+			host.remove();
+		}
+	});
+
+	it('focuses a control in an ancestor shadow root from a label in a nested shadow root', async () => {
+		const outerHost = document.createElement('div');
+		const outerShadowRoot = outerHost.attachShadow({ mode: 'open' });
+		const outerContainer = document.createElement('div');
+		const innerHost = document.createElement('div');
+		const innerContainer = document.createElement('div');
+		innerHost.attachShadow({ mode: 'open' }).appendChild(innerContainer);
+		outerShadowRoot.append(outerContainer, innerHost);
+		document.body.appendChild(outerHost);
+
+		try {
+			const { user, unmount } = await render(
+				svelte`
+					<script lang="ts">
+						let { innerContainer, outerContainer } = $props();
+						const portal = (target: Element) => (node: Element) => {
+							target.appendChild(node);
+							return () => node.remove();
+						};
+					</script>
+					<Combobox.Root>
+						<div {@attach portal(innerContainer)}><Combobox.Label>Country</Combobox.Label></div>
+						<div {@attach portal(outerContainer)}>
+							<Combobox.Trigger id="country">Choose a country</Combobox.Trigger>
+						</div>
+					</Combobox.Root>
+				`,
+				{ props: { innerContainer, outerContainer } },
+			);
+
+			try {
+				await user.click(within(innerContainer).getByText('Country'));
+
+				expect(outerShadowRoot.activeElement).toBe(within(outerContainer).getByRole('combobox'));
+			} finally {
+				unmount();
+			}
+		} finally {
+			outerHost.remove();
+		}
+	});
 
 	it('does not throw when a label is clicked in a detached React root', async () => {
 		const container = document.createElement('div');

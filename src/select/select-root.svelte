@@ -632,7 +632,9 @@
 	aria-hidden="true"
 />
 {#if hiddenInputValues}
-	{#each hiddenInputValues as hiddenValue (hiddenValue)}
+	<!-- PORT: React keys these by the serialized value and only warns on a duplicate. A keyed
+	     each block throws on one, and two values can serialize alike, so these are not keyed. -->
+	{#each hiddenInputValues as hiddenValue}
 		<input type="hidden" {form} {name} value={hiddenValue} {disabled} />
 	{/each}
 {/if}

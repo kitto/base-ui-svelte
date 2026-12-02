@@ -834,10 +834,7 @@ describe('<Popover.Root />', () => {
 					});
 				});
 
-				// PENDING(combobox): the snapshot Combobox does not join the popover's floating tree, so it
-				// neither closes with its parent nor counts as inside it.
-				// oxlint-disable-next-line vitest/no-disabled-tests
-				it.skip('closes a nested combobox popup when tabbing out of the popover', async () => {
+				it('closes a nested combobox popup when tabbing out of the popover', async () => {
 					const { user } = await render(
 						svelte`
 							<script lang="ts">let { TestPopover } = $props();</script>
@@ -892,10 +889,7 @@ describe('<Popover.Root />', () => {
 					});
 				});
 
-				// PENDING(combobox): the snapshot Combobox does not join the popover's floating tree, so it
-				// neither closes with its parent nor counts as inside it.
-				// oxlint-disable-next-line vitest/no-disabled-tests
-				it.skip('closes a nested combobox popup when tabbing backward to the trigger', async () => {
+				it('closes a nested combobox popup when tabbing backward to the trigger', async () => {
 					const { user } = await render(
 						svelte`
 							<script lang="ts">let { TestPopover } = $props();</script>
@@ -2185,15 +2179,13 @@ describe('<Popover.Root />', () => {
 				expect(screen.queryByTestId('child-popup')).not.toBe(null);
 			});
 
-			// PENDING(combobox): the snapshot Combobox does not join the popover's floating tree, so a
-			// touch inside its popup reads as an outside press.
-			// oxlint-disable-next-line vitest/no-disabled-tests
-			it.skip('should not close popover when scrolling nested popup on touch', async () => {
-				const fruits = Array.from({ length: 50 }, (_, i) => i);
-				// PORT: Base UI renders the items with a `Combobox.List` children function. The
-				// snapshot's `Combobox.List` takes no function, so the items render in an `{#each}`.
-				await render(
-					svelte`
+			it.skipIf(isJSDOM)(
+				'should not close popover when scrolling nested popup on touch',
+				async () => {
+					const fruits = Array.from({ length: 50 }, (_, i) => i);
+					// PORT: Base UI's `Combobox.List` children function is the list's `item` snippet.
+					await render(
+						svelte`
 						<script lang="ts">let { TestPopover, fruits } = $props();</script>
 						{#snippet children()}
 							<Combobox.Root items={fruits} defaultOpen>
@@ -2205,9 +2197,9 @@ describe('<Popover.Root />', () => {
 											style="max-height: 200px; overflow: auto"
 										>
 											<Combobox.List>
-												{#each fruits as item (item)}
+												{#snippet item(item: number)}
 													<Combobox.Item value={item} style="height: 100px">{item}</Combobox.Item>
-												{/each}
+												{/snippet}
 											</Combobox.List>
 										</Combobox.Popup>
 									</Combobox.Positioner>
@@ -2216,54 +2208,55 @@ describe('<Popover.Root />', () => {
 						{/snippet}
 						<TestPopover rootProps={{ defaultOpen: true }} popupProps={{ children }} />
 					`,
-					{ props: { TestPopover, fruits } },
-				);
+						{ props: { TestPopover, fruits } },
+					);
 
-				const popoverPopup = screen.getByTestId('popover-popup');
-				expect(popoverPopup).not.toBe(null);
+					const popoverPopup = screen.getByTestId('popover-popup');
+					expect(popoverPopup).not.toBe(null);
 
-				await flushMicrotasks();
+					await flushMicrotasks();
 
-				const comboboxPopup = screen.getByTestId('combobox-popup');
-				expect(comboboxPopup).not.toBe(null);
+					const comboboxPopup = screen.getByTestId('combobox-popup');
+					expect(comboboxPopup).not.toBe(null);
 
-				// Simulate touch scroll: touchstart + touchmove on the scrollable list
-				const touch1 = new Touch({
-					identifier: 1,
-					target: comboboxPopup,
-					clientX: 100,
-					clientY: 100,
-				});
+					// Simulate touch scroll: touchstart + touchmove on the scrollable list
+					const touch1 = new Touch({
+						identifier: 1,
+						target: comboboxPopup,
+						clientX: 100,
+						clientY: 100,
+					});
 
-				fireEvent.touchStart(comboboxPopup, {
-					touches: [touch1],
-				});
+					fireEvent.touchStart(comboboxPopup, {
+						touches: [touch1],
+					});
 
-				// Wait for the markInsideReactTree timeout to finish
-				await new Promise((resolve) => {
-					setTimeout(resolve);
-				});
+					// Wait for the markInsideReactTree timeout to finish
+					await new Promise((resolve) => {
+						setTimeout(resolve);
+					});
 
-				const touch2 = new Touch({
-					identifier: 1,
-					target: comboboxPopup,
-					clientX: 100,
-					clientY: 50,
-				});
+					const touch2 = new Touch({
+						identifier: 1,
+						target: comboboxPopup,
+						clientX: 100,
+						clientY: 50,
+					});
 
-				fireEvent.touchMove(comboboxPopup, {
-					touches: [touch2],
-				});
+					fireEvent.touchMove(comboboxPopup, {
+						touches: [touch2],
+					});
 
-				fireEvent.touchEnd(comboboxPopup, {
-					changedTouches: [touch2],
-				});
+					fireEvent.touchEnd(comboboxPopup, {
+						changedTouches: [touch2],
+					});
 
-				await flushMicrotasks();
+					await flushMicrotasks();
 
-				expect(screen.queryByTestId('popover-popup')).not.toBe(null);
-				expect(screen.queryByTestId('combobox-popup')).not.toBe(null);
-			});
+					expect(screen.queryByTestId('popover-popup')).not.toBe(null);
+					expect(screen.queryByTestId('combobox-popup')).not.toBe(null);
+				},
+			);
 
 			it('should close child popover when clicking parent popover', async () => {
 				const { user } = await render(

@@ -5912,6 +5912,30 @@ describe('<Combobox.Root />', () => {
 				expect(input).toHaveAttribute('name', 'countries');
 			});
 		});
+
+		// Svelte: React keys the per-value inputs by the serialized value and only warns on a
+		// duplicate. A keyed Svelte each block throws on one, so the inputs are not keyed.
+		it('submits values that serialize to the same string', async () => {
+			const values = [
+				{ country: 'United States', code: 'US' },
+				{ country: 'US Virgin Islands', code: 'US' },
+			];
+			const { container } = await render(
+				svelte`
+        	<script lang="ts"> let { values } = $props(); </script>
+        	<Combobox.Root name="countries" items={values} itemToStringValue={(item) => item.code} multiple defaultValue={values}>
+        		<Combobox.Input />
+        	</Combobox.Root>
+        `,
+				{ props: { values } },
+			);
+
+			// eslint-disable-next-line testing-library/no-container -- No appropriate method on screen since it's a type=hidden input
+			const hiddenInputs = container.querySelectorAll('input[type="hidden"][name="countries"]');
+			expect(hiddenInputs).toHaveLength(2);
+			expect(hiddenInputs[0]).toHaveValue('US');
+			expect(hiddenInputs[1]).toHaveValue('US');
+		});
 	});
 
 	describe('initial input value derivation', () => {
