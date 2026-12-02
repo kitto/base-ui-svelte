@@ -8,7 +8,7 @@
 	- `ref` is bound through an attachment, so it reaches the element even when a `render` snippet
 	  draws it, or a component the snippet renders spreads its props.
 -->
-<script lang="ts" generics="State extends Record<string, unknown>">
+<script lang="ts" generics="State extends object">
 	import type { Snippet } from 'svelte';
 	import { createAttachmentKey } from 'svelte/attachments';
 	import { mergeClassNames, mergeStyles, styleToString } from './merge-props.js';
@@ -21,6 +21,7 @@
 		type StateAttributesMapping,
 		type StyleProp,
 	} from './render.js';
+	import { setRef, type RefLike } from './refs.js';
 
 	let {
 		tag,
@@ -31,6 +32,7 @@
 		class: classProp,
 		style: styleProp,
 		ref = $bindable(null),
+		refs,
 		enabled = true,
 		children,
 	}: {
@@ -43,6 +45,8 @@
 		class?: ClassProp<State>;
 		style?: StyleProp<State>;
 		ref?: HTMLElement | null | undefined;
+		/** Internal refs that also receive the element, like the ref array of `useRenderElement`. */
+		refs?: ReadonlyArray<RefLike | null | undefined> | undefined;
 		enabled?: boolean;
 		children?: Snippet | undefined;
 	} = $props();
@@ -51,8 +55,10 @@
 
 	function attachRef(node: Element) {
 		ref = node as HTMLElement;
+		const cleanups = (refs ?? []).map((target) => setRef(target, node as HTMLElement));
 		return () => {
 			if (ref === node) ref = null;
+			for (const cleanup of cleanups) cleanup();
 		};
 	}
 

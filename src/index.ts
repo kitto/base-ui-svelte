@@ -144,7 +144,6 @@ export type {
 	DialogTitleProps,
 	DialogDescriptionProps,
 	DialogCloseProps,
-	DialogContext,
 } from './dialog/index.js';
 
 export { DirectionProvider, useDirection } from './direction-provider/index.js';

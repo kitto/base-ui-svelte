@@ -1,32 +1,5 @@
-import Root from './dialog-root.svelte';
-import Trigger from './dialog-trigger.svelte';
-import Portal from './dialog-portal.svelte';
-import Backdrop from './dialog-backdrop.svelte';
-import Viewport from './dialog-viewport.svelte';
-import Popup from './dialog-popup.svelte';
-import Title from './dialog-title.svelte';
-import Description from './dialog-description.svelte';
-import Close from './dialog-close.svelte';
-import { createPopupHandle, PopupHandle } from '../internal/popup-handle.js';
-
-export function createHandle<Payload = unknown>() {
-	return createPopupHandle<Payload>();
-}
-
-export { PopupHandle as Handle };
-
-export const Dialog = {
-	Root,
-	Trigger,
-	Portal,
-	Backdrop,
-	Viewport,
-	Popup,
-	Title,
-	Description,
-	Close,
-	createHandle,
-};
+export * as Dialog from './index.parts.js';
+export { createDialogHandle } from '../base/react/dialog/store/DialogHandle.js';
 
 export type {
 	DialogRootProps,
@@ -38,7 +11,19 @@ export type {
 	DialogTitleProps,
 	DialogDescriptionProps,
 	DialogCloseProps,
-	DialogContext,
-	DialogModal,
 	DialogHandle,
+	DialogRootActions,
+	DialogRootChangeEventDetails,
+	DialogRootChangeEventReason,
+	DialogTriggerState,
+	DialogBackdropState,
+	DialogViewportState,
+	DialogPopupState,
+	DialogTitleState,
+	DialogDescriptionState,
+	DialogCloseState,
+	DialogFocusTarget,
 } from './types.js';
+
+/** The base-ui-svelte name for `Dialog.createHandle`. */
+export { createDialogHandle as createHandle } from '../base/react/dialog/store/DialogHandle.js';

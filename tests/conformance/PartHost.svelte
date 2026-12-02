@@ -7,7 +7,6 @@
 		partProps = {},
 		ref = $bindable(null),
 	}: {
-		// eslint-disable-next-line @typescript-eslint/no-explicit-any
 		Part: Component<any>;
 		partProps?: Record<string, unknown>;
 		ref?: unknown;

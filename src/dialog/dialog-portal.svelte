@@ -1,23 +1,34 @@
+<!-- Ported from mui/base-ui packages/react/src/dialog/portal/DialogPortal.tsx @ v1.9.0 -->
 <script lang="ts">
-	import { getContext } from 'svelte';
-	import { DIALOG_CONTEXT } from '../internal/context-keys.js';
-	import { portal } from '../internal/portal.js';
-	import type { DialogContext, DialogPortalProps } from './types.js';
+	import { inertValue } from '../base/utils/inertValue.js';
+	import FloatingPortal from '../base/react/floating-ui-react/components/FloatingPortal.component.svelte';
+	import { useDialogRootContext } from '../base/react/dialog/root/DialogRootContext.svelte.js';
+	import { setDialogPortalContext } from '../base/react/dialog/portal/DialogPortalContext.svelte.js';
+	import InternalBackdrop from '../base/react/utils/InternalBackdrop.svelte';
+	import type { DialogPortalProps } from './types.js';
 
-	let { container, keepMounted = false, children }: DialogPortalProps = $props();
+	let {
+		keepMounted = false,
+		ref = $bindable(null),
+		children,
+		...portalProps
+	}: DialogPortalProps = $props();
 
-	const ctx = getContext<DialogContext>(DIALOG_CONTEXT);
+	const store = useDialogRootContext();
+	const mounted = $derived(store.useState('mounted'));
+	const modal = $derived(store.useState('modal'));
+	const open = $derived(store.useState('open'));
 
-	const shouldRender = $derived(keepMounted || ctx.presence.isPresent);
+	const shouldRender = $derived(mounted || keepMounted);
+
+	setDialogPortalContext(() => keepMounted);
 </script>
 
 {#if shouldRender}
-	<div
-		{@attach portal(container)}
-		hidden={keepMounted && !ctx.presence.isPresent ? true : undefined}
-	>
-		{#if children}
-			{@render children()}
+	<FloatingPortal bind:ref {...portalProps}>
+		{#if mounted && modal === true}
+			<InternalBackdrop refs={[store.context.internalBackdropRef]} inert={inertValue(!open)} />
 		{/if}
-	</div>
+		{@render children?.()}
+	</FloatingPortal>
 {/if}

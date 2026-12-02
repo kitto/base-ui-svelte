@@ -65,8 +65,11 @@ function resolveSpecifier(fromSource, specifier) {
 	return null;
 }
 
-for (const file of files) {
-	const source = readFileSync(join(baseUiRoot, file), 'utf8');
+// `packages/...=<file>` reads the body from <file> (a hand-adapted copy) but resolves imports as
+// if it lived at the Base UI path. A <file> ending in `.svelte.ts` lands as `.svelte.ts`.
+for (const arg of files) {
+	const [file, contentPath] = arg.split('=');
+	const source = readFileSync(contentPath ?? join(baseUiRoot, file), 'utf8');
 	// Rewrites module specifiers in imports, dynamic imports, `vi.mock` and `vi.importActual`.
 	const out = source.replace(
 		/(from\s+|import\s+|import\(|mock\(|importActual(?:<[^>]*>)?\()'([^']+)'/g,
@@ -75,7 +78,8 @@ for (const file of files) {
 			return rewritten ? `${lead}'${rewritten}'` : whole;
 		},
 	);
-	const dest = target(file);
+	let dest = target(file);
+	if (contentPath?.endsWith('.svelte.ts')) dest = dest.replace(/\.ts$/, '.svelte.ts');
 	// Type-only React usage goes through src/base/shims/react.ts so the body can stay as upstream.
 	let shim = relative(dirname(dest), 'src/base/shims/react.js');
 	if (!shim.startsWith('.')) shim = `./${shim}`;
@@ -88,7 +92,7 @@ for (const file of files) {
 		shimmed = `import type * as React from '${shim}';\n${shimmed}`;
 	}
 	mkdirSync(dirname(dest), { recursive: true });
-	const header = `// Ported from mui/base-ui ${file} @ v${version}\n`;
+	const header = contentPath ? '' : `// Ported from mui/base-ui ${file} @ v${version}\n`;
 	writeFileSync(dest, header + shimmed.replace(/^'use client';\n/m, ''));
 	// Runtime React (hooks, createElement, JSX) still needs a hand port.
 	const needsHand =

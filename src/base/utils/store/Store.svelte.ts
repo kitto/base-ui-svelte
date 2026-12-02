@@ -4,6 +4,12 @@
 // template, `$derived` or `$effect` is reactive. React's `useState(key)` is the same as
 // `select(key)` here. The `use*` methods register effects and must be called while a component
 // initialises; they take getters where React takes values, so they stay reactive.
+//
+// Writes go through `#latest`, a plain mirror of the last state written. Svelte effect teardowns
+// read state as it was before the write that caused them, so a read-modify-write on the reactive
+// value inside a teardown (a ref callback cleared on unmount, for example) would write that stale
+// snapshot back over newer state. React's store has no such view, so `getSnapshot()` and every
+// update read `#latest`.
 import { untrack } from 'svelte';
 
 type Listener<T> = (state: T) => void;
@@ -14,12 +20,14 @@ export class Store<State> {
 	}
 
 	#state: State = $state.raw() as State;
+	#latest: State;
 	#listeners = new Set<Listener<State>>();
 	// Handles recursive `setState()` calls from listeners.
 	#updateTick = 0;
 
 	constructor(state: State) {
 		this.#state = state;
+		this.#latest = state;
 	}
 
 	get state(): State {
@@ -33,10 +41,12 @@ export class Store<State> {
 		};
 	};
 
-	getSnapshot = () => this.#state;
+	/** The latest state, read without tracking and outside any teardown view. */
+	getSnapshot = () => this.#latest;
 
 	setState(newState: State) {
-		if (this.#state === newState) return;
+		if (this.#latest === newState) return;
+		this.#latest = newState;
 		this.#state = newState;
 		this.#updateTick += 1;
 		const currentTick = this.#updateTick;
@@ -48,7 +58,7 @@ export class Store<State> {
 	}
 
 	update<const Key extends keyof State>(changes: Pick<State, Key>) {
-		const current = untrack(() => this.#state);
+		const current = this.#latest;
 		for (const key in changes) {
 			if (!Object.is(current[key], changes[key])) {
 				this.setState({ ...current, ...changes });
@@ -58,14 +68,14 @@ export class Store<State> {
 	}
 
 	set<Key extends keyof State>(key: Key, value: State[Key]) {
-		const current = untrack(() => this.#state);
+		const current = this.#latest;
 		if (!Object.is(current[key], value)) {
 			this.setState({ ...current, [key]: value });
 		}
 	}
 
 	notifyAll() {
-		this.setState({ ...untrack(() => this.#state) });
+		this.setState({ ...this.#latest });
 	}
 
 	/** Reads a selector. Reactive when called inside a template, `$derived` or `$effect`. */
@@ -79,13 +89,9 @@ export class Store<State> {
 
 export type ReadonlyStore<State> = Pick<Store<State>, 'getSnapshot' | 'subscribe' | 'state'>;
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
 type SelectorFunction<State> = (state: State, ...args: any[]) => any;
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Tail<T extends readonly any[]> = T extends readonly [any, ...infer Rest] ? Rest : [];
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
 type SelectorArgs<S> = S extends (...params: infer P) => any ? Tail<P> : never;
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
 type MaybeCallable = (...args: any[]) => any;
 type ContextFunctionKeys<Context> = {
 	[K in keyof Context]-?: Extract<Context[K], MaybeCallable> extends never ? never : K;
@@ -115,7 +121,7 @@ export class ReactStore<
 		$effect.pre(() => {
 			const value = getValue();
 			untrack(() => {
-				if (!Object.is(this.state[key], value)) this.set(key, value);
+				if (!Object.is(this.getSnapshot()[key], value)) this.set(key, value);
 			});
 		});
 	}
@@ -128,7 +134,7 @@ export class ReactStore<
 		$effect.pre(() => {
 			const value = getValue();
 			untrack(() => {
-				if (!Object.is(this.state[key], value)) this.set(key, value);
+				if (!Object.is(this.getSnapshot()[key], value)) this.set(key, value);
 			});
 			return () => {
 				untrack(() => this.set(key, undefined as State[Key]));
@@ -150,8 +156,8 @@ export class ReactStore<
 		$effect.pre(() => {
 			const controlled = getControlled();
 			untrack(() => {
-				if (controlled !== undefined && !Object.is(this.state[key], controlled)) {
-					this.setState({ ...this.state, [key]: controlled });
+				if (controlled !== undefined && !Object.is(this.getSnapshot()[key], controlled)) {
+					this.setState({ ...this.getSnapshot(), [key]: controlled });
 				}
 			});
 		});
@@ -188,14 +194,13 @@ export class ReactStore<
 
 	observe<Key extends keyof Selectors>(
 		selector: Key | ((state: State) => unknown),
-		// eslint-disable-next-line @typescript-eslint/no-explicit-any
 		listener: (newValue: any, oldValue: any, store: this) => void,
 	): () => void {
 		const selectFn =
 			typeof selector === 'function'
 				? selector
 				: (this.#selectors![selector] as (state: State) => unknown);
-		let prevValue = selectFn(untrack(() => this.state));
+		let prevValue = selectFn(this.getSnapshot());
 		listener(prevValue, prevValue, this);
 		return this.subscribe((nextState) => {
 			const nextValue = selectFn(nextState);

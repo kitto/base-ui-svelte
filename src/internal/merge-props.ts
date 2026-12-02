@@ -19,7 +19,7 @@ export type BaseUIEvent<E extends Event = Event> = E & {
 };
 
 type Props = Record<string | symbol, unknown>;
-type InputProps = Props | ((props: Props) => Props) | null | undefined;
+type InputProps = object | ((props: Props) => Props) | null | undefined;
 
 const EMPTY_PROPS: Props = Object.freeze({}) as Props;
 
@@ -57,11 +57,12 @@ function createInitialMergedProps(input: InputProps): Props {
 	return copied;
 }
 
-function mergeInto(merged: Props, input: InputProps): Props {
-	if (isPropsGetter(input)) {
-		return input(merged);
+function mergeInto(merged: Props, rawInput: InputProps): Props {
+	if (isPropsGetter(rawInput)) {
+		return rawInput(merged);
 	}
-	if (!input) return merged;
+	if (!rawInput) return merged;
+	const input = rawInput as Props;
 
 	for (const key of Object.keys(input)) {
 		const value = input[key];
@@ -169,6 +170,54 @@ function toKebab(property: string): string {
 }
 
 /** Converts a style object (camelCase or kebab-case keys) to CSS text. */
+// React appends `px` to numbers except on unitless properties. Base UI's style objects rely on it.
+const UNITLESS = new Set([
+	'animationIterationCount',
+	'aspectRatio',
+	'borderImageOutset',
+	'borderImageSlice',
+	'borderImageWidth',
+	'columnCount',
+	'columns',
+	'flex',
+	'flexGrow',
+	'flexPositive',
+	'flexShrink',
+	'flexNegative',
+	'flexOrder',
+	'fontWeight',
+	'gridArea',
+	'gridColumn',
+	'gridColumnEnd',
+	'gridColumnStart',
+	'gridRow',
+	'gridRowEnd',
+	'gridRowStart',
+	'lineClamp',
+	'lineHeight',
+	'opacity',
+	'order',
+	'orphans',
+	'scale',
+	'tabSize',
+	'widows',
+	'zIndex',
+	'zoom',
+	'fillOpacity',
+	'floodOpacity',
+	'stopOpacity',
+	'strokeMiterlimit',
+	'strokeOpacity',
+	'strokeWidth',
+]);
+
+function cssValue(key: string, value: unknown): string {
+	if (typeof value === 'number' && value !== 0 && !key.startsWith('--') && !UNITLESS.has(key)) {
+		return `${value}px`;
+	}
+	return String(value);
+}
+
 export function styleToString(style: unknown): string | undefined {
 	if (style === undefined || style === null || style === '') return undefined;
 	if (typeof style === 'string') return style;
@@ -176,7 +225,7 @@ export function styleToString(style: unknown): string | undefined {
 	const parts: string[] = [];
 	for (const [key, value] of Object.entries(style as Record<string, unknown>)) {
 		if (value === undefined || value === null || value === '') continue;
-		parts.push(`${toKebab(key)}: ${String(value)}`);
+		parts.push(`${toKebab(key)}: ${cssValue(key, value)}`);
 	}
 	return parts.length ? parts.join('; ') : undefined;
 }

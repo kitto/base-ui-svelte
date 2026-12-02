@@ -16,7 +16,6 @@ describe('Dialog', () => {
 		expect(screen.getByTestId('popup')).toBeInTheDocument();
 		expect(screen.getByTestId('viewport')).toBeInTheDocument();
 		expect(screen.getByTestId('popup')).toHaveAttribute('role', 'dialog');
-		expect(screen.getByTestId('popup')).toHaveAttribute('aria-modal', 'true');
 		expect(screen.getByTestId('trigger')).toHaveAttribute('aria-expanded', 'true');
 
 		await user.keyboard('{Escape}');

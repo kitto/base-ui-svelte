@@ -1,77 +1,54 @@
+<!-- Ported from mui/base-ui packages/react/src/dialog/backdrop/DialogBackdrop.tsx @ v1.9.0 -->
 <script lang="ts">
-	import { getContext } from 'svelte';
-	import { DIALOG_CONTEXT } from '../internal/context-keys.js';
-	import { legacyMergeProps as mergeProps } from '../internal/legacy-merge-props.js';
-	import type { DialogBackdropProps, DialogContext } from './types.js';
+	import { useDialogRootContext } from '../base/react/dialog/root/DialogRootContext.svelte.js';
+	import { popupTransitionStateMapping } from '../base/react/utils/popupStateMapping.js';
+	import { mergeProps } from '../internal/merge-props.js';
+	import RenderElement from '../internal/render-element.svelte';
+	import type { DialogBackdropProps, DialogBackdropState } from './types.js';
 
 	let {
-		render = 'div',
+		render,
 		class: className,
 		style,
+		ref = $bindable(null),
 		forceRender = false,
 		children,
-		...rest
+		...elementProps
 	}: DialogBackdropProps = $props();
 
-	const ctx = getContext<DialogContext>(DIALOG_CONTEXT);
+	const store = useDialogRootContext();
 
-	const shouldRender = $derived(forceRender || ctx.presence.isPresent);
+	const open = $derived(store.useState('open'));
+	const nested = $derived(store.useState('nested'));
+	const mounted = $derived(store.useState('mounted'));
+	const transitionStatus = $derived(store.useState('transitionStatus'));
 
-	/**
-	 * Intentional outside-press: ignore trailing clicks whose pointerdown
-	 * began before the dialog was open (e.g. drag-release from a menu item).
-	 * Keyboard/programmatic clicks (`detail === 0`) still dismiss.
-	 */
-	let pressBeganWhileOpen = $state(false);
-
-	$effect(() => {
-		if (!ctx.open || !shouldRender) {
-			pressBeganWhileOpen = false;
-			return;
-		}
-
-		const onPointerDown = (event: PointerEvent) => {
-			if (event.button !== 0) return;
-			pressBeganWhileOpen = true;
-		};
-
-		document.addEventListener('pointerdown', onPointerDown, true);
-		return () => {
-			document.removeEventListener('pointerdown', onPointerDown, true);
-		};
+	const state: DialogBackdropState = $derived({
+		open,
+		transitionStatus,
 	});
-
-	function onClick(event: MouseEvent): void {
-		if (ctx.disablePointerDismissal) return;
-		// Keyboard-generated / programmatic clicks always dismiss.
-		if (event.detail !== 0 && !pressBeganWhileOpen) return;
-		ctx.setOpen(false, 'outside-press');
-	}
-
-	const mergedProps: Record<string, unknown> = $derived(
-		mergeProps(rest, {
-			class: className,
-			style: ['position:fixed;inset:0;', typeof style === 'string' ? style : undefined]
-				.filter(Boolean)
-				.join(';'),
-			hidden: forceRender && !ctx.presence.isPresent ? true : undefined,
-			'data-open': ctx.open ? '' : undefined,
-			'data-closed': !ctx.open || ctx.presence.isEnding ? '' : undefined,
-			'data-starting-style': ctx.presence.isStarting ? '' : undefined,
-			'data-ending-style': ctx.presence.isEnding ? '' : undefined,
-			onclick: onClick,
-		}),
-	);
 </script>
 
-{#if shouldRender}
-	<svelte:element
-		this={render}
-		{...mergedProps}
-		style={typeof mergedProps.style === 'string' ? mergedProps.style : undefined}
-	>
-		{#if children}
-			{@render children()}
-		{/if}
-	</svelte:element>
-{/if}
+<RenderElement
+	tag="div"
+	{render}
+	class={className}
+	{style}
+	{state}
+	bind:ref
+	refs={[store.context.backdropRef]}
+	stateAttributesMapping={popupTransitionStateMapping}
+	props={mergeProps(
+		{
+			role: 'presentation',
+			hidden: !mounted,
+			style: {
+				userSelect: 'none',
+				WebkitUserSelect: 'none',
+			},
+		},
+		elementProps,
+	)}
+	enabled={forceRender || !nested}
+	{children}
+/>

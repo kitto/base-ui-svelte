@@ -1,10 +1,10 @@
 <!-- Ported from mui/base-ui packages/react/src/dialog/title/DialogTitle.tsx @ v1.9.0 -->
 <script lang="ts">
-	import { getContext } from 'svelte';
-	import { DIALOG_CONTEXT } from '../internal/context-keys.js';
+	import { useDialogRootContext } from '../base/react/dialog/root/DialogRootContext.svelte.js';
+	import { useBaseUiId } from '../base/react/internals/useBaseUiId.js';
 	import { mergeProps } from '../internal/merge-props.js';
 	import RenderElement from '../internal/render-element.svelte';
-	import type { DialogContext, DialogTitleProps } from './types.js';
+	import type { DialogTitleProps } from './types.js';
 
 	let {
 		render,
@@ -16,8 +16,12 @@
 		...elementProps
 	}: DialogTitleProps = $props();
 
-	const ctx = getContext<DialogContext>(DIALOG_CONTEXT);
-	const id = $derived(idProp ?? ctx.titleId);
+	const uid = $props.id();
+	const store = useDialogRootContext();
+
+	const id = $derived(useBaseUiId(idProp ?? undefined, uid));
+
+	store.useSyncedValueWithCleanup('titleElementId', () => id);
 </script>
 
 <RenderElement

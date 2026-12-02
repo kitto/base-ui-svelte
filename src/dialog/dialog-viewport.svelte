@@ -1,35 +1,63 @@
+<!-- Ported from mui/base-ui packages/react/src/dialog/viewport/DialogViewport.tsx @ v1.9.0 -->
 <script lang="ts">
-	import { getContext } from 'svelte';
-	import { DIALOG_CONTEXT } from '../internal/context-keys.js';
-	import { legacyMergeProps as mergeProps } from '../internal/legacy-merge-props.js';
-	import type { DialogContext, DialogViewportProps } from './types.js';
+	import { useDialogRootContext } from '../base/react/dialog/root/DialogRootContext.svelte.js';
+	import { useDialogPortalContext } from '../base/react/dialog/portal/DialogPortalContext.svelte.js';
+	import { dialogStateAttributesMapping } from '../base/react/dialog/utils/stateAttributesMapping.js';
+	import { mergeProps } from '../internal/merge-props.js';
+	import RenderElement from '../internal/render-element.svelte';
+	import type { DialogViewportProps, DialogViewportState } from './types.js';
 
 	let {
-		render = 'div',
+		render,
 		class: className,
 		style,
+		ref = $bindable(null),
 		children,
-		...rest
+		...elementProps
 	}: DialogViewportProps = $props();
 
-	const ctx = getContext<DialogContext>(DIALOG_CONTEXT);
+	const keepMounted = useDialogPortalContext();
+	const store = useDialogRootContext();
 
-	const mergedProps: Record<string, unknown> = $derived(
-		mergeProps(rest, {
-			class: className,
-			style,
-			'data-open': ctx.open ? '' : undefined,
-			'data-closed': !ctx.open ? '' : undefined,
-		}),
-	);
+	const open = $derived(store.useState('open'));
+	const nested = $derived(store.useState('nested'));
+	const transitionStatus = $derived(store.useState('transitionStatus'));
+	const nestedOpenDialogCount = $derived(store.useState('nestedOpenDialogCount'));
+	const mounted = $derived(store.useState('mounted'));
+
+	const setViewportElement = store.useStateSetter('viewportElement');
+
+	const nestedDialogOpen = $derived(nestedOpenDialogCount > 0);
+
+	const state: DialogViewportState = $derived({
+		open,
+		nested,
+		transitionStatus,
+		nestedDialogOpen,
+	});
+
+	const shouldRender = $derived(keepMounted() || mounted);
 </script>
 
-<svelte:element
-	this={render}
-	{...mergedProps}
-	style={typeof mergedProps.style === 'string' ? mergedProps.style : undefined}
->
-	{#if children}
-		{@render children()}
-	{/if}
-</svelte:element>
+<RenderElement
+	tag="div"
+	{render}
+	class={className}
+	{style}
+	{state}
+	bind:ref
+	refs={[setViewportElement]}
+	stateAttributesMapping={dialogStateAttributesMapping}
+	props={mergeProps(
+		{
+			role: 'presentation',
+			hidden: !mounted,
+			style: {
+				pointerEvents: !open ? 'none' : undefined,
+			},
+		},
+		elementProps,
+	)}
+	enabled={shouldRender}
+	{children}
+/>

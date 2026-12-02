@@ -1,4 +1,4 @@
-<!-- Svelte port of FloatingTree in packages/react/src/floating-ui-react/components/FloatingTree.tsx @ v1.9.0. Named FloatingTreeProvider because FloatingTree.svelte.ts holds the hooks. -->
+<!-- Svelte port of FloatingTree in packages/react/src/floating-ui-react/components/FloatingTree.tsx @ v1.9.0. Hooks are in FloatingTree.svelte.ts. -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import { untrack } from 'svelte';

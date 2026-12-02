@@ -12,9 +12,7 @@
 		partProps = {},
 		onRef,
 	}: {
-		// eslint-disable-next-line @typescript-eslint/no-explicit-any
 		Wrapper?: Component<any>;
-		// eslint-disable-next-line @typescript-eslint/no-explicit-any
 		Part: Component<any>;
 		partProps?: Record<string, unknown>;
 		onRef?: (ref: unknown) => void;

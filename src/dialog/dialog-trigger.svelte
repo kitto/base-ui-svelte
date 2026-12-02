@@ -1,79 +1,104 @@
-<script lang="ts">
-	import { getContext, hasContext } from 'svelte';
-	import { useId } from '../internal/controllable.svelte.js';
-	import { DIALOG_CONTEXT } from '../internal/context-keys.js';
-	import { legacyMergeProps as mergeProps } from '../internal/legacy-merge-props.js';
-	import type { DialogContext, DialogTriggerProps } from './types.js';
+<!-- Ported from mui/base-ui packages/react/src/dialog/trigger/DialogTrigger.tsx @ v1.9.0 -->
+<script lang="ts" generics="Payload = unknown">
+	import { useDialogRootContext } from '../base/react/dialog/root/DialogRootContext.svelte.js';
+	import { useButton } from '../base/react/internals/use-button/useButton.svelte.js';
+	import { triggerOpenStateMapping } from '../base/react/utils/popupStateMapping.js';
+	import { CLICK_TRIGGER_IDENTIFIER } from '../base/react/internals/constants.js';
+	import { usePopupHandleStore } from '../base/react/utils/popups/usePopupHandleStore.svelte.js';
+	import { useTriggerDataForwarding } from '../base/react/utils/popups/popupStoreUtils.svelte.js';
+	import { useBaseUiId } from '../base/react/internals/useBaseUiId.js';
+	import { useClick } from '../base/react/floating-ui-react/hooks/useClick.svelte.js';
+	import { useOpenMethodTriggerProps } from '../base/react/utils/useOpenInteractionType.js';
+	import type { DialogHandleStore } from '../base/react/dialog/store/DialogStore.js';
+	import { mergeProps } from '../internal/merge-props.js';
+	import RenderElement from '../internal/render-element.svelte';
+	import type { DialogTriggerProps, DialogTriggerState } from './types.js';
 
 	let {
-		render = 'button',
-		disabled = false,
-		id,
-		handle,
-		payload,
+		render,
 		class: className,
 		style,
+		ref = $bindable(null),
+		disabled = false,
+		nativeButton = true,
+		id: idProp,
+		payload,
+		handle,
 		children,
-		...rest
-	}: DialogTriggerProps = $props();
+		...elementProps
+	}: DialogTriggerProps<Payload> = $props();
 
-	const ctx = hasContext(DIALOG_CONTEXT) ? getContext<DialogContext>(DIALOG_CONTEXT) : undefined;
+	const uid = $props.id();
+	const dialogRootStore = useDialogRootContext(true);
+	const handleStore = usePopupHandleStore(() => handle);
+	const store = $derived(
+		(handleStore() ?? dialogRootStore) as DialogHandleStore<Payload> | undefined,
+	);
+	// svelte-ignore state_referenced_locally
+	if (!store) {
+		throw new Error(
+			'Base UI: <Dialog.Trigger> must be used within <Dialog.Root> or provided with a handle.',
+		);
+	}
+	const getStore = () => store!;
 
-	const fallbackId = useId('dialog-trigger');
-	const resolvedId = $derived(id ?? ctx?.triggerId ?? fallbackId);
+	const thisTriggerId = $derived(useBaseUiId(idProp, uid));
+	const floatingContext = $derived(getStore().useState('floatingRootContext'));
+	const isOpenedByThisTrigger = $derived(getStore().useState('isOpenedByTrigger', thisTriggerId));
+	const popupId = $derived(getStore().useState('triggerPopupId', thisTriggerId));
 
-	let triggerEl = $state<HTMLElement | null>(null);
+	const triggerElementRef = { current: null as HTMLElement | null };
 
-	$effect(() => {
-		if (!ctx) return;
-		ctx.refs.trigger = triggerEl;
-		return () => {
-			if (ctx.refs.trigger === triggerEl) {
-				ctx.refs.trigger = null;
-			}
-		};
+	const { registerTrigger, isMountedByThisTrigger } = useTriggerDataForwarding(
+		() => thisTriggerId,
+		triggerElementRef,
+		getStore,
+		() => ({ payload }),
+	);
+
+	const { getButtonProps, buttonRef } = useButton(() => ({
+		disabled,
+		native: nativeButton,
+	}));
+
+	const click = useClick(() => floatingContext);
+	const interactionTypeProps = useOpenMethodTriggerProps(
+		() => getStore().select('open'),
+		(interactionType) => {
+			getStore().set('openMethod', interactionType);
+		},
+	);
+
+	const state: DialogTriggerState = $derived({
+		disabled,
+		open: isOpenedByThisTrigger,
 	});
 
-	const isOpen = $derived(ctx?.open ?? handle?.isOpen ?? false);
-
-	const mergedProps: Record<string, unknown> = $derived(
-		mergeProps(rest, {
-			id: resolvedId,
-			type: render === 'button' ? 'button' : undefined,
-			class: className,
-			style,
-			disabled: disabled || undefined,
-			'aria-haspopup': 'dialog',
-			'aria-expanded': isOpen,
-			'aria-controls': ctx?.popupId,
-			'data-open': isOpen ? '' : undefined,
-			'data-closed': !isOpen ? '' : undefined,
-			'data-disabled': disabled ? '' : undefined,
-			onclick: () => {
-				if (disabled) return;
-				if (handle && payload !== undefined) {
-					handle.openWithPayload(payload);
-					return;
-				}
-				if (handle && !ctx) {
-					handle.open(resolvedId);
-					return;
-				}
-				if (ctx) {
-					ctx.setOpen(!ctx.open, 'trigger-press');
-				}
-			},
-		}),
-	);
+	const rootTriggerProps = $derived(getStore().useState('triggerProps', isMountedByThisTrigger()));
 </script>
 
-<svelte:element
-	this={render}
-	{...mergedProps}
-	bind:this={triggerEl}
-	style={typeof mergedProps.style === 'string' ? mergedProps.style : undefined}
->
-	{#if children}
-		{@render children()}
-	{/if}
-</svelte:element>
+<RenderElement
+	tag="button"
+	{render}
+	class={className}
+	{style}
+	{state}
+	bind:ref
+	refs={[buttonRef, registerTrigger, triggerElementRef]}
+	stateAttributesMapping={triggerOpenStateMapping}
+	props={mergeProps(
+		click.reference,
+		rootTriggerProps,
+		interactionTypeProps,
+		{
+			[CLICK_TRIGGER_IDENTIFIER]: '',
+			id: thisTriggerId,
+			'aria-haspopup': 'dialog',
+			'aria-expanded': isOpenedByThisTrigger,
+			'aria-controls': popupId,
+		},
+		elementProps,
+		getButtonProps,
+	)}
+	{children}
+/>

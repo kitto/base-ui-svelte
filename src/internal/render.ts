@@ -47,7 +47,7 @@ export type StateAttributesMapping<State> = {
 };
 
 // Ported from mui/base-ui packages/react/src/internals/getStateAttributesProps.ts @ v1.9.0
-export function getStateAttributesProps<State extends Record<string, unknown>>(
+export function getStateAttributesProps<State extends object>(
 	state: State,
 	customMapping?: StateAttributesMapping<State>,
 ): Record<string, string> {
