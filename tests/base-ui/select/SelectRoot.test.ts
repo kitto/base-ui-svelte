@@ -91,13 +91,7 @@ describe('<Select.Root />', () => {
 			expect(onOpenChangeComplete.mock.calls.filter(([open]) => !open)).toHaveLength(1);
 		});
 
-		// TODO(needs-human): a controlled reopen mounts the popup inside `setProps`' flushSync, before
-		// the return-focus microtask queued by the manual unmount runs. That focus lands on the trigger
-		// while the reopened popup is aligned over it, so the trigger's focus guard requests a close
-		// (reason none) and records a new opt-out. Upstream React runs the return focus before the
-		// popup remounts, so the trigger still sees `open === false`.
-		// oxlint-disable-next-line vitest/no-disabled-tests
-		it.skip('keeps the popup mounted until the unmount action completes closing', async () => {
+		it('keeps the popup mounted until the unmount action completes closing', async () => {
 			const actionsRef = { current: null } as { current: Select.Root.Actions | null };
 			const onOpenChangeComplete = vi.fn();
 			const { user, setProps } = await render(
@@ -115,26 +109,11 @@ describe('<Select.Root />', () => {
 			await user.click(screen.getByRole('option'));
 			expect(screen.queryByRole('listbox')).not.toBe(null);
 			expect(onOpenChangeComplete).not.toHaveBeenCalledWith(false);
-			console.log(
-				'AE afterclick',
-				document.activeElement?.tagName,
-				document.activeElement?.getAttribute('role'),
-			);
 			act(() => actionsRef.current!.unmount());
-			console.log(
-				'AE afteract',
-				document.activeElement?.tagName,
-				document.activeElement?.getAttribute('role'),
-			);
 			expect(screen.queryByRole('listbox')).toBe(null);
 			expect(onOpenChangeComplete.mock.calls.filter(([open]) => !open)).toHaveLength(1);
 
 			await setProps({ open: true });
-			console.log(
-				'AE aftersetopen',
-				document.activeElement?.tagName,
-				document.activeElement?.getAttribute('role'),
-			);
 			await screen.findByRole('listbox');
 			await setProps({ open: false });
 			await waitFor(() => expect(screen.queryByRole('listbox')).toBe(null));
