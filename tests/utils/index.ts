@@ -1,6 +1,6 @@
 // Test helpers that mirror the names Base UI's tests import from `@mui/internal-test-utils`
 // and `#test-utils`, so ported tests read like their source.
-import { fireEvent as baseFireEvent } from '@testing-library/dom';
+import { configure, fireEvent as baseFireEvent } from '@testing-library/dom';
 import {
 	render as baseRender,
 	screen,
@@ -16,18 +16,23 @@ import { afterEach, beforeEach, vi } from 'vitest';
 export { screen, within };
 
 /**
- * `waitFor`, then a 0ms macrotask, like `@testing-library/react`'s async wrapper that Base UI's
- * tests run under. Events the browser dispatches after the awaited state (a `transitionend` after
- * the animation's `finished` promise, for one) have landed when it resolves.
+ * `@testing-library/react` runs every `waitFor` and `findBy*` query inside an async wrapper that
+ * ends with a 0ms macrotask. Base UI's tests rely on it: events the browser dispatches after the
+ * awaited state (a `transitionend` after the animation's `finished` promise, or a scroll lock
+ * applied in a `setTimeout(0)`) have landed when the query resolves.
  */
-export async function waitFor<T>(...args: Parameters<typeof baseWaitFor<T>>): Promise<T> {
-	const result = await baseWaitFor(...args);
-	await new Promise<void>((resolve) => {
-		setTimeout(resolve, 0);
-		if (vi.isFakeTimers()) vi.advanceTimersByTime(0);
-	});
-	return result;
-}
+configure({
+	asyncWrapper: async (callback) => {
+		const result = await callback();
+		await new Promise<void>((resolve) => {
+			setTimeout(resolve, 0);
+			if (vi.isFakeTimers()) vi.advanceTimersByTime(0);
+		});
+		return result;
+	},
+});
+
+export const waitFor = baseWaitFor;
 export { svelte } from './inline.js';
 export { axe, toHaveNoViolations } from './axe.js';
 export { describeConformance } from '../conformance/describeConformance.js';
@@ -39,6 +44,7 @@ export { viewportConformanceTests } from '../conformance/viewportConformanceTest
 export { positionerConformanceTests } from '../conformance/positionerConformanceTests.js';
 export { waitForPositioned } from './waitForPositioned.js';
 export { resetBrowserPointer } from './resetBrowserPointer.js';
+export { isScrollLocked } from './scrollLock.js';
 export { enterWithMouse, moveMouse } from './pointer.js';
 
 export const isJSDOM = typeof navigator !== 'undefined' && /jsdom/.test(navigator.userAgent);
