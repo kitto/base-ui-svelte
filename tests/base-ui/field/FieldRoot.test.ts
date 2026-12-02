@@ -770,7 +770,7 @@ describe('<Field.Root />', () => {
 			expect(control).toHaveAttribute('aria-invalid', 'true');
 		});
 
-		// PENDING(number-field), PENDING(select), PENDING(slider), PENDING(switch): needs those modules
+		// PENDING(number-field), PENDING(select), PENDING(slider): needs those modules
 		// at 1.9 with Field integration.
 		// oxlint-disable-next-line vitest/no-disabled-tests
 		it.skip('receives all form values as the 2nd argument', async () => {
@@ -1910,9 +1910,47 @@ describe('<Field.Root />', () => {
 			expect(onSubmit).not.toHaveBeenCalled();
 		});
 
-		// PENDING(switch): needs Switch.Root at Base UI 1.9 registering as a field-aware control.
-		// oxlint-disable-next-line vitest/no-disabled-tests
-		it.skip('drops a pending validation when another field-aware control takes ownership', () => {});
+		it('drops a pending validation when another field-aware control takes ownership', async () => {
+			const validate = vi.fn(() => 'error');
+
+			await renderFakeTimers(
+				svelte`
+					<script lang="ts">
+						let { validate } = $props();
+						let showSwitch = $state(false);
+					</script>
+					<div>
+						<Field.Root
+							data-testid="root"
+							validationDebounceTime={100}
+							validationMode="onChange"
+							{validate}
+						>
+							<Field.Control data-testid="control" />
+							{#if showSwitch}
+								<Switch.Root />
+							{/if}
+							<Field.Error data-testid="error" />
+						</Field.Root>
+						<button type="button" onclick={() => (showSwitch = true)}>add switch</button>
+					</div>
+				`,
+				{ props: { validate } },
+			);
+
+			fireEvent.change(screen.getByTestId('control'), { target: { value: 'abc' } });
+
+			await clock.tick(99);
+
+			fireEvent.click(screen.getByText('add switch'));
+			await flushMicrotasks();
+
+			await clock.tick(100);
+
+			expect(validate).not.toHaveBeenCalled();
+			expect(screen.queryByTestId('error')).toBe(null);
+			expect(screen.getByTestId('root')).not.toHaveAttribute('data-invalid');
+		});
 
 		it('keeps a pending debounce armed across the first registration', async () => {
 			const validate = vi.fn(() => 'error');

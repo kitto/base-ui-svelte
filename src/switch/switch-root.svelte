@@ -271,10 +271,15 @@
 		};
 	}
 
-	function registerInput(node: HTMLInputElement) {
-		return (
-			field.validation.registerInput(node, { controlRef: switchRef, value: undefined }) || undefined
-		);
+	// As Base UI's `useMergedRefs(inputRef, externalInputRef, validation.inputRef)`: the switch
+	// sets the field's shared `inputRef` rather than registering its input, so the last switch
+	// mounted in a field is the one the field validates.
+	function attachValidationInput(node: HTMLInputElement) {
+		const validationInputRef = field.validation.inputRef;
+		validationInputRef.current = node;
+		return () => {
+			validationInputRef.current = null;
+		};
 	}
 </script>
 
@@ -303,4 +308,9 @@
 {#if !checked && name && uncheckedValue !== undefined}
 	<input type="hidden" {form} {name} value={uncheckedValue} {disabled} />
 {/if}
-<input {...inputProps} bind:this={inputRefProp} {@attach attachInput} {@attach registerInput} />
+<input
+	{...inputProps}
+	bind:this={inputRefProp}
+	{@attach attachInput}
+	{@attach attachValidationInput}
+/>
