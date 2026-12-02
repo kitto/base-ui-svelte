@@ -1,13 +1,12 @@
-import type { Snippet } from 'svelte';
-import type { HTMLInputAttributes } from 'svelte/elements';
+// Public types for Input, following Base UI 1.9's `Input.Props` and `Input.State`.
+import type {
+	FieldControlChangeEventDetails,
+	FieldControlChangeEventReason,
+	FieldControlProps,
+	FieldControlState,
+} from '../field/types.js';
 
-export type InputProps = Omit<
-	HTMLInputAttributes,
-	'children' | 'disabled' | 'value' | 'defaultValue'
-> & {
-	disabled?: boolean;
-	value?: string | undefined;
-	defaultValue?: string;
-	onValueChange?: ((value: string, event: Event) => void) | undefined;
-	children?: Snippet;
-};
+export interface InputState extends FieldControlState {}
+export interface InputProps extends FieldControlProps {}
+export type InputChangeEventReason = FieldControlChangeEventReason;
+export type InputChangeEventDetails = FieldControlChangeEventDetails;

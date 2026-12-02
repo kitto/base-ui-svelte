@@ -1,50 +1,150 @@
+<!--
+	Ported from mui/base-ui packages/react/src/field/error/FieldError.tsx @ v1.9.0
+	Svelte: `children` replaces the error message, as a React child does. Without it the part renders
+	the message, or a list when there are several.
+-->
 <script lang="ts">
-	import { getContext } from 'svelte';
-	import { FIELD_CONTEXT } from '../internal/context-keys.js';
-	import { legacyMergeProps as mergeProps } from '../internal/legacy-merge-props.js';
-	import type { FieldContext, FieldErrorProps } from './types.js';
+	import { useIsoLayoutEffect } from '../base/utils/useIsoLayoutEffect.svelte.js';
+	import { useFieldRootContext } from '../base/react/internals/field-root-context/FieldRootContext.svelte.js';
+	import { useLabelableContext } from '../base/react/internals/labelable-provider/LabelableContext.js';
+	import { fieldValidityMapping } from '../base/react/internals/field-constants/constants.js';
+	import { useFormContext } from '../base/react/internals/form-context/FormContext.js';
+	import { useBaseUiId } from '../base/react/internals/useBaseUiId.js';
+	import { useOpenChangeComplete } from '../base/react/internals/useOpenChangeComplete.svelte.js';
+	import { transitionStatusMapping } from '../base/react/internals/stateAttributesMapping.js';
+	import { useTransitionStatus } from '../base/react/internals/useTransitionStatus.svelte.js';
+	import type { StateAttributesMapping } from '../internal/render.js';
+	import RenderElement from '../internal/render-element.svelte';
+	import type { FieldErrorProps, FieldErrorState } from './types.js';
 
-	let { match, class: className, style, children, ...rest }: FieldErrorProps = $props();
+	const stateAttributesMapping: StateAttributesMapping<FieldErrorState> = {
+		...fieldValidityMapping,
+		...transitionStatusMapping,
+	};
 
-	const ctx = getContext<FieldContext>(FIELD_CONTEXT);
+	let {
+		render,
+		class: className,
+		style,
+		ref = $bindable(null),
+		id: idProp,
+		match,
+		children,
+		...elementProps
+	}: FieldErrorProps = $props();
 
-	const errorMessage = $derived(ctx.errors[0] ?? '');
+	const uid = $props.id();
+	const id = $derived(useBaseUiId(idProp ?? undefined, uid));
 
-	const shouldShow = $derived.by(() => {
-		if (match === true) return true;
-		if (match === false) return false;
-		if (typeof match === 'string') {
-			return Boolean(ctx.validity[match]);
+	const field = useFieldRootContext(false);
+	const { setMessageIds } = useLabelableContext();
+
+	const form = useFormContext();
+
+	const formError = $derived(
+		field.name && Object.hasOwn(form.errors, field.name) ? form.errors[field.name] : null,
+	);
+	const hasFormError = $derived(!!(Array.isArray(formError) ? formError.length : formError));
+	const hasSpecificMatch = $derived(typeof match === 'string');
+
+	const rendered = $derived.by(() => {
+		if (match === true) {
+			return true;
 		}
-		return ctx.valid === false;
+		if (field.state.disabled) {
+			return false;
+		}
+		if (typeof match === 'string') {
+			return Boolean(field.validityData.state[match as keyof typeof field.validityData.state]);
+		}
+		return hasFormError || field.validityData.state.valid === false;
 	});
 
-	const mergedProps: Record<string, unknown> = $derived(
-		mergeProps(rest, {
-			id: ctx.errorId,
-			role: 'alert',
-			class: className,
-			style,
-			'data-disabled': ctx.disabled ? '' : undefined,
-			'data-valid': ctx.valid === true ? '' : undefined,
-			'data-invalid': ctx.valid === false ? '' : undefined,
-			'data-dirty': ctx.dirty ? '' : undefined,
-			'data-touched': ctx.touched ? '' : undefined,
-			'data-filled': ctx.filled ? '' : undefined,
-			'data-focused': ctx.focused ? '' : undefined,
-		}),
+	const transition = useTransitionStatus(() => rendered);
+
+	useIsoLayoutEffect(
+		() => {
+			const current = id;
+			if (!rendered || !current) {
+				return undefined;
+			}
+
+			setMessageIds((v) => v.concat(current));
+
+			return () => {
+				setMessageIds((v) => v.filter((item) => item !== current));
+			};
+		},
+		() => [rendered, id, setMessageIds],
 	);
+
+	const errorRef: { current: HTMLElement | null } = { current: null };
+
+	const error = $derived.by((): string | string[] | null | undefined => {
+		if (!hasSpecificMatch && hasFormError) {
+			return formError;
+		}
+		if (field.validityData.errors.length > 1) {
+			return field.validityData.errors;
+		}
+		return field.validityData.error;
+	});
+
+	// The message last shown, kept while the error animates out.
+	let lastRenderedMessage = $state<string | string[] | null | undefined>(null);
+	$effect.pre(() => {
+		if (rendered) {
+			lastRenderedMessage = error;
+		}
+	});
+
+	const message = $derived(rendered ? error : lastRenderedMessage);
+
+	useOpenChangeComplete(() => ({
+		open: rendered,
+		ref: errorRef,
+		onComplete() {
+			if (!rendered) {
+				transition.setMounted(false);
+			}
+		},
+	}));
+
+	const errorState: FieldErrorState = $derived({
+		...field.state,
+		transitionStatus: transition.transitionStatus,
+	});
 </script>
 
-{#if shouldShow}
-	<div
-		{...mergedProps}
-		style={typeof mergedProps.style === 'string' ? mergedProps.style : undefined}
-	>
-		{#if children}
-			{@render children({ error: errorMessage })}
-		{:else if errorMessage}
-			{errorMessage}
+{#snippet content()}
+	{#if children}
+		{@render children()}
+	{:else if Array.isArray(message)}
+		{#if message.length > 1}
+			<ul>
+				{#each message as item (item)}
+					<li>{item}</li>
+				{/each}
+			</ul>
+		{:else}
+			{message[0]}
 		{/if}
-	</div>
+	{:else if message}
+		{message}
+	{/if}
+{/snippet}
+
+{#if transition.mounted}
+	<RenderElement
+		tag="div"
+		{render}
+		class={className}
+		{style}
+		state={errorState}
+		bind:ref
+		refs={[errorRef]}
+		{stateAttributesMapping}
+		props={{ id, ...elementProps }}
+		children={content}
+	/>
 {/if}

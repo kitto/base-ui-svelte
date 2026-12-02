@@ -1,38 +1,53 @@
+<!--
+	Ported from mui/base-ui packages/react/src/fieldset/root/FieldsetRoot.tsx @ v1.9.0
+-->
 <script lang="ts">
-	import { setContext } from 'svelte';
-	import { useId } from '../internal/controllable.svelte.js';
-	import { FIELDSET_CONTEXT } from '../internal/context-keys.js';
-	import { legacyMergeProps as mergeProps } from '../internal/legacy-merge-props.js';
-	import type { FieldsetContext, FieldsetRootProps } from './types.js';
+	import {
+		setFieldsetRootContext,
+		useFieldsetRootContext,
+	} from '../base/react/fieldset/root/FieldsetRootContext.js';
+	import RenderElement from '../internal/render-element.svelte';
+	import type { FieldsetRootProps, FieldsetRootState } from './types.js';
 
 	let {
-		disabled = false,
+		render,
 		class: className,
 		style,
-		id = useId('fieldset'),
+		ref = $bindable(null),
+		disabled: disabledProp = false,
 		children,
-		...rest
+		...elementProps
 	}: FieldsetRootProps = $props();
 
-	setContext(FIELDSET_CONTEXT, {
+	let legendId = $state<string | undefined>(undefined);
+
+	const parent = useFieldsetRootContext(true);
+	const disabled = $derived(Boolean(parent?.disabled || disabledProp));
+
+	const rootState: FieldsetRootState = $derived({
+		disabled,
+	});
+
+	setFieldsetRootContext({
+		get legendId() {
+			return legendId;
+		},
+		setLegendId(action) {
+			legendId = typeof action === 'function' ? action(legendId) : action;
+		},
 		get disabled() {
 			return disabled;
 		},
-	} satisfies FieldsetContext);
-
-	const rootProps: Record<string, unknown> = $derived(
-		mergeProps(rest, {
-			id,
-			class: className,
-			style,
-			disabled: disabled || undefined,
-			'data-disabled': disabled ? '' : undefined,
-		}),
-	);
+	});
 </script>
 
-<fieldset {...rootProps} style={typeof rootProps.style === 'string' ? rootProps.style : undefined}>
-	{#if children}
-		{@render children({ disabled })}
-	{/if}
-</fieldset>
+<RenderElement
+	tag="fieldset"
+	{render}
+	class={className}
+	{style}
+	state={rootState}
+	bind:ref
+	props={{ 'aria-labelledby': legendId, disabled, ...elementProps }}
+	{children}
+/>

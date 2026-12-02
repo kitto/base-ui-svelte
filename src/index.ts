@@ -182,29 +182,51 @@ export type {
 export { Field } from './field/index.js';
 export type {
 	FieldRootProps,
+	FieldRootState,
+	FieldRootActions,
+	FieldValidityData,
 	FieldLabelProps,
+	FieldLabelState,
 	FieldControlProps,
+	FieldControlState,
+	FieldControlChangeEventDetails,
+	FieldControlChangeEventReason,
 	FieldDescriptionProps,
+	FieldDescriptionState,
 	FieldErrorProps,
-	FieldErrorMatch,
+	FieldErrorState,
 	FieldItemProps,
+	FieldItemState,
 	FieldValidityProps,
 	FieldValidityState,
-	FieldValidityFlags,
-	FieldTransitionStatus,
-	FieldContext,
-	FieldItemContext,
-	FieldValidationMode,
 } from './field/index.js';
 
 export { Fieldset } from './fieldset/index.js';
-export type { FieldsetRootProps, FieldsetLegendProps, FieldsetContext } from './fieldset/index.js';
+export type {
+	FieldsetRootProps,
+	FieldsetRootState,
+	FieldsetLegendProps,
+	FieldsetLegendState,
+} from './fieldset/index.js';
 
 export { Form } from './form/index.js';
-export type { FormProps, FormContext, FormErrors, FormFieldRegistration } from './form/index.js';
+export type {
+	FormProps,
+	FormState,
+	FormActions,
+	FormValidationMode,
+	FormSubmitEventDetails,
+	FormSubmitEventReason,
+	FormValues,
+} from './form/index.js';
 
 export { Input } from './input/index.js';
-export type { InputProps } from './input/index.js';
+export type {
+	InputProps,
+	InputState,
+	InputChangeEventDetails,
+	InputChangeEventReason,
+} from './input/index.js';
 
 export { Menu } from './menu/index.js';
 export type {

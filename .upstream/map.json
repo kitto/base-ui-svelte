@@ -103,29 +103,29 @@
 			"baseUi": "packages/react/src/field",
 			"ours": "src/field",
 			"group": "first-20",
-			"status": "snapshot",
-			"baseUiVersion": null
+			"status": "hardening",
+			"baseUiVersion": "1.9.0"
 		},
 		"fieldset": {
 			"baseUi": "packages/react/src/fieldset",
 			"ours": "src/fieldset",
 			"group": "second-20",
-			"status": "snapshot",
-			"baseUiVersion": null
+			"status": "hardening",
+			"baseUiVersion": "1.9.0"
 		},
 		"form": {
 			"baseUi": "packages/react/src/form",
 			"ours": "src/form",
 			"group": "second-20",
-			"status": "snapshot",
-			"baseUiVersion": null
+			"status": "hardening",
+			"baseUiVersion": "1.9.0"
 		},
 		"input": {
 			"baseUi": "packages/react/src/input",
 			"ours": "src/input",
 			"group": "second-20",
-			"status": "snapshot",
-			"baseUiVersion": null
+			"status": "hardening",
+			"baseUiVersion": "1.9.0"
 		},
 		"menu": {
 			"baseUi": "packages/react/src/menu",

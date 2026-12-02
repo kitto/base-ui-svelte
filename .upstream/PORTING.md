@@ -82,6 +82,9 @@ A snippet that draws a component can spread everything, `children` included:
   props' readers alone, as a React re-render keeps unchanged props' identity. Pass every prop a
   test will change in the initial `render` call (as `undefined` if need be).
 - `fireEvent` returns the `dispatchEvent` result synchronously (`false` when prevented).
+- React's `onChange` on a text control is the DOM `input` event, so a test's
+  `fireEvent.change(control, { target: { value } })` is `fireEvent.input(...)` here. Say so in the
+  file's header comment.
 - `ReactDOM.createPortal(children, container)` in a fixture is `<TestPortal {container}>` from
   `tests/utils`.
 - A test fails on any `console.warn` or `console.error` it did not expect, as in Base UI. That
@@ -111,6 +114,10 @@ A snippet that draws a component can spread everything, `children` included:
 - Context through `setContext`/`getContext` with the symbols in `src/internal/context-keys.ts`;
   expose reactive values through getters.
 - Imports use `.js` extensions.
+- Do not name a component variable `state` or `props`: Svelte reads them as the `$state` and
+  `$props` runes' stores and fails to compile. Use `rootState`, `controlProps` and the like.
+- A provider hook that calls `setContext` (`useLabelableProvider`) may be read back with
+  `getContext` in the same component, so a part can both provide and consume a context.
 
 ## Porting hooks and effects
 
