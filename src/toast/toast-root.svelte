@@ -38,7 +38,7 @@
 	import { useToastProviderContext } from '../base/react/toast/provider/ToastProviderContext.svelte.js';
 	import { setToastRootContext } from '../base/react/toast/root/ToastRootContext.svelte.js';
 	import { useOpenChangeComplete } from '../base/react/internals/useOpenChangeComplete.svelte.js';
-	import { getDisplacement } from '../base/react/utils/useSwipeDismiss.js';
+	import { getDisplacement } from '../base/react/utils/useSwipeDismiss.svelte.js';
 	import { getElementTransform } from '../base/react/utils/getElementTransform.js';
 	import * as ToastRootCssVars from '../base/react/toast/root/ToastRootCssVars.js';
 	import { mergeProps } from '../internal/merge-props.js';

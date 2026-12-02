@@ -264,3 +264,13 @@ The API parity script reads this file.
 - `props.className` is `props.class`. `class` and `style` passed in `props` join the way `mergeProps` joins them; `class` is not resolved against state, as in Base UI.
 - `enabled={false}` renders nothing, where Base UI returns `null`.
 - Types are `RenderElementProps`, `RenderElementState`, `RenderElementRenderProp`, `RenderElementRenderProps` and `RenderElementComponentProps` instead of the `useRender` namespace. `useRender.ElementProps` is dropped: use `svelte/elements` attribute types.
+
+## Drawer
+
+- Drawer is built on the Dialog root and reuses Dialog's parts, as in Base UI: `Drawer.Trigger`, `Drawer.Portal`, `Drawer.Title`, `Drawer.Description` and `Drawer.Close` are the Dialog parts, so Dialog's divergences apply to them.
+- `Drawer.Root` `children` is a snippet that receives `{ payload }`, in place of Base UI's function child. `actionsRef` is a `{ current }` object.
+- Context values (`DrawerRootContext`, `DrawerProviderContext`, `DrawerViewportContext`, `DrawerVirtualKeyboardContext`) are created once and expose reactive fields as getters. Destructuring them loses reactivity; read fields where they are used or inside `$derived`.
+- Event handler props are Svelte's DOM event props (`onpointerdown`, `ontouchstart`). Svelte delegates touch and pointer events and walks `event.composedPath()`, so an event whose path does not include the viewport never reaches its handlers; React walks the fiber tree from `event.target`. Events inside a nested portal follow the DOM, so a key or touch in content portaled out of `Drawer.Popup` does not bubble to it as it does through a React portal.
+- Layout and passive effects run in one Svelte effect phase, so callbacks that Base UI orders before descendant passive effects (nested presence, frontmost height, swipe-area registration) run in Svelte's effect order.
+- `Drawer.Root` renders no element, as in Base UI; attributes passed to it are ignored.
+- base-ui-svelte's own Drawer API is gone and the parts follow Base UI 1.9: `Drawer.Provider` takes no `swipeDirection`, `Drawer.VirtualKeyboardProvider` renders no element and sets no `--drawer-keyboard-inset` (it scrolls focused fields into view instead), `Drawer.SwipeArea` opens by swiping only (a click does nothing), and the popup sets no `aria-modal`. The types `DrawerContext`, `DrawerRefs`, `DrawerSwipeVisual`, `DrawerSwipeMode`, `DrawerProviderContext` and `DrawerVirtualKeyboardContext` are removed, and `DrawerHandle` is now Base UI's `DrawerHandle` class (`Drawer.createHandle()`), not a `PopupHandle` alias.

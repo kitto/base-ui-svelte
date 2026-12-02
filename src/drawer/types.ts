@@ -1,184 +1,267 @@
+// Public types for Drawer, following Base UI 1.9's `Drawer.*.Props` and `Drawer.*.State`.
+// Trigger, Portal, Title, Description and Close are the Dialog parts.
+// Svelte differences are listed in .upstream/DIVERGENCES.md.
 import type { Snippet } from 'svelte';
-import type { FocusTarget } from '../internal/focus-trap.svelte.js';
-import type { HTMLAttributes, HTMLButtonAttributes } from 'svelte/elements';
-import type { OpenChangeReason } from '../internal/controllable.svelte.js';
-import type { PopupHandle } from '../internal/popup-handle.js';
-import type { createPresence } from '../internal/presence.svelte.js';
+import type { HTMLAttributes } from 'svelte/elements';
+import type { BaseUIComponentProps } from '../internal/render.js';
+import type { TransitionStatus } from '../base/react/internals/useTransitionStatus.svelte.js';
+import type { DrawerHandle } from '../base/react/drawer/handle.js';
+import type {
+	DrawerRootProps,
+	DrawerRootState,
+	DrawerRootActions,
+	DrawerRootChangeEventReason,
+	DrawerRootChangeEventDetails,
+	DrawerRootSnapPointChangeEventReason,
+	DrawerRootSnapPointChangeEventDetails,
+} from '../base/react/drawer/root/DrawerRoot.js';
+import type {
+	DrawerSwipeDirection,
+	DrawerSnapPoint,
+} from '../base/react/drawer/root/DrawerRootContext.svelte.js';
+import type {
+	DialogCloseProps,
+	DialogCloseState,
+	DialogDescriptionProps,
+	DialogDescriptionState,
+	DialogFocusTarget,
+	DialogPortalProps,
+	DialogPortalState,
+	DialogTitleProps,
+	DialogTitleState,
+	DialogTriggerProps,
+	DialogTriggerState,
+	DialogViewportProps,
+} from '../dialog/types.js';
 
-export type DrawerHandle<Payload = unknown> = PopupHandle<Payload>;
-
-export type DrawerSwipeDirection = 'up' | 'down' | 'left' | 'right';
-
-export type DrawerSnapPoint = number | string;
-
-export type DrawerSwipeMode = 'open' | 'dismiss';
-
-export type DrawerRefs = {
-	trigger: HTMLElement | null;
-	popup: HTMLElement | null;
+export type {
+	DrawerHandle,
+	DrawerRootProps,
+	DrawerRootState,
+	DrawerRootActions,
+	DrawerRootChangeEventReason,
+	DrawerRootChangeEventDetails,
+	DrawerRootSnapPointChangeEventReason,
+	DrawerRootSnapPointChangeEventDetails,
+	DrawerSwipeDirection,
+	DrawerSnapPoint,
 };
 
-export type DrawerSwipeVisual = {
-	progress: number;
-	movementX: number;
-	movementY: number;
-	strength: number;
-};
+type ElementAttributes<El extends HTMLElement> = Omit<
+	HTMLAttributes<El>,
+	'class' | 'style' | 'children'
+>;
 
-export type DrawerContext = {
-	readonly open: boolean;
-	setOpen(open: boolean, reason: OpenChangeReason): void;
-	readonly swipeDirection: DrawerSwipeDirection;
-	readonly modal: boolean;
-	readonly disablePointerDismissal: boolean;
-	readonly snapPoints: ReadonlyArray<DrawerSnapPoint> | undefined;
-	readonly activeSnapPointIndex: number;
-	setActiveSnapPointIndex(index: number): void;
-	readonly swipeProgress: number;
-	readonly swipeMovementX: number;
-	readonly swipeMovementY: number;
-	readonly swipeStrength: number;
-	readonly swiping: boolean;
-	readonly swipeMode: DrawerSwipeMode | null;
-	setSwipeVisual(visual: DrawerSwipeVisual | null): void;
-	beginSwipe(pointerId: number, startX: number, startY: number, mode: DrawerSwipeMode): void;
-	updateSwipe(clientX: number, clientY: number, timeStamp: number, size: number): void;
-	endSwipe(size: number): void;
-	cancelSwipe(): void;
-	readonly triggerId: string;
-	readonly titleId: string;
-	readonly descriptionId: string;
-	readonly popupId: string;
-	readonly refs: DrawerRefs;
-	readonly presence: ReturnType<typeof createPresence>;
-	readonly payload: unknown;
-};
+export interface DrawerProviderState {}
 
-export type DrawerSnapPointChangeEventDetails = {
-	/** Reject the pending snap-point change (including swipe-to-dismiss). */
-	cancel: () => void;
-	readonly isCanceled: boolean;
-};
+export interface DrawerProviderProps {
+	children?: Snippet | undefined;
+}
 
-export type DrawerRootProps = Omit<HTMLAttributes<HTMLDivElement>, 'children'> & {
-	open?: boolean | undefined;
-	defaultOpen?: boolean;
-	onOpenChange?: ((open: boolean, eventDetails: { reason: OpenChangeReason }) => void) | undefined;
-	onOpenChangeComplete?: ((open: boolean) => void) | undefined;
-	swipeDirection?: DrawerSwipeDirection;
+export interface DrawerIndentState {
 	/**
-	 * Whether the drawer enters a modal state when open.
-	 * When `true`, focus is trapped, document scroll is locked, and outside
-	 * pointer interaction is limited.
-	 * @default true
+	 * Whether any drawer within the nearest <Drawer.Provider> is open.
 	 */
-	modal?: boolean;
-	disablePointerDismissal?: boolean;
-	snapPoints?: ReadonlyArray<DrawerSnapPoint>;
-	snapPoint?: DrawerSnapPoint | null | undefined;
-	defaultSnapPoint?: DrawerSnapPoint | null;
+	active: boolean;
+}
+
+export interface DrawerIndentProps
+	extends
+		ElementAttributes<HTMLDivElement>,
+		BaseUIComponentProps<DrawerIndentState, HTMLDivElement> {
+	children?: Snippet | undefined;
+}
+
+export interface DrawerIndentBackgroundState {
 	/**
-	 * Callback fired when the active snap point changes.
-	 * Call `eventDetails.cancel()` to reject a snap (including swipe-to-dismiss).
+	 * Whether any drawer within the nearest <Drawer.Provider> is open.
 	 */
-	onSnapPointChange?:
-		| ((snapPoint: DrawerSnapPoint | null, eventDetails: DrawerSnapPointChangeEventDetails) => void)
-		| undefined;
-	snapToSequentialPoints?: boolean;
-	/** Imperative handle from {@link createHandle}. */
-	handle?: DrawerHandle | undefined;
-	children?: Snippet<[{ open: boolean; payload: unknown }]>;
-};
+	active: boolean;
+}
 
-export type DrawerTriggerProps = Omit<HTMLButtonAttributes, 'children' | 'disabled' | 'id'> & {
-	render?: string;
-	disabled?: boolean;
-	id?: string | undefined;
-	/** Same handle as Root — enables triggers outside the Root tree. */
-	handle?: DrawerHandle | undefined;
-	/** Optional payload associated when opening via this trigger. */
-	payload?: unknown;
-	children?: Snippet;
-};
+export interface DrawerIndentBackgroundProps
+	extends
+		ElementAttributes<HTMLDivElement>,
+		BaseUIComponentProps<DrawerIndentBackgroundState, HTMLDivElement> {
+	children?: Snippet | undefined;
+}
 
-export type DrawerPortalProps = {
-	container?: HTMLElement | string | null;
-	keepMounted?: boolean;
-	children?: Snippet;
-};
+export type DrawerTriggerState = DialogTriggerState;
 
-export type DrawerBackdropProps = Omit<HTMLAttributes<HTMLDivElement>, 'children'> & {
-	render?: string;
-	forceRender?: boolean;
-	children?: Snippet;
-};
+export interface DrawerTriggerProps<Payload = unknown> extends Omit<
+	DialogTriggerProps<Payload>,
+	'handle'
+> {
+	/**
+	 * A handle to associate the trigger with a drawer.
+	 * Can be created with the Drawer.createHandle() method.
+	 */
+	handle?: DrawerHandle<Payload> | undefined;
+}
 
-export type DrawerViewportProps = Omit<HTMLAttributes<HTMLDivElement>, 'children'> & {
-	render?: string;
-	children?: Snippet;
-};
+export type DrawerPortalState = DialogPortalState;
+export type DrawerPortalProps = DialogPortalProps;
 
-export type DrawerPopupProps = Omit<HTMLAttributes<HTMLDivElement>, 'children'> & {
-	render?: string;
-	initialFocus?: FocusTarget;
-	finalFocus?: FocusTarget;
-	children?: Snippet;
-};
+export interface DrawerBackdropState {
+	/**
+	 * Whether the drawer is currently open.
+	 */
+	open: boolean;
+	/**
+	 * The transition status of the component.
+	 */
+	transitionStatus: TransitionStatus;
+}
 
-export type DrawerContentProps = Omit<HTMLAttributes<HTMLDivElement>, 'children'> & {
-	render?: string;
-	children?: Snippet;
-};
+export interface DrawerBackdropProps
+	extends
+		ElementAttributes<HTMLDivElement>,
+		BaseUIComponentProps<DrawerBackdropState, HTMLDivElement> {
+	/**
+	 * Whether the backdrop is forced to render even when nested.
+	 * @default false
+	 */
+	forceRender?: boolean | undefined;
+	children?: Snippet | undefined;
+}
 
-export type DrawerTitleProps = Omit<HTMLAttributes<HTMLHeadingElement>, 'children'> & {
-	children?: Snippet;
-};
+export interface DrawerViewportState {
+	/**
+	 * Whether the drawer is currently open.
+	 */
+	open: boolean;
+	/**
+	 * The transition status of the component.
+	 */
+	transitionStatus: TransitionStatus;
+	/**
+	 * Whether the drawer is nested within another drawer.
+	 */
+	nested: boolean;
+	/**
+	 * Whether the drawer has nested drawers open.
+	 */
+	nestedDialogOpen: boolean;
+}
 
-export type DrawerDescriptionProps = Omit<HTMLAttributes<HTMLParagraphElement>, 'children'> & {
-	children?: Snippet;
-};
+export type DrawerViewportProps = DialogViewportProps;
 
-export type DrawerCloseProps = Omit<HTMLButtonAttributes, 'children'> & {
-	render?: string;
-	children?: Snippet;
-};
+export interface DrawerPopupState {
+	/**
+	 * Whether the drawer is currently open.
+	 */
+	open: boolean;
+	/**
+	 * The transition status of the component.
+	 */
+	transitionStatus: TransitionStatus;
+	/**
+	 * Whether the active snap point is the full-height expanded state.
+	 */
+	expanded: boolean;
+	/**
+	 * Whether the drawer is nested within a parent drawer.
+	 */
+	nested: boolean;
+	/**
+	 * Whether the drawer has nested drawers open.
+	 */
+	nestedDrawerOpen: boolean;
+	/**
+	 * Whether a nested drawer is currently being swiped.
+	 */
+	nestedDrawerSwiping: boolean;
+	/**
+	 * The swipe direction used to dismiss the drawer.
+	 */
+	swipeDirection: DrawerSwipeDirection;
+	/**
+	 * Whether the drawer is being swiped.
+	 */
+	swiping: boolean;
+}
 
-export type DrawerProviderContext = {
-	readonly openCount: number;
-	readonly swipeDirection: DrawerSwipeDirection;
-	registerOpen: () => () => void;
-};
+export interface DrawerPopupProps
+	extends
+		ElementAttributes<HTMLDivElement>,
+		BaseUIComponentProps<DrawerPopupState, HTMLDivElement> {
+	/**
+	 * Determines the element to focus when the drawer is opened.
+	 *
+	 * - `false`: Do not move focus.
+	 * - `true`: Move focus based on the default behavior (first tabbable element or popup).
+	 * - `{ current }`: Move focus to the ref element.
+	 * - `function`: Called with the interaction type (`mouse`, `touch`, `pen`, or `keyboard`).
+	 *   Return an element to focus, `true` to use the default behavior, or `false`/`undefined` to do nothing.
+	 */
+	initialFocus?: DialogFocusTarget | undefined;
+	/**
+	 * Determines the element to focus when the drawer is closed.
+	 *
+	 * - `false`: Do not move focus.
+	 * - `true`: Move focus based on the default behavior (trigger or previously focused element).
+	 * - `{ current }`: Move focus to the ref element.
+	 * - `function`: Called with the interaction type (`mouse`, `touch`, `pen`, or `keyboard`).
+	 *   Return an element to focus, `true` to use the default behavior, or `false`/`undefined` to do nothing.
+	 */
+	finalFocus?: DialogFocusTarget | undefined;
+	children?: Snippet | undefined;
+}
 
-export type DrawerProviderProps = {
-	swipeDirection?: DrawerSwipeDirection;
-	children?: Snippet;
-};
+export interface DrawerContentState {}
 
-export type DrawerIndentProps = Omit<HTMLAttributes<HTMLDivElement>, 'children'> & {
-	render?: string;
-	children?: Snippet;
-};
+export interface DrawerContentProps
+	extends
+		ElementAttributes<HTMLDivElement>,
+		BaseUIComponentProps<DrawerContentState, HTMLDivElement> {
+	children?: Snippet | undefined;
+}
 
-export type DrawerIndentBackgroundProps = Omit<HTMLAttributes<HTMLDivElement>, 'children'> & {
-	render?: string;
-	children?: Snippet;
-};
+export interface DrawerSwipeAreaState {
+	/**
+	 * Whether the drawer is currently open.
+	 */
+	open: boolean;
+	/**
+	 * Whether the swipe area is currently being swiped.
+	 */
+	swiping: boolean;
+	/**
+	 * The swipe direction that opens the drawer.
+	 */
+	swipeDirection: DrawerSwipeDirection;
+	/**
+	 * Whether the swipe area is disabled.
+	 */
+	disabled: boolean;
+}
 
-export type DrawerSwipeAreaProps = Omit<HTMLAttributes<HTMLDivElement>, 'children'> & {
-	render?: string;
-	disabled?: boolean;
-	swipeDirection?: DrawerSwipeDirection;
-	children?: Snippet;
-};
+export interface DrawerSwipeAreaProps
+	extends
+		ElementAttributes<HTMLDivElement>,
+		BaseUIComponentProps<DrawerSwipeAreaState, HTMLDivElement> {
+	/**
+	 * Whether the swipe area is disabled.
+	 * @default false
+	 */
+	disabled?: boolean | undefined;
+	/**
+	 * The swipe direction that opens the drawer.
+	 * Defaults to the opposite of `Drawer.Root` `swipeDirection`.
+	 */
+	swipeDirection?: DrawerSwipeDirection | undefined;
+	children?: Snippet | undefined;
+}
 
-export type DrawerVirtualKeyboardContext = {
-	readonly keyboardInset: number;
-	readonly keyboardOpen: boolean;
-};
+export type DrawerTitleState = DialogTitleState;
+export type DrawerTitleProps = DialogTitleProps;
+export type DrawerDescriptionState = DialogDescriptionState;
+export type DrawerDescriptionProps = DialogDescriptionProps;
+export type DrawerCloseState = DialogCloseState;
+export type DrawerCloseProps = DialogCloseProps;
 
-export type DrawerVirtualKeyboardProviderProps = Omit<
-	HTMLAttributes<HTMLDivElement>,
-	'children'
-> & {
-	children?: Snippet;
-};
+export interface DrawerVirtualKeyboardProviderState {}
+
+export interface DrawerVirtualKeyboardProviderProps {
+	children?: Snippet | undefined;
+}

@@ -1,207 +1,437 @@
-<script lang="ts">
-	import { getContext, hasContext } from 'svelte';
-	import { DRAWER_CONTEXT, DRAWER_VIRTUAL_KEYBOARD_CONTEXT } from '../internal/context-keys.js';
-	import { createDismiss } from '../internal/dismiss.svelte.js';
-	import { createFocusTrap } from '../internal/focus-trap.svelte.js';
-	import { legacyMergeProps as mergeProps } from '../internal/legacy-merge-props.js';
-	import { createScrollLock } from '../internal/scroll-lock.svelte.js';
-	import {
-		dismissSize,
-		resolveSnapFractions,
-		shouldIgnoreSwipeFromScroller,
-	} from './swipe-utils.js';
-	import type { DrawerContext, DrawerPopupProps, DrawerVirtualKeyboardContext } from './types.js';
+<!-- Ported from mui/base-ui packages/react/src/drawer/popup/DrawerPopup.tsx @ v1.9.0 -->
+<script lang="ts" module>
+	import type { StateAttributesMapping } from '../base/react/internals/getStateAttributesProps.js';
+	import { popupTransitionStateMapping } from '../base/react/utils/popupStateMapping.js';
+	import * as DrawerBackdropCssVars from '../base/react/drawer/backdrop/DrawerBackdropCssVars.js';
+	import * as DrawerPopupCssVars from '../base/react/drawer/popup/DrawerPopupCssVars.js';
+	import * as DrawerPopupDataAttributes from '../base/react/drawer/popup/DrawerPopupDataAttributes.js';
+	import type { DrawerPopupState } from './types.js';
 
-	let {
-		render = 'div',
-		class: className,
-		style,
-		initialFocus,
-		finalFocus,
-		children,
-		...rest
-	}: DrawerPopupProps = $props();
+	// Module-level flag to ensure we only register the CSS properties once,
+	// regardless of how many Drawer components are mounted.
+	let drawerSwipeVarsRegistered = false;
 
-	const ctx = getContext<DrawerContext>(DRAWER_CONTEXT);
-	const vk = hasContext(DRAWER_VIRTUAL_KEYBOARD_CONTEXT)
-		? getContext<DrawerVirtualKeyboardContext>(DRAWER_VIRTUAL_KEYBOARD_CONTEXT)
-		: undefined;
-
-	let popupEl = $state<HTMLElement | null>(null);
-	let measuredHeight = $state(0);
-
-	$effect(() => {
-		ctx.refs.popup = popupEl;
-		return () => {
-			if (ctx.refs.popup === popupEl) {
-				ctx.refs.popup = null;
-			}
-		};
-	});
-
-	$effect(() => {
-		ctx.presence.setNode(popupEl);
-		return () => ctx.presence.setNode(null);
-	});
-
-	$effect(() => {
-		const el = popupEl;
-		if (!el) {
-			measuredHeight = 0;
+	/**
+	 * Removes inheritance of high-frequency drawer swipe CSS variables, which
+	 * reduces style recalculation cost in complex drawers with deep subtrees.
+	 * See https://motion.dev/blog/web-animation-performance-tier-list
+	 * under the "Improving CSS variable performance" section.
+	 */
+	function removeCSSVariableInheritance() {
+		if (drawerSwipeVarsRegistered) {
 			return;
 		}
-		const update = () => {
-			measuredHeight = el.getBoundingClientRect().height;
-		};
-		update();
-		if (typeof ResizeObserver !== 'function') return;
-		const observer = new ResizeObserver(update);
-		observer.observe(el);
-		return () => observer.disconnect();
-	});
 
-	createFocusTrap({
-		get enabled() {
-			return ctx.open && ctx.modal;
-		},
-		container: () => ctx.refs.popup,
-		restoreFocus: true,
-		get initialFocus() {
-			return initialFocus;
-		},
-		get finalFocus() {
-			return finalFocus;
-		},
-	});
+		// Intentionally keep inheritance disabled on WebKit as well. Safari doesn't support
+		// opting descendants back in via `--var: inherit` for custom properties registered
+		// with `inherits: false`, but Drawer does not rely on descendant access to these vars
+		// (unlike ScrollArea), so we keep the performance optimization enabled.
+		if (typeof CSS !== 'undefined' && 'registerProperty' in CSS) {
+			[
+				DrawerPopupCssVars.swipeMovementX,
+				DrawerPopupCssVars.swipeMovementY,
+				DrawerPopupCssVars.snapPointOffset,
+			].forEach((name) => {
+				try {
+					CSS.registerProperty({
+						name,
+						syntax: '<length>',
+						inherits: false,
+						initialValue: '0px',
+					});
+				} catch {
+					/* ignore already-registered */
+				}
+			});
 
-	createScrollLock({
-		get enabled() {
-			return ctx.open && ctx.modal;
-		},
-		reference: () => popupEl,
-	});
+			[
+				{
+					name: DrawerBackdropCssVars.swipeProgress,
+					initialValue: '0',
+				},
+				{
+					name: DrawerPopupCssVars.swipeStrength,
+					initialValue: '1',
+				},
+			].forEach(({ name, initialValue }) => {
+				try {
+					CSS.registerProperty({
+						name,
+						syntax: '<number>',
+						inherits: false,
+						initialValue,
+					});
+				} catch {
+					/* ignore already-registered */
+				}
+			});
+		}
 
-	createDismiss({
-		get enabled() {
-			return ctx.open;
-		},
-		refs: () => [ctx.refs.popup, ctx.refs.trigger],
-		onDismiss: (event) => {
-			const reason = event instanceof KeyboardEvent ? 'escape-key' : 'outside-press';
-			if (reason === 'outside-press' && ctx.disablePointerDismissal) return;
-			ctx.setOpen(false, reason);
-		},
-		dismissOnEscape: true,
-		dismissOnOutsidePress: false,
-	});
+		drawerSwipeVarsRegistered = true;
+	}
 
-	function onPointerDown(event: PointerEvent): void {
-		if (event.button !== 0) return;
-		const target = event.target;
-		if (!(target instanceof Element)) return;
-		// Match Base UI / Toast: don't capture pointer on interactive targets or
-		// explicit opt-outs — otherwise clicks (e.g. Drawer.Close) never fire.
+	const stateAttributesMapping: StateAttributesMapping<DrawerPopupState> = {
+		...popupTransitionStateMapping,
+		expanded(value) {
+			return value ? { [DrawerPopupDataAttributes.expanded]: '' } : null;
+		},
+		nestedDrawerOpen(value) {
+			return value ? { [DrawerPopupDataAttributes.nestedDrawerOpen]: '' } : null;
+		},
+		nestedDrawerSwiping(value) {
+			return value ? { [DrawerPopupDataAttributes.nestedDrawerSwiping]: '' } : null;
+		},
+		swipeDirection(value) {
+			return { [DrawerPopupDataAttributes.swipeDirection]: value };
+		},
+		swiping(value) {
+			return value ? { [DrawerPopupDataAttributes.swiping]: '' } : null;
+		},
+	};
+</script>
+
+<script lang="ts">
+	import { error } from '../base/utils/error.js';
+	import { useIsoLayoutEffect } from '../base/utils/useIsoLayoutEffect.svelte.js';
+	import { EMPTY_OBJECT } from '../base/utils/empty.js';
+	import FloatingFocusManager from '../base/react/floating-ui-react/components/FloatingFocusManager.svelte';
+	import { useDialogRootContext } from '../base/react/dialog/root/DialogRootContext.svelte.js';
+	import { useDialogPortalContext } from '../base/react/dialog/portal/DialogPortalContext.svelte.js';
+	import { useOpenChangeComplete } from '../base/react/internals/useOpenChangeComplete.svelte.js';
+	import { COMPOSITE_KEYS } from '../base/react/internals/composite/composite.js';
+	import { useDrawerRootContext } from '../base/react/drawer/root/DrawerRootContext.svelte.js';
+	import {
+		getSnapPointSwipeMovement,
+		useDrawerSnapPoints,
+	} from '../base/react/drawer/root/useDrawerSnapPoints.svelte.js';
+	import { useDrawerViewportContext } from '../base/react/drawer/viewport/DrawerViewportContext.svelte.js';
+	import { FOCUSABLE_POPUP_PROPS } from '../base/react/utils/popups/popupStoreUtils.svelte.js';
+	import { mergeProps } from '../internal/merge-props.js';
+	import RenderElement from '../internal/render-element.svelte';
+	import type { DrawerPopupProps } from './types.js';
+
+	let {
+		render,
+		class: className,
+		style,
+		ref = $bindable(null),
+		finalFocus,
+		initialFocus,
+		children,
+		...elementProps
+	}: DrawerPopupProps = $props();
+
+	const store = useDialogRootContext();
+	const popupRef = store.context.popupRef;
+
+	const drawerRootContext = useDrawerRootContext();
+	const {
+		nestedSwipeProgressStore,
+		onPopupHeightChange,
+		notifyParentFrontmostHeight,
+		notifyParentHasNestedDrawer,
+	} = drawerRootContext;
+	const swipeDirection = $derived(drawerRootContext.swipeDirection);
+	const frontmostHeight = $derived(drawerRootContext.frontmostHeight);
+	const hasNestedDrawer = $derived(drawerRootContext.hasNestedDrawer);
+	const nestedSwiping = $derived(drawerRootContext.nestedSwiping);
+
+	const descriptionElementId = $derived(store.useState('descriptionElementId'));
+	const disablePointerDismissal = $derived(store.useState('disablePointerDismissal'));
+	const floatingRootContext = $derived(store.useState('floatingRootContext'));
+	const rootPopupProps = $derived(store.useState('popupProps'));
+	const modal = $derived(store.useState('modal'));
+	const mounted = $derived(store.useState('mounted'));
+	const nested = $derived(store.useState('nested'));
+	const nestedOpenDrawerCount = $derived(store.useState('nestedOpenDrawerCount'));
+	const transitionStatus = $derived(store.useState('transitionStatus'));
+	const open = $derived(store.useState('open'));
+	const openMethod = $derived(store.useState('openMethod'));
+	const titleElementId = $derived(store.useState('titleElementId'));
+	const role = $derived(store.useState('role'));
+	const floatingId = $derived(floatingRootContext.useState('floatingId'));
+
+	const popupId = $derived((elementProps.id as string | undefined) ?? floatingId);
+
+	const swipe = useDrawerViewportContext();
+	useDialogPortalContext();
+	const snapPointsInfo = useDrawerSnapPoints();
+
+	const nestedDrawerOpen = $derived(nestedOpenDrawerCount > 0);
+	const swiping = $derived(swipe?.swiping ?? false);
+	const swipeStrength = $derived(swipe?.swipeStrength ?? null);
+
+	let popupHeight = $state.raw(0);
+	let popupHeightRef = 0;
+
+	if (process.env.NODE_ENV !== 'production') {
+		$effect(() => {
+			if (swipe) {
+				return;
+			}
+
+			const message =
+				'<Drawer.Popup> expected to be rendered within <Drawer.Viewport>. Omitting the ' +
+				'viewport disables drawer swipe handling and touch scroll locking. Wrap ' +
+				'<Drawer.Popup> in <Drawer.Viewport>.';
+			error(message);
+		});
+	}
+
+	function measureHeight() {
+		const popupElement = popupRef.current;
+		if (!popupElement) {
+			return;
+		}
+
+		const offsetHeight = popupElement.offsetHeight;
+		const currentFrontmostHeight = drawerRootContext.frontmostHeight;
+
+		// Only skip while the element is still actually stretched beyond its last measured height.
 		if (
-			target.closest(
-				'button,a,input,select,textarea,label,[role="button"],[data-base-ui-swipe-ignore]',
-			)
+			popupHeightRef > 0 &&
+			currentFrontmostHeight > popupHeightRef &&
+			offsetHeight > popupHeightRef
 		) {
 			return;
 		}
-		// Drawer.Content opts mouse/pen out of dismiss swipes so text selection works.
-		if (event.pointerType !== 'touch' && target.closest('[data-base-ui-drawer-content]')) {
+
+		const keepHeightWhileNested = popupHeightRef > 0 && drawerRootContext.hasNestedDrawer;
+		if (keepHeightWhileNested) {
+			const oldHeight = popupHeightRef;
+			popupHeight = oldHeight;
+			onPopupHeightChange(oldHeight);
 			return;
 		}
-		if (ctx.swiping) return;
 
-		if (shouldIgnoreSwipeFromScroller(target, ctx.swipeDirection, popupEl)) {
+		const nextHeight = offsetHeight;
+		if (nextHeight === popupHeightRef) {
 			return;
 		}
 
-		ctx.beginSwipe(event.pointerId, event.clientX, event.clientY, 'dismiss');
-		if (popupEl) {
-			popupEl.setPointerCapture?.(event.pointerId);
-		}
+		popupHeightRef = nextHeight;
+		popupHeight = nextHeight;
+		onPopupHeightChange(nextHeight);
 	}
 
-	function onPointerMove(event: PointerEvent): void {
-		if (!ctx.swiping || ctx.swipeMode !== 'dismiss' || !popupEl) return;
-		const size = dismissSize(popupEl, ctx.swipeDirection);
-		ctx.updateSwipe(event.clientX, event.clientY, event.timeStamp, size);
-	}
+	useIsoLayoutEffect(
+		() => {
+			if (!mounted) {
+				popupHeightRef = 0;
+				popupHeight = 0;
+				onPopupHeightChange(0);
+				return undefined;
+			}
 
-	function onPointerUp(event: PointerEvent): void {
-		if (!ctx.swiping || ctx.swipeMode !== 'dismiss' || !popupEl) return;
-		const size = dismissSize(popupEl, ctx.swipeDirection);
-		ctx.endSwipe(size);
-	}
+			const popupElement = popupRef.current;
+			if (!popupElement) {
+				return undefined;
+			}
 
-	function onPointerCancel(): void {
-		if (!ctx.swiping || ctx.swipeMode !== 'dismiss') return;
-		ctx.cancelSwipe();
-	}
+			removeCSSVariableInheritance();
+			measureHeight();
 
-	const snapOffset = $derived.by(() => {
-		const points = ctx.snapPoints;
-		if (!points || points.length === 0 || measuredHeight <= 0) return 0;
-		const fractions = resolveSnapFractions(points, measuredHeight);
-		const index = Math.min(ctx.activeSnapPointIndex, Math.max(0, fractions.length - 1));
-		const fraction = fractions[index] ?? 1;
-		return measuredHeight * (1 - fraction);
+			if (typeof ResizeObserver !== 'function') {
+				return undefined;
+			}
+
+			const resizeObserver = new ResizeObserver(measureHeight);
+
+			resizeObserver.observe(popupElement);
+			return () => {
+				resizeObserver.disconnect();
+			};
+		},
+		() => [mounted, nestedDrawerOpen, onPopupHeightChange, popupRef],
+	);
+
+	useIsoLayoutEffect(
+		() => {
+			const syncNestedSwipeProgress = () => {
+				const popupElement = popupRef.current;
+				if (!popupElement) {
+					return;
+				}
+
+				const progress = nestedSwipeProgressStore.getSnapshot();
+				if (progress > 0) {
+					popupElement.style.setProperty(DrawerBackdropCssVars.swipeProgress, `${progress}`);
+				} else {
+					popupElement.style.setProperty(DrawerBackdropCssVars.swipeProgress, '0');
+				}
+			};
+
+			syncNestedSwipeProgress();
+			const unsubscribe = nestedSwipeProgressStore.subscribe(syncNestedSwipeProgress);
+			const popupElement = popupRef.current;
+
+			return () => {
+				unsubscribe();
+				if (popupElement) {
+					popupElement.style.setProperty(DrawerBackdropCssVars.swipeProgress, '0');
+				}
+			};
+		},
+		() => [nestedSwipeProgressStore, popupRef],
+	);
+
+	useIsoLayoutEffect(
+		() => {
+			if (!open) {
+				return undefined;
+			}
+
+			notifyParentFrontmostHeight?.(frontmostHeight);
+
+			return () => {
+				notifyParentFrontmostHeight?.(0);
+			};
+		},
+		() => [frontmostHeight, open, notifyParentFrontmostHeight],
+	);
+
+	useIsoLayoutEffect(
+		() => {
+			if (!notifyParentHasNestedDrawer) {
+				return undefined;
+			}
+
+			const present = open || transitionStatus === 'ending';
+			notifyParentHasNestedDrawer(present);
+
+			return () => {
+				notifyParentHasNestedDrawer(false);
+			};
+		},
+		() => [notifyParentHasNestedDrawer, open, transitionStatus],
+	);
+
+	useOpenChangeComplete(() => ({
+		open,
+		ref: popupRef,
+		onComplete() {
+			if (store.select('open')) {
+				store.context.onOpenChangeComplete?.(true);
+			}
+		},
+	}));
+
+	const resolvedInitialFocus = $derived(initialFocus === undefined ? popupRef : initialFocus);
+
+	const setPopupElement = store.useStateSetter('popupElement');
+
+	const partState: DrawerPopupState = $derived({
+		open,
+		nested,
+		transitionStatus,
+		expanded: snapPointsInfo.activeSnapPoint === 1,
+		nestedDrawerOpen,
+		nestedDrawerSwiping: nestedSwiping,
+		swipeDirection,
+		swiping,
 	});
 
-	const swipeStyle = $derived(
-		[
-			`--drawer-swipe-movement-x:${ctx.swipeMovementX}px`,
-			`--drawer-swipe-movement-y:${ctx.swipeMovementY}px`,
-			`--drawer-swipe-progress:${ctx.swipeProgress}`,
-			`--drawer-swipe-strength:${ctx.swipeStrength}`,
-			measuredHeight > 0 ? `--drawer-height:${measuredHeight}px` : undefined,
-			ctx.snapPoints && ctx.snapPoints.length > 0
-				? `--drawer-snap-point-offset:${snapOffset}px`
-				: undefined,
-			vk ? `--drawer-keyboard-inset:${vk.keyboardInset}px` : undefined,
-			typeof style === 'string' ? style : undefined,
-		]
-			.filter(Boolean)
-			.join(';'),
+	const popupHeightCssVarValue = $derived.by(() => {
+		const shouldUseAutoHeight = !hasNestedDrawer && transitionStatus !== 'ending';
+		if (popupHeight && !shouldUseAutoHeight) {
+			return `${popupHeight}px`;
+		}
+		return undefined;
+	});
+
+	const shouldApplySnapPoints = $derived(
+		snapPointsInfo.snapPoints &&
+			snapPointsInfo.snapPoints.length > 0 &&
+			(swipeDirection === 'down' || swipeDirection === 'up'),
 	);
 
-	const mergedProps: Record<string, unknown> = $derived(
-		mergeProps(rest, {
-			id: ctx.popupId,
-			role: 'dialog',
-			class: className,
-			style: swipeStyle,
-			tabindex: -1,
-			'aria-modal': ctx.modal ? 'true' : undefined,
-			'aria-labelledby': ctx.titleId,
-			'aria-describedby': ctx.descriptionId,
-			'data-open': ctx.open ? '' : undefined,
-			'data-closed': !ctx.open || ctx.presence.isEnding ? '' : undefined,
-			'data-starting-style': ctx.presence.isStarting ? '' : undefined,
-			'data-ending-style': ctx.presence.isEnding ? '' : undefined,
-			'data-swipe-direction': ctx.swipeDirection,
-			'data-swiping': ctx.swiping ? '' : undefined,
-			'data-swipe-snap':
-				!ctx.swiping && ctx.snapPoints && ctx.snapPoints.length > 0 ? '' : undefined,
-			onpointerdown: onPointerDown,
-			onpointermove: onPointerMove,
-			onpointerup: onPointerUp,
-			onpointercancel: onPointerCancel,
-		}),
-	);
+	const snapPointOffsetValue = $derived.by(() => {
+		const activeSnapPointOffset = snapPointsInfo.activeSnapPointOffset;
+		if (shouldApplySnapPoints && activeSnapPointOffset !== null) {
+			return swipeDirection === 'up' ? -activeSnapPointOffset : activeSnapPointOffset;
+		}
+		return null;
+	});
+
+	const dragStyles = $derived.by(() => {
+		let styles: Record<string, string | number | undefined> = swipe
+			? swipe.getDragStyles()
+			: EMPTY_OBJECT;
+		if (shouldApplySnapPoints && swipeDirection === 'down') {
+			const baseOffset = snapPointsInfo.activeSnapPointOffset ?? 0;
+			const movementValue = Number.parseFloat(String(styles[DrawerPopupCssVars.swipeMovementY]));
+
+			if (swiping && Number.isFinite(movementValue)) {
+				styles = {
+					...styles,
+					transform: undefined,
+					[DrawerPopupCssVars.swipeMovementY]: `${getSnapPointSwipeMovement(
+						baseOffset,
+						movementValue,
+					)}px`,
+				};
+			} else {
+				styles = {
+					...styles,
+					transform: undefined,
+				};
+			}
+		}
+		return styles;
+	});
 </script>
 
-{#if ctx.presence.isPresent}
-	<svelte:element
-		this={render}
-		{...mergedProps}
-		bind:this={popupEl}
-		style={typeof mergedProps.style === 'string' ? mergedProps.style : undefined}
-	>
-		{#if children}
-			{@render children()}
-		{/if}
-	</svelte:element>
-{/if}
+<FloatingFocusManager
+	context={floatingRootContext}
+	openInteractionType={openMethod}
+	disabled={!mounted}
+	closeOnFocusOut={!disablePointerDismissal}
+	initialFocus={resolvedInitialFocus}
+	returnFocus={finalFocus}
+	modal={modal !== false}
+	restoreFocus="popup"
+>
+	<RenderElement
+		tag="div"
+		{render}
+		class={className}
+		{style}
+		state={partState}
+		bind:ref
+		refs={[popupRef, setPopupElement]}
+		{stateAttributesMapping}
+		props={mergeProps(
+			rootPopupProps,
+			{
+				id: popupId,
+				'aria-labelledby': titleElementId,
+				'aria-describedby': descriptionElementId,
+				role,
+				...FOCUSABLE_POPUP_PROPS,
+				hidden: !mounted,
+				onkeydown(event: KeyboardEvent) {
+					if (COMPOSITE_KEYS.has(event.key)) {
+						event.stopPropagation();
+					}
+				},
+				style: {
+					...dragStyles,
+					[DrawerBackdropCssVars.swipeProgress]: '0',
+					[DrawerPopupCssVars.nestedDrawers]: nestedOpenDrawerCount,
+					[DrawerPopupCssVars.height]: popupHeightCssVarValue,
+					[DrawerPopupCssVars.snapPointOffset]:
+						typeof snapPointOffsetValue === 'number' ? `${snapPointOffsetValue}px` : '0px',
+					[DrawerPopupCssVars.frontmostHeight]: frontmostHeight
+						? `${frontmostHeight}px`
+						: undefined,
+					[DrawerPopupCssVars.swipeStrength]:
+						typeof swipeStrength === 'number' && Number.isFinite(swipeStrength) && swipeStrength > 0
+							? `${swipeStrength}`
+							: '1',
+				},
+			},
+			elementProps,
+		)}
+		{children}
+	/>
+</FloatingFocusManager>

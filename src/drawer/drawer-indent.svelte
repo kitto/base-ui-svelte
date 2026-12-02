@@ -1,40 +1,98 @@
-<script lang="ts">
-	import { getContext, hasContext } from 'svelte';
-	import { DRAWER_PROVIDER_CONTEXT } from '../internal/context-keys.js';
-	import { legacyMergeProps as mergeProps } from '../internal/legacy-merge-props.js';
-	import type { DrawerIndentProps, DrawerProviderContext } from './types.js';
+<!-- Ported from mui/base-ui packages/react/src/drawer/indent/DrawerIndent.tsx @ v1.9.0 -->
+<script lang="ts" module>
+	import type { StateAttributesMapping } from '../base/react/internals/getStateAttributesProps.js';
+	import type { DrawerIndentState } from './types.js';
 
-	let { render = 'div', class: className, style, children, ...rest }: DrawerIndentProps = $props();
-
-	const provider = hasContext(DRAWER_PROVIDER_CONTEXT)
-		? getContext<DrawerProviderContext>(DRAWER_PROVIDER_CONTEXT)
-		: undefined;
-
-	const active = $derived((provider?.openCount ?? 0) > 0);
-
-	const mergedProps: Record<string, unknown> = $derived(
-		mergeProps(rest, {
-			class: className,
-			style: [
-				`--drawer-open-count: ${provider?.openCount ?? 0}`,
-				`--drawer-swipe-direction: ${provider?.swipeDirection ?? 'down'}`,
-				typeof style === 'string' ? style : undefined,
-			]
-				.filter(Boolean)
-				.join(';'),
-			'data-active': active ? '' : undefined,
-			'data-inactive': !active ? '' : undefined,
-			'data-swipe-direction': provider?.swipeDirection,
-		}),
-	);
+	const stateAttributesMapping: StateAttributesMapping<DrawerIndentState> = {
+		active(value): Record<string, string> | null {
+			if (value) {
+				return { 'data-active': '' };
+			}
+			return { 'data-inactive': '' };
+		},
+	};
 </script>
 
-<svelte:element
-	this={render}
-	{...mergedProps}
-	style={typeof mergedProps.style === 'string' ? mergedProps.style : undefined}
->
-	{#if children}
-		{@render children()}
-	{/if}
-</svelte:element>
+<script lang="ts">
+	import { useIsoLayoutEffect } from '../base/utils/useIsoLayoutEffect.svelte.js';
+	import { useDrawerProviderContext } from '../base/react/drawer/provider/DrawerProviderContext.svelte.js';
+	import * as DrawerBackdropCssVars from '../base/react/drawer/backdrop/DrawerBackdropCssVars.js';
+	import * as DrawerPopupCssVars from '../base/react/drawer/popup/DrawerPopupCssVars.js';
+	import { mergeProps } from '../internal/merge-props.js';
+	import RenderElement from '../internal/render-element.svelte';
+	import type { DrawerIndentProps } from './types.js';
+
+	let {
+		render,
+		class: className,
+		style,
+		ref = $bindable(null),
+		children,
+		...elementProps
+	}: DrawerIndentProps = $props();
+
+	const providerContext = useDrawerProviderContext();
+
+	const active = $derived(providerContext?.active ?? false);
+	const visualStateStore = providerContext?.visualStateStore;
+
+	const indentRef: { current: HTMLElement | null } = { current: null };
+
+	useIsoLayoutEffect(
+		() => {
+			const element = indentRef.current;
+			if (!element || !visualStateStore) {
+				return undefined;
+			}
+
+			const syncVisualState = () => {
+				const { swipeProgress, frontmostHeight } = visualStateStore.getSnapshot();
+				if (swipeProgress <= 0) {
+					element.style.setProperty(DrawerBackdropCssVars.swipeProgress, '0');
+				} else {
+					element.style.setProperty(DrawerBackdropCssVars.swipeProgress, `${swipeProgress}`);
+				}
+
+				if (frontmostHeight <= 0) {
+					element.style.removeProperty(DrawerPopupCssVars.height);
+				} else {
+					element.style.setProperty(DrawerPopupCssVars.height, `${frontmostHeight}px`);
+				}
+			};
+
+			syncVisualState();
+
+			const unsubscribe = visualStateStore.subscribe(syncVisualState);
+			return () => {
+				unsubscribe();
+				element.style.setProperty(DrawerBackdropCssVars.swipeProgress, '0');
+				element.style.removeProperty(DrawerPopupCssVars.height);
+			};
+		},
+		() => [visualStateStore],
+	);
+
+	const partState: DrawerIndentState = $derived({
+		active,
+	});
+</script>
+
+<RenderElement
+	tag="div"
+	{render}
+	class={className}
+	{style}
+	state={partState}
+	bind:ref
+	refs={[indentRef]}
+	{stateAttributesMapping}
+	props={mergeProps(
+		{
+			style: {
+				[DrawerBackdropCssVars.swipeProgress]: '0',
+			},
+		},
+		elementProps,
+	)}
+	{children}
+/>

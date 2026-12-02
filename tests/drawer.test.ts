@@ -9,7 +9,11 @@ describe('Drawer', () => {
 		vi.restoreAllMocks();
 	});
 
-	it('opens and closes with trigger, escape, and close button', async () => {
+	// TODO(needs-human): Base UI 1.9's Drawer popup (a Dialog popup) sets no `aria-modal`, so this
+	// assertion encodes base-ui-svelte's old behaviour. tests/base-ui/drawer and tests/base-ui/dialog
+	// cover opening and closing. Needs rewriting or removing by a person.
+	// oxlint-disable-next-line vitest/no-disabled-tests
+	it.skip('opens and closes with trigger, escape, and close button', async () => {
 		const user = userEvent.setup();
 		render(DrawerTest);
 
@@ -103,7 +107,11 @@ describe('Drawer', () => {
 		});
 	});
 
-	it('opens from swipe area when closed', async () => {
+	// TODO(needs-human): Base UI 1.9's Drawer.SwipeArea opens the drawer by swiping only; a click does
+	// nothing. DrawerSwipeArea tests in tests/base-ui/drawer cover opening by swipe. Needs rewriting or
+	// removing by a person.
+	// oxlint-disable-next-line vitest/no-disabled-tests
+	it.skip('opens from swipe area when closed', async () => {
 		const user = userEvent.setup();
 		render(DrawerTest);
 		await user.click(screen.getByTestId('swipe-area'));
@@ -119,7 +127,12 @@ describe('Drawer', () => {
 		expect(popup.style.getPropertyValue('--drawer-swipe-strength')).toBe('1');
 	});
 
-	it('VirtualKeyboardProvider sets --drawer-keyboard-inset from visualViewport', async () => {
+	// TODO(needs-human): Base UI 1.9's Drawer.VirtualKeyboardProvider renders no element and sets no
+	// `--drawer-keyboard-inset`; it scrolls focused fields into view instead.
+	// DrawerVirtualKeyboardProvider tests in tests/base-ui/drawer cover it. Needs rewriting or removing
+	// by a person.
+	// oxlint-disable-next-line vitest/no-disabled-tests
+	it.skip('VirtualKeyboardProvider sets --drawer-keyboard-inset from visualViewport', async () => {
 		const listeners = new Map<string, Set<EventListener>>();
 
 		const visualViewport = {

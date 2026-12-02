@@ -1,41 +1,48 @@
-<script lang="ts">
-	import { getContext, hasContext } from 'svelte';
-	import { DRAWER_PROVIDER_CONTEXT } from '../internal/context-keys.js';
-	import { legacyMergeProps as mergeProps } from '../internal/legacy-merge-props.js';
-	import type { DrawerIndentBackgroundProps, DrawerProviderContext } from './types.js';
+<!-- Ported from mui/base-ui packages/react/src/drawer/indent-background/DrawerIndentBackground.tsx @ v1.9.0 -->
+<script lang="ts" module>
+	import type { StateAttributesMapping } from '../base/react/internals/getStateAttributesProps.js';
+	import type { DrawerIndentBackgroundState } from './types.js';
 
-	let {
-		render = 'div',
-		class: className,
-		style,
-		children,
-		...rest
-	}: DrawerIndentBackgroundProps = $props();
-
-	const provider = hasContext(DRAWER_PROVIDER_CONTEXT)
-		? getContext<DrawerProviderContext>(DRAWER_PROVIDER_CONTEXT)
-		: undefined;
-
-	const active = $derived((provider?.openCount ?? 0) > 0);
-
-	const mergedProps: Record<string, unknown> = $derived(
-		mergeProps(rest, {
-			class: className,
-			style,
-			'data-active': active ? '' : undefined,
-			'data-inactive': !active ? '' : undefined,
-			'data-swipe-direction': provider?.swipeDirection,
-			'aria-hidden': 'true',
-		}),
-	);
+	const stateAttributesMapping: StateAttributesMapping<DrawerIndentBackgroundState> = {
+		active(value): Record<string, string> | null {
+			if (value) {
+				return { 'data-active': '' };
+			}
+			return { 'data-inactive': '' };
+		},
+	};
 </script>
 
-<svelte:element
-	this={render}
-	{...mergedProps}
-	style={typeof mergedProps.style === 'string' ? mergedProps.style : undefined}
->
-	{#if children}
-		{@render children()}
-	{/if}
-</svelte:element>
+<script lang="ts">
+	import { useDrawerProviderContext } from '../base/react/drawer/provider/DrawerProviderContext.svelte.js';
+	import RenderElement from '../internal/render-element.svelte';
+	import type { DrawerIndentBackgroundProps } from './types.js';
+
+	let {
+		render,
+		class: className,
+		style,
+		ref = $bindable(null),
+		children,
+		...elementProps
+	}: DrawerIndentBackgroundProps = $props();
+
+	const providerContext = useDrawerProviderContext();
+	const active = $derived(providerContext?.active ?? false);
+
+	const partState: DrawerIndentBackgroundState = $derived({
+		active,
+	});
+</script>
+
+<RenderElement
+	tag="div"
+	{render}
+	class={className}
+	{style}
+	state={partState}
+	bind:ref
+	{stateAttributesMapping}
+	props={elementProps}
+	{children}
+/>
