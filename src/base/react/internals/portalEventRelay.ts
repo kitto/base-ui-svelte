@@ -4,6 +4,7 @@
 // Svelte events follow the DOM. A relay listens on the document instead and hands each event
 // from a nested popup to the containers that would see it in React, innermost first, until one
 // stops propagation.
+import { isElement, isShadowRoot } from '@floating-ui/utils/dom';
 import type { Attachment } from 'svelte/attachments';
 import { ownerDocument } from '../../utils/owner.js';
 import { contains, getTarget } from '../../utils/shadowDom.js';
@@ -30,7 +31,7 @@ function getControllingElement(node: Element): Element | null {
 		if (id) {
 			const roots: Array<Document | ShadowRoot> = [doc];
 			const root = element.getRootNode();
-			if (root !== doc && root instanceof ShadowRoot) {
+			if (root !== doc && isShadowRoot(root)) {
 				roots.push(root);
 			}
 			for (const searchRoot of roots) {
@@ -46,9 +47,7 @@ function getControllingElement(node: Element): Element | null {
 		}
 		element =
 			element.parentElement ??
-			((element.getRootNode() as ShadowRoot | Document) instanceof ShadowRoot
-				? (element.getRootNode() as ShadowRoot).host
-				: null);
+			(isShadowRoot(element.getRootNode()) ? (element.getRootNode() as ShadowRoot).host : null);
 	}
 	return null;
 }
@@ -87,7 +86,8 @@ function dispatch(doc: Document, event: Event) {
 		return;
 	}
 	const target = getTarget(event);
-	if (!(target instanceof Element)) {
+	// Realm-safe: a target in an iframe's document is not an instance of this window's `Element`.
+	if (!isElement(target)) {
 		return;
 	}
 	const entries = [...(entriesByDocument.get(doc) ?? [])].filter(
