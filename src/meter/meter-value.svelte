@@ -1,27 +1,46 @@
+<!-- Ported from mui/base-ui packages/react/src/meter/value/MeterValue.tsx @ v1.9.0 -->
 <script lang="ts">
-	import { getContext } from 'svelte';
-	import { METER_CONTEXT } from '../internal/context-keys.js';
-	import { legacyMergeProps as mergeProps } from '../internal/legacy-merge-props.js';
-	import type { MeterContext, MeterValueProps } from './types.js';
+	import { EMPTY_OBJECT } from '../base/utils/empty.js';
+	import { useMeterRootContext } from '../base/react/meter/root/MeterRootContext.js';
+	import { mergeProps } from '../internal/merge-props.js';
+	import RenderElement from '../internal/render-element.svelte';
+	import type { MeterValueProps, MeterValueState } from './types.js';
 
-	let { class: className, style, children, ...rest }: MeterValueProps = $props();
+	/**
+	 * A text element displaying the current value.
+	 * Renders a `<span>` element.
+	 *
+	 * Documentation: [Base UI Meter](https://base-ui.com/react/components/meter)
+	 */
+	let {
+		render,
+		class: className,
+		style,
+		ref = $bindable(null),
+		children,
+		...elementProps
+	}: MeterValueProps = $props();
 
-	const ctx = getContext<MeterContext>(METER_CONTEXT);
+	const context = useMeterRootContext();
 
-	const valueProps: Record<string, unknown> = $derived(
-		mergeProps(rest, {
-			class: className,
-			style,
-			'data-complete': ctx.status === 'complete' ? '' : undefined,
-			'data-progressing': ctx.status === 'progressing' ? '' : undefined,
-		}),
-	);
+	const state: MeterValueState = EMPTY_OBJECT;
 </script>
 
-<span {...valueProps}>
+{#snippet content()}
 	{#if children}
-		{@render children(ctx.formattedValue, ctx.value)}
+		{@render children(context.formattedValue, context.value)}
 	{:else}
-		{ctx.formattedValue}
+		{context.formattedValue}
 	{/if}
-</span>
+{/snippet}
+
+<RenderElement
+	tag="span"
+	{render}
+	class={className}
+	{style}
+	{state}
+	bind:ref
+	props={mergeProps({ 'aria-hidden': true }, elementProps)}
+	children={content}
+/>

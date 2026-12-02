@@ -1,26 +1,44 @@
+<!-- Ported from mui/base-ui packages/react/src/meter/label/MeterLabel.tsx @ v1.9.0 -->
 <script lang="ts">
-	import { getContext } from 'svelte';
-	import { METER_CONTEXT } from '../internal/context-keys.js';
-	import { legacyMergeProps as mergeProps } from '../internal/legacy-merge-props.js';
-	import type { MeterContext, MeterLabelProps } from './types.js';
+	import { EMPTY_OBJECT } from '../base/utils/empty.js';
+	import { useRegisteredLabelId } from '../base/react/utils/useRegisteredLabelId.svelte.js';
+	import { useMeterRootContext } from '../base/react/meter/root/MeterRootContext.js';
+	import { mergeProps } from '../internal/merge-props.js';
+	import RenderElement from '../internal/render-element.svelte';
+	import type { MeterLabelProps, MeterLabelState } from './types.js';
 
-	let { class: className, style, id, children, ...rest }: MeterLabelProps = $props();
+	/**
+	 * An accessible label for the meter.
+	 * Renders a `<span>` element.
+	 *
+	 * Documentation: [Base UI Meter](https://base-ui.com/react/components/meter)
+	 */
+	let {
+		render,
+		class: className,
+		style,
+		id: idProp,
+		ref = $bindable(null),
+		children,
+		...elementProps
+	}: MeterLabelProps = $props();
 
-	const ctx = getContext<MeterContext>(METER_CONTEXT);
+	const uid = $props.id();
 
-	const labelProps: Record<string, unknown> = $derived(
-		mergeProps(rest, {
-			id: id ?? ctx.labelId,
-			class: className,
-			style,
-			'data-complete': ctx.status === 'complete' ? '' : undefined,
-			'data-progressing': ctx.status === 'progressing' ? '' : undefined,
-		}),
-	);
+	const context = useMeterRootContext();
+
+	const id = useRegisteredLabelId(() => idProp ?? undefined, context.setLabelId, uid);
+
+	const state: MeterLabelState = EMPTY_OBJECT;
 </script>
 
-<span {...labelProps}>
-	{#if children}
-		{@render children()}
-	{/if}
-</span>
+<RenderElement
+	tag="span"
+	{render}
+	class={className}
+	{style}
+	{state}
+	bind:ref
+	props={mergeProps({ id: id(), role: 'presentation' }, elementProps)}
+	{children}
+/>

@@ -275,12 +275,16 @@ export { mergeProps } from './merge-props/index.js';
 export { Meter } from './meter/index.js';
 export type {
 	MeterRootProps,
-	MeterLabelProps,
+	MeterRootState,
 	MeterTrackProps,
+	MeterTrackState,
 	MeterIndicatorProps,
+	MeterIndicatorState,
 	MeterValueProps,
+	MeterValueState,
+	MeterLabelProps,
+	MeterLabelState,
 	MeterContext,
-	MeterStatus,
 } from './meter/index.js';
 
 export { NavigationMenu } from './navigation-menu/index.js';
@@ -350,15 +354,27 @@ export type {
 	PreviewCardContext,
 } from './preview-card/index.js';
 
-export { Progress } from './progress/index.js';
+export {
+	Progress,
+	ProgressRootDataAttributes,
+	ProgressTrackDataAttributes,
+	ProgressIndicatorDataAttributes,
+	ProgressValueDataAttributes,
+	ProgressLabelDataAttributes,
+} from './progress/index.js';
 export type {
-	ProgressRootProps,
-	ProgressLabelProps,
-	ProgressTrackProps,
-	ProgressIndicatorProps,
-	ProgressValueProps,
-	ProgressContext,
 	ProgressStatus,
+	ProgressRootProps,
+	ProgressRootState,
+	ProgressTrackProps,
+	ProgressTrackState,
+	ProgressIndicatorProps,
+	ProgressIndicatorState,
+	ProgressValueProps,
+	ProgressValueState,
+	ProgressLabelProps,
+	ProgressLabelState,
+	ProgressContext,
 } from './progress/index.js';
 
 export { Radio, RadioRootDataAttributes, RadioIndicatorDataAttributes } from './radio/index.js';

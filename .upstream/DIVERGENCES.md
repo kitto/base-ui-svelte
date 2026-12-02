@@ -78,3 +78,13 @@ The API parity script reads this file.
 - `ToggleGroup` `value` is bindable (PORTING.md). On change the new value is also written to the prop unless `onValueChange` cancels it; Base UI leaves the prop to the parent.
 - `ToggleGroup` `children` snippet receives the group state plus the pressed `value`. Kept for base-ui-svelte compatibility; Base UI's children take no arguments.
 - `ToggleGroupOrientation` is also exported, as an alias of `Orientation`. Kept for base-ui-svelte compatibility.
+
+## Progress
+
+- `Progress.Value` `children` is a snippet `(formattedValue, value)` in place of Base UI's render function. Svelte has no function children.
+- `ProgressContext` is also exported, the type of the root context. Kept for base-ui-svelte compatibility.
+
+## Meter
+
+- `Meter.Value` `children` is a snippet `(formattedValue, value)` in place of Base UI's render function. Svelte has no function children.
+- `MeterContext` is also exported, the type of the root context. Kept for base-ui-svelte compatibility.

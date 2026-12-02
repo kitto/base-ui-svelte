@@ -1,26 +1,36 @@
+<!-- Ported from mui/base-ui packages/react/src/progress/track/ProgressTrack.tsx @ v1.9.0 -->
 <script lang="ts">
-	import { getContext } from 'svelte';
-	import { PROGRESS_CONTEXT } from '../internal/context-keys.js';
-	import { legacyMergeProps as mergeProps } from '../internal/legacy-merge-props.js';
-	import type { ProgressContext, ProgressTrackProps } from './types.js';
+	import { useProgressRootContext } from '../base/react/progress/root/ProgressRootContext.js';
+	import { progressStateAttributesMapping } from '../base/react/progress/root/stateAttributesMapping.js';
+	import RenderElement from '../internal/render-element.svelte';
+	import type { ProgressTrackProps } from './types.js';
 
-	let { class: className, style, children, ...rest }: ProgressTrackProps = $props();
+	/**
+	 * Contains the progress bar indicator.
+	 * Renders a `<div>` element.
+	 *
+	 * Documentation: [Base UI Progress](https://base-ui.com/react/components/progress)
+	 */
+	let {
+		render,
+		class: className,
+		style,
+		ref = $bindable(null),
+		children,
+		...elementProps
+	}: ProgressTrackProps = $props();
 
-	const ctx = getContext<ProgressContext>(PROGRESS_CONTEXT);
-
-	const trackProps: Record<string, unknown> = $derived(
-		mergeProps(rest, {
-			class: className,
-			style,
-			'data-complete': ctx.status === 'complete' ? '' : undefined,
-			'data-indeterminate': ctx.status === 'indeterminate' ? '' : undefined,
-			'data-progressing': ctx.status === 'progressing' ? '' : undefined,
-		}),
-	);
+	const context = useProgressRootContext();
 </script>
 
-<div {...trackProps}>
-	{#if children}
-		{@render children()}
-	{/if}
-</div>
+<RenderElement
+	tag="div"
+	{render}
+	class={className}
+	{style}
+	state={context.state}
+	bind:ref
+	stateAttributesMapping={progressStateAttributesMapping}
+	props={elementProps}
+	{children}
+/>
