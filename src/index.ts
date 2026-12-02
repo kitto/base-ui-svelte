@@ -342,7 +342,16 @@ export type {
 	NavigationMenuOrientation,
 } from './navigation-menu/index.js';
 
-export { NumberField } from './number-field/index.js';
+export {
+	NumberField,
+	NumberFieldRootDataAttributes,
+	NumberFieldGroupDataAttributes,
+	NumberFieldIncrementDataAttributes,
+	NumberFieldDecrementDataAttributes,
+	NumberFieldInputDataAttributes,
+	NumberFieldScrubAreaDataAttributes,
+	NumberFieldScrubAreaCursorDataAttributes,
+} from './number-field/index.js';
 export type {
 	NumberFieldContext,
 	NumberFieldRootState,
@@ -365,7 +374,12 @@ export type {
 	NumberFieldScrubAreaCursorProps,
 } from './number-field/index.js';
 
-export { OTPField } from './otp-field/index.js';
+export {
+	OTPField,
+	OTPFieldRootDataAttributes,
+	OTPFieldInputDataAttributes,
+	OTPFieldSeparatorDataAttributes,
+} from './otp-field/index.js';
 export type {
 	OTPFieldContext,
 	OTPFieldRootState,
@@ -535,7 +549,15 @@ export type {
 export { Separator, SeparatorDataAttributes } from './separator/index.js';
 export type { SeparatorProps, SeparatorState, SeparatorOrientation } from './separator/index.js';
 
-export { Slider } from './slider/index.js';
+export {
+	Slider,
+	SliderRootDataAttributes,
+	SliderValueDataAttributes,
+	SliderControlDataAttributes,
+	SliderTrackDataAttributes,
+	SliderThumbDataAttributes,
+	SliderIndicatorDataAttributes,
+} from './slider/index.js';
 export type {
 	SliderContext,
 	SliderOrientation,
@@ -646,7 +668,15 @@ export type {
 	ToggleGroupOrientation,
 } from './toggle-group/index.js';
 
-export { Toolbar } from './toolbar/index.js';
+export {
+	Toolbar,
+	ToolbarSeparatorDataAttributes,
+	ToolbarRootDataAttributes,
+	ToolbarGroupDataAttributes,
+	ToolbarButtonDataAttributes,
+	ToolbarLinkDataAttributes,
+	ToolbarInputDataAttributes,
+} from './toolbar/index.js';
 export type {
 	ToolbarRootProps,
 	ToolbarRootState,
