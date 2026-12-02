@@ -67,3 +67,14 @@ The API parity script reads this file.
 - `Switch.Root` `children` snippet receives the root state. Kept for base-ui-svelte compatibility; Base UI's children take no arguments.
 - `Switch.Root` `inputRef` is a bindable element, not a React ref.
 - `SwitchContext` is also exported, as an alias of `SwitchRootState`. Kept for base-ui-svelte compatibility.
+
+## Toggle
+
+- `Toggle` `pressed` is bindable (PORTING.md). On change the new value is also written to the prop unless `onPressedChange` cancels it; Base UI leaves the prop to the parent. A grouped toggle does not write back.
+- `Toggle` `children` snippet receives the toggle state. Kept for base-ui-svelte compatibility; Base UI's children take no arguments.
+
+## ToggleGroup
+
+- `ToggleGroup` `value` is bindable (PORTING.md). On change the new value is also written to the prop unless `onValueChange` cancels it; Base UI leaves the prop to the parent.
+- `ToggleGroup` `children` snippet receives the group state plus the pressed `value`. Kept for base-ui-svelte compatibility; Base UI's children take no arguments.
+- `ToggleGroupOrientation` is also exported, as an alias of `Orientation`. Kept for base-ui-svelte compatibility.

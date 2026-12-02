@@ -264,15 +264,15 @@
 			"baseUi": "packages/react/src/toggle",
 			"ours": "src/toggle",
 			"group": "second-20",
-			"status": "snapshot",
-			"baseUiVersion": null
+			"status": "hardening",
+			"baseUiVersion": "1.9.0"
 		},
 		"toggle-group": {
 			"baseUi": "packages/react/src/toggle-group",
 			"ours": "src/toggle-group",
 			"group": "second-20",
-			"status": "snapshot",
-			"baseUiVersion": null
+			"status": "hardening",
+			"baseUiVersion": "1.9.0"
 		},
 		"toolbar": {
 			"baseUi": "packages/react/src/toolbar",

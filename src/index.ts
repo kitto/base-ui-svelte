@@ -480,13 +480,20 @@ export type {
 	ToastTransitionStatus,
 } from './toast/index.js';
 
-export { Toggle } from './toggle/index.js';
-export type { ToggleProps } from './toggle/index.js';
+export { Toggle, ToggleDataAttributes } from './toggle/index.js';
+export type {
+	ToggleProps,
+	ToggleState,
+	ToggleChangeEventDetails,
+	ToggleChangeEventReason,
+} from './toggle/index.js';
 
-export { ToggleGroup } from './toggle-group/index.js';
+export { ToggleGroup, ToggleGroupDataAttributes } from './toggle-group/index.js';
 export type {
 	ToggleGroupProps,
-	ToggleGroupContext,
+	ToggleGroupState,
+	ToggleGroupChangeEventDetails,
+	ToggleGroupChangeEventReason,
 	ToggleGroupOrientation,
 } from './toggle-group/index.js';
 
