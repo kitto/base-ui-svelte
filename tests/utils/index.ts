@@ -101,11 +101,14 @@ export interface Clock {
 	restore(): void;
 }
 
-function createClock(defaultMode: 'fake' | 'real'): Clock {
+function createClock(
+	defaultMode: 'fake' | 'real',
+	clockOptions: { shouldAdvanceTime?: boolean } = {},
+): Clock {
 	let mode = defaultMode;
 	const install = () =>
 		vi.useFakeTimers({
-			shouldAdvanceTime: false,
+			shouldAdvanceTime: clockOptions.shouldAdvanceTime ?? false,
 			toFake: [
 				'setTimeout',
 				'clearTimeout',
@@ -167,10 +170,12 @@ export type BaseUIRenderResult<Props> = RenderResult<Component<Props & Record<st
 
 export interface CreateRendererOptions {
 	clock?: 'fake' | 'real';
+	/** As `@mui/internal-test-utils`' `clockOptions`: fake time also follows real time. */
+	clockOptions?: { shouldAdvanceTime?: boolean };
 }
 
 export function createRenderer(options: CreateRendererOptions = {}) {
-	const clock = createClock(options.clock ?? 'real');
+	const clock = createClock(options.clock ?? 'real', options.clockOptions);
 
 	async function render<Props extends Record<string, unknown>>(
 		component: Component<Props>,
@@ -182,8 +187,12 @@ export function createRenderer(options: CreateRendererOptions = {}) {
 			...(renderOptions.container ? { target: renderOptions.container } : {}),
 		});
 		await flushMicrotasks();
+		// As in `@mui/internal-test-utils`, a clock that follows real time leaves user-event's pauses to
+		// real time, so animation frames scheduled during an interaction still run.
 		const user = userEvent.setup(
-			clock.isReal() ? {} : { advanceTimers: (ms) => vi.advanceTimersByTime(ms) },
+			clock.isReal() || options.clockOptions?.shouldAdvanceTime
+				? {}
+				: { advanceTimers: (ms) => vi.advanceTimersByTime(ms) },
 		);
 		async function rerender(nextProps: Partial<Props>) {
 			flushSync(() => updateProps(nextProps));
