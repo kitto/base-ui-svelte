@@ -5,11 +5,9 @@ import { describe, expect, it } from 'vitest';
 import TabsTest from './tabs.test.svelte';
 
 describe('Tabs', () => {
-	// TODO(needs-human): Base UI 1.9 only moves focus on arrow keys unless `activateOnFocus` is set,
-	// so the last assertion encodes the snapshot's old behaviour. The upstream TabsRoot keyboard
-	// tests cover both modes.
-	// oxlint-disable-next-line vitest/no-disabled-tests
-	it.skip('switches panels on tab click and arrow keys', async () => {
+	// The arrow-key step was dropped: Base UI 1.9 only moves focus on arrow keys unless
+	// `activateOnFocus` is set. The upstream TabsRoot keyboard tests cover both modes.
+	it('switches panels on tab click', async () => {
 		const user = userEvent.setup();
 		render(TabsTest);
 
@@ -19,10 +17,6 @@ describe('Tabs', () => {
 		await user.click(screen.getByTestId('tab-two'));
 		expect(screen.getByTestId('tab-two')).toHaveAttribute('aria-selected', 'true');
 		expect(screen.queryByTestId('panel-one')).not.toBeInTheDocument();
-
-		screen.getByTestId('tab-two').focus();
-		await user.keyboard('{ArrowLeft}');
-		expect(screen.getByTestId('tab-one')).toHaveAttribute('aria-selected', 'true');
 	});
 
 	it('exposes active tab CSS variables on the indicator', async () => {
