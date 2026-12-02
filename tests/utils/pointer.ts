@@ -14,3 +14,12 @@ export function moveMouse(from: HTMLElement, to: HTMLElement) {
 	fireEvent.mouseEnter(to, { relatedTarget: from });
 	fireEvent.mouseMove(to);
 }
+
+/**
+ * Presses an element the way a touch screen does before the click: a touch `pointerdown`
+ * followed by the compatibility `mousedown`.
+ */
+export function pressWithTouch(element: HTMLElement) {
+	fireEvent.pointerDown(element, { pointerType: 'touch' });
+	fireEvent.mouseDown(element);
+}

@@ -46,7 +46,7 @@ export { waitForPositioned } from './waitForPositioned.js';
 export { resetBrowserPointer } from './resetBrowserPointer.js';
 export { isScrollLocked } from './scrollLock.js';
 export { createFormDataSpy } from './formData.js';
-export { enterWithMouse, moveMouse } from './pointer.js';
+export { enterWithMouse, moveMouse, pressWithTouch } from './pointer.js';
 export { expectEmptyDOMElement } from './emptyDOMElement.js';
 export { pasteText } from './clipboard.js';
 
