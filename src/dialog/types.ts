@@ -3,6 +3,7 @@ import type { HTMLAttributes, HTMLButtonAttributes } from 'svelte/elements';
 import type { OpenChangeReason } from '../internal/controllable.svelte.js';
 import type { FocusTarget } from '../internal/focus-trap.svelte.js';
 import type { PopupHandle } from '../internal/popup-handle.js';
+import type { BaseUIComponentProps } from '../internal/render.js';
 import type { createPresence } from '../internal/presence.svelte.js';
 
 export type DialogHandle<Payload = unknown> = PopupHandle<Payload>;
@@ -85,9 +86,15 @@ export type DialogPopupProps = Omit<HTMLAttributes<HTMLDivElement>, 'children'> 
 	children?: Snippet;
 };
 
-export type DialogTitleProps = Omit<HTMLAttributes<HTMLHeadingElement>, 'children'> & {
-	children?: Snippet;
-};
+export type DialogTitleState = Record<string, never>;
+
+export type DialogTitleProps = Omit<
+	HTMLAttributes<HTMLHeadingElement>,
+	'children' | 'class' | 'style'
+> &
+	BaseUIComponentProps<DialogTitleState, HTMLHeadingElement> & {
+		children?: Snippet;
+	};
 
 export type DialogDescriptionProps = Omit<HTMLAttributes<HTMLParagraphElement>, 'children'> & {
 	children?: Snippet;

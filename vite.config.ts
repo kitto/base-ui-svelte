@@ -1,6 +1,7 @@
 import { svelte } from '@sveltejs/vite-plugin-svelte';
 import { playwright } from '@vitest/browser-playwright';
 import { defineConfig } from 'vitest/config';
+import { inlineSvelte } from './tests/utils/vite-plugin-inline-svelte.js';
 
 // Two projects run the same test files:
 //   unit     jsdom, fast, what Base UI's own suite runs by default
@@ -9,7 +10,7 @@ import { defineConfig } from 'vitest/config';
 const executablePath = process.env.PLAYWRIGHT_CHROMIUM_PATH;
 
 export default defineConfig({
-	plugins: [svelte()],
+	plugins: [inlineSvelte(), svelte()],
 	resolve: {
 		conditions: ['browser'],
 	},

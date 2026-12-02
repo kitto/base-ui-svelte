@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { getContext } from 'svelte';
 	import { NUMBER_FIELD_CONTEXT } from '../internal/context-keys.js';
-	import { mergeProps } from '../internal/merge-props.js';
+	import { legacyMergeProps as mergeProps } from '../internal/legacy-merge-props.js';
 	import type { NumberFieldContext, NumberFieldInputProps } from './types.js';
 
 	let { disabled = false, class: className, style, ...rest }: NumberFieldInputProps = $props();

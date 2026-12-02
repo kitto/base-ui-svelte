@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { onDestroy, setContext } from 'svelte';
 	import { DRAWER_VIRTUAL_KEYBOARD_CONTEXT } from '../internal/context-keys.js';
-	import { mergeProps } from '../internal/merge-props.js';
+	import { legacyMergeProps as mergeProps } from '../internal/legacy-merge-props.js';
 	import { isFocusableField } from './swipe-utils.js';
 	import type {
 		DrawerVirtualKeyboardContext,

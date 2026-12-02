@@ -2,7 +2,7 @@
 	import { getContext } from 'svelte';
 	import { useId } from '../internal/controllable.svelte.js';
 	import { MENU_CONTEXT } from '../internal/context-keys.js';
-	import { mergeProps } from '../internal/merge-props.js';
+	import { legacyMergeProps as mergeProps } from '../internal/legacy-merge-props.js';
 	import type { MenuContext, MenuLinkItemProps } from './types.js';
 
 	let {

@@ -2,7 +2,7 @@
 	import { getContext, setContext } from 'svelte';
 	import { TOOLTIP_CONTEXT, TOOLTIP_POSITIONER_CONTEXT } from '../internal/context-keys.js';
 	import { createPositioner } from '../internal/floating.svelte.js';
-	import { mergeProps } from '../internal/merge-props.js';
+	import { legacyMergeProps as mergeProps } from '../internal/legacy-merge-props.js';
 	import type { TooltipContext, TooltipPositionerProps } from './types.js';
 
 	let {

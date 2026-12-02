@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { mergeProps } from '../internal/merge-props.js';
+	import { legacyMergeProps as mergeProps } from '../internal/legacy-merge-props.js';
 	import type { SelectSeparatorProps } from './types.js';
 
 	let { class: className, style, ...rest }: SelectSeparatorProps = $props();

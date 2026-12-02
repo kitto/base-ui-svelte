@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { getContext } from 'svelte';
 	import { TOOLBAR_CONTEXT } from '../internal/context-keys.js';
-	import { mergeProps } from '../internal/merge-props.js';
+	import { legacyMergeProps as mergeProps } from '../internal/legacy-merge-props.js';
 	import type { ToolbarContext, ToolbarGroupProps } from './types.js';
 
 	let { class: className, style, children, ...rest }: ToolbarGroupProps = $props();

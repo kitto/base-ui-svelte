@@ -1,0 +1,99 @@
+<!--
+	Renders a Base UI part. The counterpart of `useRenderElement` in Base UI.
+
+	- `tag` is the default element; `render` replaces it with another tag or a snippet.
+	- `props` are the part's own props (attributes, handlers, data-* state), already merged with the
+	  user's rest props by the part: internal first, user last, so the user wins.
+	- `class` and `style` are the user's, resolved against `state` and merged after `props`.
+	- `ref` is bound through an attachment, so it reaches the element even when a `render` snippet
+	  draws it, or a component the snippet renders spreads its props.
+-->
+<script lang="ts" generics="State extends Record<string, unknown>">
+	import type { Snippet } from 'svelte';
+	import { createAttachmentKey } from 'svelte/attachments';
+	import { mergeClassNames, mergeStyles, styleToString } from './merge-props.js';
+	import {
+		getStateAttributesProps,
+		resolveClass,
+		resolveStyle,
+		type ClassProp,
+		type RenderProp,
+		type StateAttributesMapping,
+		type StyleProp,
+	} from './render.js';
+
+	let {
+		tag,
+		render,
+		props = {},
+		state = {} as State,
+		stateAttributesMapping,
+		class: classProp,
+		style: styleProp,
+		ref = $bindable(null),
+		enabled = true,
+		children,
+	}: {
+		tag: string;
+		render?: RenderProp<State> | undefined;
+		props?: Record<string | symbol, unknown>;
+		state?: State;
+		/** Maps state to data-* attributes. Pass `false` to skip state attributes. */
+		stateAttributesMapping?: StateAttributesMapping<State> | false | undefined;
+		class?: ClassProp<State>;
+		style?: StyleProp<State>;
+		ref?: HTMLElement | null | undefined;
+		enabled?: boolean;
+		children?: Snippet | undefined;
+	} = $props();
+
+	const refKey = createAttachmentKey();
+
+	function attachRef(node: Element) {
+		ref = node as HTMLElement;
+		return () => {
+			if (ref === node) ref = null;
+		};
+	}
+
+	const outProps = $derived.by(() => {
+		const stateProps =
+			stateAttributesMapping === false
+				? {}
+				: getStateAttributesProps(state, stateAttributesMapping || undefined);
+		const merged: Record<string | symbol, unknown> = { ...stateProps, ...props };
+		const resolvedClass = resolveClass(classProp, state);
+		if (resolvedClass !== undefined) {
+			merged.class = mergeClassNames(merged.class as never, resolvedClass);
+		}
+		const resolvedStyle = resolveStyle(styleProp, state);
+		if (resolvedStyle !== undefined) {
+			merged.style = mergeStyles(merged.style, resolvedStyle);
+		}
+		if (merged.style !== undefined && typeof merged.style !== 'string') {
+			merged.style = styleToString(merged.style);
+		}
+		merged[refKey] = attachRef;
+		return merged;
+	});
+
+	const element = $derived(typeof render === 'string' ? render : tag);
+	const isVoid = $derived(
+		/^(area|base|br|col|embed|hr|img|input|link|meta|source|track|wbr)$/.test(element),
+	);
+	const defaultAttributes = $derived(
+		element === 'button' ? { type: 'button' } : element === 'img' ? { alt: '' } : {},
+	);
+</script>
+
+{#if enabled}
+	{#if typeof render === 'function'}
+		{@render render({ ...outProps, children }, state)}
+	{:else if isVoid}
+		<svelte:element this={element} {...defaultAttributes} {...outProps} />
+	{:else}
+		<svelte:element this={element} {...defaultAttributes} {...outProps}>
+			{@render children?.()}
+		</svelte:element>
+	{/if}
+{/if}

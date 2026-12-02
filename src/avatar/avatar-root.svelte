@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { setContext } from 'svelte';
 	import { AVATAR_CONTEXT } from '../internal/context-keys.js';
-	import { mergeProps } from '../internal/merge-props.js';
+	import { legacyMergeProps as mergeProps } from '../internal/legacy-merge-props.js';
 	import type { AvatarContext, AvatarRootProps, ImageLoadingStatus } from './types.js';
 
 	let { class: className, style, children, ...rest }: AvatarRootProps = $props();

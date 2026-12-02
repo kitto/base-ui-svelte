@@ -2,7 +2,7 @@
 	import { getContext, hasContext } from 'svelte';
 	import { createControllableChecked, useId } from '../internal/controllable.svelte.js';
 	import { TOGGLE_GROUP_CONTEXT } from '../internal/context-keys.js';
-	import { mergeProps } from '../internal/merge-props.js';
+	import { legacyMergeProps as mergeProps } from '../internal/legacy-merge-props.js';
 	import type { ToggleGroupContext } from '../toggle-group/types.js';
 	import type { ToggleProps } from './types.js';
 

@@ -2,7 +2,7 @@
 	import { setContext } from 'svelte';
 	import { useId } from '../internal/controllable.svelte.js';
 	import { TOOLBAR_CONTEXT } from '../internal/context-keys.js';
-	import { mergeProps } from '../internal/merge-props.js';
+	import { legacyMergeProps as mergeProps } from '../internal/legacy-merge-props.js';
 	import type { ToolbarContext, ToolbarItemRegistration, ToolbarRootProps } from './types.js';
 
 	let {

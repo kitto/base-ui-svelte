@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { getContext } from 'svelte';
 	import { DRAWER_CONTEXT } from '../internal/context-keys.js';
-	import { mergeProps } from '../internal/merge-props.js';
+	import { legacyMergeProps as mergeProps } from '../internal/legacy-merge-props.js';
 	import type { DrawerContext, DrawerDescriptionProps } from './types.js';
 
 	let { class: className, style, children, ...rest }: DrawerDescriptionProps = $props();

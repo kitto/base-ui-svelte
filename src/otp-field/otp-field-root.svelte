@@ -2,7 +2,7 @@
 	import { setContext } from 'svelte';
 	import { useId } from '../internal/controllable.svelte.js';
 	import { OTP_FIELD_CONTEXT } from '../internal/context-keys.js';
-	import { mergeProps } from '../internal/merge-props.js';
+	import { legacyMergeProps as mergeProps } from '../internal/legacy-merge-props.js';
 	import type { OtpFieldContext, OtpFieldRootProps } from './types.js';
 
 	let {

@@ -145,8 +145,8 @@
 			"baseUi": "packages/react/src/merge-props",
 			"ours": "src/merge-props",
 			"group": "utility",
-			"status": "snapshot",
-			"baseUiVersion": null
+			"status": "proven",
+			"baseUiVersion": "1.9.0"
 		},
 		"meter": {
 			"baseUi": "packages/react/src/meter",

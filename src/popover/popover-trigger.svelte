@@ -2,7 +2,7 @@
 	import { getContext, hasContext } from 'svelte';
 	import { useId } from '../internal/controllable.svelte.js';
 	import { POPOVER_CONTEXT } from '../internal/context-keys.js';
-	import { mergeProps } from '../internal/merge-props.js';
+	import { legacyMergeProps as mergeProps } from '../internal/legacy-merge-props.js';
 	import type { PopoverContext, PopoverTriggerProps } from './types.js';
 
 	let {

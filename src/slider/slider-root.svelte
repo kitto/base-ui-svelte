@@ -2,7 +2,7 @@
 	import { getContext, hasContext, setContext } from 'svelte';
 	import { createControllableSliderValue, useId } from '../internal/controllable.svelte.js';
 	import { DIRECTION_CONTEXT, SLIDER_CONTEXT } from '../internal/context-keys.js';
-	import { mergeProps } from '../internal/merge-props.js';
+	import { legacyMergeProps as mergeProps } from '../internal/legacy-merge-props.js';
 	import type { DirectionContext } from '../direction-provider/types.js';
 	import type { SliderContext, SliderRootProps, SliderValue } from './types.js';
 

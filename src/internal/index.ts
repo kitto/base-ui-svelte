@@ -1,4 +1,7 @@
-export { mergeProps } from './merge-props.js';
+export { mergeProps, mergePropsN } from './merge-props.js';
+export { legacyMergeProps } from './legacy-merge-props.js';
+export { default as RenderElement } from './render-element.svelte';
+export * from './render.js';
 export { portal } from './portal.js';
 export type { PortalTarget } from './portal.js';
 export { createPresence } from './presence.svelte.js';

@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { getContext } from 'svelte';
 	import { CONTEXT_MENU_CHECKBOX_ITEM_CONTEXT } from '../internal/context-keys.js';
-	import { mergeProps } from '../internal/merge-props.js';
+	import { legacyMergeProps as mergeProps } from '../internal/legacy-merge-props.js';
 	import type {
 		ContextMenuCheckboxItemContext,
 		ContextMenuCheckboxItemIndicatorProps,

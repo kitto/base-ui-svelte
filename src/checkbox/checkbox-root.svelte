@@ -2,7 +2,7 @@
 	import { getContext, hasContext, setContext } from 'svelte';
 	import { createControllableChecked, useId } from '../internal/controllable.svelte.js';
 	import { CHECKBOX_CONTEXT, CHECKBOX_GROUP_CONTEXT } from '../internal/context-keys.js';
-	import { mergeProps } from '../internal/merge-props.js';
+	import { legacyMergeProps as mergeProps } from '../internal/legacy-merge-props.js';
 	import type { CheckboxGroupContext } from '../checkbox-group/types.js';
 	import type { CheckboxContext, CheckboxRootProps } from './types.js';
 

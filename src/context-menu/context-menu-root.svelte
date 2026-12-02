@@ -7,7 +7,7 @@
 	} from '../internal/controllable.svelte.js';
 	import { CONTEXT_MENU_CONTEXT } from '../internal/context-keys.js';
 	import { createPresence } from '../internal/presence.svelte.js';
-	import { mergeProps } from '../internal/merge-props.js';
+	import { legacyMergeProps as mergeProps } from '../internal/legacy-merge-props.js';
 	import type {
 		ContextMenuAnchorPoint,
 		ContextMenuContext,

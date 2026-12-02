@@ -4,7 +4,7 @@
 		CONTEXT_MENU_CONTEXT,
 		CONTEXT_MENU_RADIO_GROUP_CONTEXT,
 	} from '../internal/context-keys.js';
-	import { mergeProps } from '../internal/merge-props.js';
+	import { legacyMergeProps as mergeProps } from '../internal/legacy-merge-props.js';
 	import type {
 		ContextMenuContext,
 		ContextMenuRadioGroupContext,

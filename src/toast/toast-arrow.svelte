@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { getContext, hasContext } from 'svelte';
 	import { TOAST_CONTEXT, TOAST_POSITIONER_CONTEXT } from '../internal/context-keys.js';
-	import { mergeProps } from '../internal/merge-props.js';
+	import { legacyMergeProps as mergeProps } from '../internal/legacy-merge-props.js';
 	import type { ToastArrowProps, ToastContext } from './types.js';
 
 	type ToastPositionerContext = {

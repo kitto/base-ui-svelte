@@ -3,7 +3,7 @@
 	import { DRAWER_CONTEXT, DRAWER_VIRTUAL_KEYBOARD_CONTEXT } from '../internal/context-keys.js';
 	import { createDismiss } from '../internal/dismiss.svelte.js';
 	import { createFocusTrap } from '../internal/focus-trap.svelte.js';
-	import { mergeProps } from '../internal/merge-props.js';
+	import { legacyMergeProps as mergeProps } from '../internal/legacy-merge-props.js';
 	import { createScrollLock } from '../internal/scroll-lock.svelte.js';
 	import {
 		dismissSize,
