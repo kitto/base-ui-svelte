@@ -40,15 +40,15 @@
 			"baseUi": "packages/react/src/checkbox",
 			"ours": "src/checkbox",
 			"group": "first-20",
-			"status": "snapshot",
-			"baseUiVersion": null
+			"status": "hardening",
+			"baseUiVersion": "1.9.0"
 		},
 		"checkbox-group": {
 			"baseUi": "packages/react/src/checkbox-group",
 			"ours": "src/checkbox-group",
 			"group": "first-20",
-			"status": "snapshot",
-			"baseUiVersion": null
+			"status": "hardening",
+			"baseUiVersion": "1.9.0"
 		},
 		"collapsible": {
 			"baseUi": "packages/react/src/collapsible",

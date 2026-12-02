@@ -65,10 +65,22 @@ export { Button } from './button/index.js';
 export type { ButtonProps } from './button/index.js';
 
 export { Checkbox } from './checkbox/index.js';
-export type { CheckboxRootProps, CheckboxContext } from './checkbox/index.js';
+export type {
+	CheckboxRootProps,
+	CheckboxRootState,
+	CheckboxRootChangeEventDetails,
+	CheckboxRootChangeEventReason,
+	CheckboxIndicatorProps,
+	CheckboxIndicatorState,
+} from './checkbox/index.js';
 
 export { CheckboxGroup } from './checkbox-group/index.js';
-export type { CheckboxGroupProps, CheckboxGroupContext } from './checkbox-group/index.js';
+export type {
+	CheckboxGroupProps,
+	CheckboxGroupState,
+	CheckboxGroupChangeEventDetails,
+	CheckboxGroupChangeEventReason,
+} from './checkbox-group/index.js';
 
 export { Collapsible } from './collapsible/index.js';
 export type {

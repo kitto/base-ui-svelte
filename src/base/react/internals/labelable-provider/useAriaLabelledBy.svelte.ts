@@ -31,17 +31,47 @@ export function useAriaLabelledBy(
 	// Fallback for <span> controls labelled by wrapping/sibling native <label>.
 	// Run after every commit so DOM association changes (e.g. label mount/unmount)
 	// are reflected even when props/state deps are unchanged.
-	// Svelte: there is no "every commit"; the effect re-runs when its inputs change, and the part
-	// calls `refresh` from its own effects for DOM changes it can see.
+	// Svelte: there is no "every commit". The effect re-runs when its inputs change, and while the
+	// fallback is in use a MutationObserver re-runs it when a label or the source's `id` changes,
+	// which covers what React's per-commit run catches: a label that mounts elsewhere, or the
+	// source's `id` attribute updating after this effect ran.
+	let domVersion = $state(0);
+
+	const fallbackEnabled = $derived(
+		!(explicitAriaLabelledBy || labelId || hasAriaLabel || !enableFallback),
+	);
+
 	$effect(() => {
-		const nextAriaLabelledBy =
-			explicitAriaLabelledBy || labelId || hasAriaLabel || !enableFallback
-				? undefined
-				: getAriaLabelledBy(labelSourceRef.current, generatedLabelId);
+		void domVersion;
+		const nextAriaLabelledBy = fallbackEnabled
+			? getAriaLabelledBy(labelSourceRef.current, generatedLabelId)
+			: undefined;
 
 		if (fallbackAriaLabelledBy !== nextAriaLabelledBy) {
 			fallbackAriaLabelledBy = nextAriaLabelledBy;
 		}
+	});
+
+	$effect(() => {
+		const source = labelSourceRef.current;
+		if (!fallbackEnabled || !source || typeof MutationObserver === 'undefined') {
+			return undefined;
+		}
+
+		const root = source.getRootNode();
+		const observer = new MutationObserver(() => {
+			domVersion += 1;
+		});
+		observer.observe(root, {
+			childList: true,
+			subtree: true,
+			attributes: true,
+			attributeFilter: ['id', 'for'],
+		});
+
+		return () => {
+			observer.disconnect();
+		};
 	});
 
 	return () => ariaLabelledBy;

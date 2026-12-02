@@ -45,6 +45,7 @@ export { positionerConformanceTests } from '../conformance/positionerConformance
 export { waitForPositioned } from './waitForPositioned.js';
 export { resetBrowserPointer } from './resetBrowserPointer.js';
 export { isScrollLocked } from './scrollLock.js';
+export { createFormDataSpy } from './formData.js';
 export { enterWithMouse, moveMouse } from './pointer.js';
 
 export const isJSDOM = typeof navigator !== 'undefined' && /jsdom/.test(navigator.userAgent);

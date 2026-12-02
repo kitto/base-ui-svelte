@@ -1,50 +1,70 @@
+<!--
+	Ported from mui/base-ui packages/react/src/checkbox/indicator/CheckboxIndicator.tsx @ v1.9.0
+-->
 <script lang="ts">
-	import { getContext } from 'svelte';
-	import { CHECKBOX_CONTEXT } from '../internal/context-keys.js';
-	import { legacyMergeProps as mergeProps } from '../internal/legacy-merge-props.js';
-	import type { CheckboxContext, CheckboxIndicatorProps } from './types.js';
+	import { useCheckboxRootContext } from '../base/react/checkbox/root/CheckboxRootContext.js';
+	import { getCheckboxStateAttributesMapping } from '../base/react/checkbox/utils/getCheckboxStateAttributesMapping.js';
+	import { useOpenChangeComplete } from '../base/react/internals/useOpenChangeComplete.svelte.js';
+	import { useTransitionStatus } from '../base/react/internals/useTransitionStatus.svelte.js';
+	import { transitionStatusMapping } from '../base/react/internals/stateAttributesMapping.js';
+	import type { StateAttributesMapping } from '../internal/render.js';
+	import RenderElement from '../internal/render-element.svelte';
+	import type { CheckboxIndicatorProps, CheckboxIndicatorState } from './types.js';
 
 	let {
-		keepMounted = false,
+		render,
 		class: className,
 		style,
+		ref = $bindable(null),
+		keepMounted = false,
 		children,
-		...rest
+		...elementProps
 	}: CheckboxIndicatorProps = $props();
 
-	const ctx = getContext<CheckboxContext>(CHECKBOX_CONTEXT);
+	const rootState = useCheckboxRootContext();
 
-	const visible = $derived(ctx.checked || ctx.indeterminate);
-	const shouldRender = $derived(keepMounted || visible);
+	const rendered = $derived(rootState.checked || rootState.indeterminate);
 
-	const mergedProps: Record<string, unknown> = $derived(
-		mergeProps(rest, {
-			class: className,
-			style,
-			hidden: keepMounted && !visible ? true : undefined,
-			'data-checked': ctx.checked ? '' : undefined,
-			'data-unchecked': !ctx.checked && !ctx.indeterminate ? '' : undefined,
-			'data-indeterminate': ctx.indeterminate ? '' : undefined,
-			'data-disabled': ctx.disabled ? '' : undefined,
-		}),
-	);
+	const transition = useTransitionStatus(() => rendered);
+
+	const indicatorRef: { current: HTMLElement | null } = { current: null };
+
+	const indicatorState: CheckboxIndicatorState = $derived({
+		...rootState,
+		transitionStatus: transition.transitionStatus,
+	});
+
+	useOpenChangeComplete(() => ({
+		batch: true,
+		enabled: !rendered,
+		open: rendered,
+		ref: indicatorRef,
+		onComplete() {
+			if (!rendered) {
+				transition.setMounted(false);
+			}
+		},
+	}));
+
+	const stateAttributesMapping: StateAttributesMapping<CheckboxIndicatorState> = $derived({
+		...getCheckboxStateAttributesMapping(indicatorState),
+		...transitionStatusMapping,
+	});
+
+	const shouldRender = $derived(keepMounted || transition.mounted);
 </script>
 
 {#if shouldRender}
-	<span
-		{...mergedProps}
-		style={typeof mergedProps.style === 'string' ? mergedProps.style : undefined}
-	>
-		{#if children}
-			{@render children()}
-		{:else}
-			<svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-				{#if ctx.indeterminate}
-					<path d="M4 8h8" stroke="currentColor" stroke-width="2" />
-				{:else}
-					<path d="M3.5 8.5l3 3 6-6" stroke="currentColor" stroke-width="2" fill="none" />
-				{/if}
-			</svg>
-		{/if}
-	</span>
+	<RenderElement
+		tag="span"
+		{render}
+		class={className}
+		{style}
+		state={indicatorState}
+		bind:ref
+		refs={[indicatorRef]}
+		{stateAttributesMapping}
+		props={elementProps}
+		{children}
+	/>
 {/if}

@@ -1,21 +1,54 @@
+// Public types for CheckboxGroup, following Base UI 1.9's `CheckboxGroup.Props` and `.State`.
+// Svelte differences are listed in .upstream/DIVERGENCES.md.
 import type { Snippet } from 'svelte';
 import type { HTMLAttributes } from 'svelte/elements';
+import type { BaseUIComponentProps } from '../internal/render.js';
+import type { FieldRootState } from '../base/react/field/root/FieldRoot.js';
+import type { BaseUIChangeEventDetails } from '../base/react/internals/createBaseUIEventDetails.js';
+import type { REASONS } from '../base/react/internals/reasons.js';
 
-export type CheckboxGroupProps = Omit<HTMLAttributes<HTMLDivElement>, 'children'> & {
+export interface CheckboxGroupState extends FieldRootState {
+	/**
+	 * Whether the component should ignore user interaction.
+	 */
+	disabled: boolean;
+}
+
+export type CheckboxGroupChangeEventReason = typeof REASONS.none;
+export type CheckboxGroupChangeEventDetails =
+	BaseUIChangeEventDetails<CheckboxGroupChangeEventReason>;
+
+export interface CheckboxGroupProps
+	extends
+		Omit<HTMLAttributes<HTMLDivElement>, 'class' | 'style' | 'children'>,
+		BaseUIComponentProps<CheckboxGroupState, HTMLDivElement> {
+	children?: Snippet | undefined;
+	/**
+	 * Names of the checkboxes in the group that should be ticked. Bindable.
+	 *
+	 * To render an uncontrolled checkbox group, use the `defaultValue` prop instead.
+	 */
 	value?: string[] | undefined;
-	defaultValue?: string[];
-	onValueChange?: ((value: string[], event: Event) => void) | undefined;
-	disabled?: boolean;
-	/** Values controlled by a parent checkbox (`parent` on Checkbox.Root). */
+	/**
+	 * Names of the checkboxes in the group that should be initially ticked.
+	 *
+	 * To render a controlled checkbox group, use the `value` prop instead.
+	 */
+	defaultValue?: string[] | undefined;
+	/**
+	 * Event handler called when a checkbox in the group is ticked or unticked.
+	 * Provides the new value as an argument.
+	 */
+	onValueChange?:
+		| ((value: string[], eventDetails: CheckboxGroupChangeEventDetails) => void)
+		| undefined;
+	/**
+	 * Names of all checkboxes in the group. Use this when creating a parent checkbox.
+	 */
 	allValues?: string[] | undefined;
-	children?: Snippet<[{ value: string[]; disabled: boolean }]>;
-};
-
-export type CheckboxGroupContext = {
-	readonly value: string[];
-	readonly disabled: boolean;
-	readonly allValues: string[] | undefined;
-	isChecked(val: string): boolean;
-	toggle(val: string, event: Event): void;
-	setAll(checked: boolean, event: Event): void;
-};
+	/**
+	 * Whether the component should ignore user interaction.
+	 * @default false
+	 */
+	disabled?: boolean | undefined;
+}
