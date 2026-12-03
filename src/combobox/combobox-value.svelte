@@ -1,38 +1,52 @@
+<!-- Ported from mui/base-ui packages/react/src/combobox/value/ComboboxValue.tsx @ v1.9.0 -->
 <script lang="ts">
-	import { getContext } from 'svelte';
-	import { COMBOBOX_CONTEXT } from '../internal/context-keys.js';
-	import { legacyMergeProps as mergeProps } from '../internal/legacy-merge-props.js';
-	import type { ComboboxContext, ComboboxValueProps } from './types.js';
+	import { useComboboxRootContext } from '../base/react/combobox/root/ComboboxRootContext.js';
+	import {
+		resolveMultipleLabels,
+		resolveSelectedLabel,
+	} from '../base/react/internals/resolveValueLabel.js';
+	import LabelContent from '../base/react/internals/LabelContent.svelte';
+	import type { ComboboxValueProps } from './types.js';
 
-	let {
-		placeholder = '',
-		class: className,
-		style,
-		children,
-		...rest
-	}: ComboboxValueProps = $props();
+	/**
+	 * The current value of the combobox.
+	 * Doesn't render its own HTML element.
+	 *
+	 * Documentation: [Base UI Combobox](https://base-ui.com/react/components/combobox)
+	 */
+	let { children: childrenProp, placeholder }: ComboboxValueProps = $props();
 
-	const ctx = getContext<ComboboxContext>(COMBOBOX_CONTEXT);
+	const store = useComboboxRootContext();
 
-	const hasSelection = $derived(ctx.getSelectedValues().length > 0);
-	const displayText = $derived(hasSelection ? (ctx.getSelectedLabel() ?? '') : placeholder);
+	const itemToStringLabel = $derived(store.useState('itemToStringLabel'));
+	const selectedValue = $derived(store.useState('selectedValue'));
+	const items = $derived(store.useState('items'));
+	const multiple = $derived(store.useState('selectionMode') === 'multiple');
+	const hasSelectedValue = $derived(store.useState('hasSelectedValue'));
 
-	const mergedProps: Record<string, unknown> = $derived(
-		mergeProps(rest, {
-			class: className,
-			style,
-			'data-placeholder': !hasSelection ? '' : undefined,
-		}),
+	const shouldCheckNullItemLabel = $derived(
+		!hasSelectedValue && placeholder != null && childrenProp == null,
 	);
+	const hasNullLabel = $derived(store.useState('hasNullItemLabel', shouldCheckNullItemLabel));
+
+	// Svelte: `children` is a snippet that receives the selected value, the form React's function
+	// child takes.
+	const label = $derived.by(() => {
+		if (childrenProp != null) {
+			return undefined;
+		}
+		if (!hasSelectedValue && placeholder != null && !hasNullLabel) {
+			return placeholder;
+		}
+		if (multiple && Array.isArray(selectedValue)) {
+			return resolveMultipleLabels(selectedValue, items, itemToStringLabel);
+		}
+		return resolveSelectedLabel(selectedValue, items, itemToStringLabel);
+	});
 </script>
 
-<span
-	{...mergedProps}
-	style={typeof mergedProps.style === 'string' ? mergedProps.style : undefined}
->
-	{#if children}
-		{@render children(ctx.value)}
-	{:else}
-		{displayText}
-	{/if}
-</span>
+{#if childrenProp}
+	{@render childrenProp(selectedValue)}
+{:else}
+	<LabelContent {label} />
+{/if}

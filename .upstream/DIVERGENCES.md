@@ -213,3 +213,28 @@ The API parity script reads this file.
 - `createHandle` is also exported at the module root as an alias of `createTooltipHandle`. `Tooltip.createHandle` is unchanged.
 - `TooltipContext` is also exported: the root context type. Kept for base-ui-svelte compatibility.
 - A trigger's delegated `onmouseover` runs only for events whose `composedPath()` includes the trigger. Svelte's event delegation walks the composed path; React's does not, so an event with an empty composed path reaches a Base UI trigger and not this one. Real events always carry a path.
+
+## Combobox
+
+- `Combobox.Root` `value` and `inputValue` are bindable (PORTING.md). On change the new value is also written to the prop unless the change callback cancels it or updates the parent's state itself (accepting, remapping or reverting the change); Base UI leaves the prop to the parent. A parent that passes `value` without binding it and never updates it in `onValueChange` sees the change stick where Base UI snaps back to the prop, so a controlled value that refuses a change or survives clearing the input needs `onValueChange` to write the kept value.
+- A `value` or `inputValue` binding that starts `undefined` leaves `Combobox.Root` uncontrolled for that prop, as `value={undefined}` does in Base UI, so changes are not written to it (the same rule as `Field.Control`). Start the bound variable at `null` (`value`, single), `[]` (`value`, multiple) or `''` (`inputValue`).
+- `Combobox.Root` `inputRef` is a bindable element, not a React ref.
+- `Combobox.List` takes an `item` snippet, which receives each filtered item and its index, in place of Base UI's function child. Plain `children` still render as given. `Combobox.Collection` `children` is the same kind of snippet.
+- `Combobox.List` and `Combobox.Collection` key each item by the item itself (by index when the list repeats an item), standing in for the `key` a React function child sets.
+- `Combobox.Value` `children` is a snippet that receives the selected value, in place of Base UI's render function. `placeholder` is text or a snippet.
+- `Combobox.useFilteredItems()` returns `{ filteredItems }` as a getter object; read `.filteredItems` where Base UI reads the array.
+- `Combobox.useFilter()` and `createItems()` accessors are plain functions. React memoizes the filter and item labels by their inputs; a Svelte caller that wants them to follow reactive inputs wraps the call in `$derived`. A label accessor that reads a plain (non-reactive) variable is not recomputed when an unrelated prop such as `locale` changes.
+- `useFilter` is also exported at the package root (the combobox filter), as base-ui-svelte did.
+- Root callbacks read the values of the last flush, as React's stable callbacks read the last render's.
+- A press on content that a nested portal (not a Base UI popup) moves out of `Combobox.Popup`'s DOM counts as an outside press. React portals keep their React parent, so Base UI treats it as inside.
+- An item's pointer-leave highlight reset listens to the native `pointerleave`. React derives `onPointerLeave` from `pointerout`, so a dispatched `pointerout` alone resets the highlight in Base UI only.
+- The types `ComboboxItemContext`, `ComboboxChipContext`, `ComboboxGroupContext`, `ComboboxValue`, `ComboboxCollectionItem` and `ComboboxItemsProp` from base-ui-svelte are no longer exported. `ComboboxContext` is kept and is now the root store type.
+- base-ui-svelte's behaviour changed to Base UI 1.9's: `Combobox.Item` has no `label` prop (labels come from Root `items` or `itemToStringLabel`), `Combobox.Label` labels `Combobox.Trigger`, and `Combobox.Clear` unmounts while there is nothing to clear instead of setting `data-hidden`.
+
+## Autocomplete
+
+- Autocomplete's parts are Combobox's under another name, as in Base UI, so Combobox's divergences apply to them.
+- `Autocomplete.Root` `value` is bindable (PORTING.md), with the same write-back rule as `Combobox.Root` `inputValue`. `inputRef` is a bindable element.
+- `Autocomplete.Value` `children` is a snippet that receives the input value, in place of Base UI's render function.
+- `Autocomplete.Label`, `Autocomplete.ItemIndicator` and the types `AutocompleteLabelProps`, `AutocompleteItemIndicatorProps`, `AutocompleteContext`, `AutocompleteItemContext` and `AutocompleteGroupContext` from base-ui-svelte are removed: Base UI 1.9's Autocomplete has none of them.
+- base-ui-svelte's behaviour changed to Base UI 1.9's: `value` is the input value (base-ui-svelte's `value` was a selected item and `onInputChange` reported the text), `openOnInputClick` defaults to `false`, and `Autocomplete.Item` has no `label` prop.

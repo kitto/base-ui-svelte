@@ -19,8 +19,8 @@
 			"baseUi": "packages/react/src/autocomplete",
 			"ours": "src/autocomplete",
 			"group": "second-20",
-			"status": "snapshot",
-			"baseUiVersion": null
+			"status": "hardening",
+			"baseUiVersion": "1.9.0"
 		},
 		"avatar": {
 			"baseUi": "packages/react/src/avatar",
@@ -61,8 +61,8 @@
 			"baseUi": "packages/react/src/combobox",
 			"ours": "src/combobox",
 			"group": "first-20",
-			"status": "snapshot",
-			"baseUiVersion": null
+			"status": "hardening",
+			"baseUiVersion": "1.9.0"
 		},
 		"context-menu": {
 			"baseUi": "packages/react/src/context-menu",

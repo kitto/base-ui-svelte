@@ -1,295 +1,723 @@
+// Public types for Combobox, following Base UI 1.9's `Combobox.*.Props` and `Combobox.*.State`.
+// Svelte differences are listed in .upstream/DIVERGENCES.md.
 import type { Snippet } from 'svelte';
-import type { FocusTarget } from '../internal/focus-trap.svelte.js';
+import type { HTMLAttributes, HTMLButtonAttributes, HTMLInputAttributes } from 'svelte/elements';
+import type { BaseUIComponentProps } from '../internal/render.js';
+import type { InteractionType } from '../base/utils/useEnhancedClickHandler.js';
+import type { TransitionStatus } from '../base/react/internals/useTransitionStatus.svelte.js';
 import type {
-	HTMLAttributes,
-	HTMLButtonAttributes,
-	HTMLInputAttributes,
-	HTMLLabelAttributes,
-} from 'svelte/elements';
-import type { OpenChangeReason } from '../internal/controllable.svelte.js';
-import type { SharedPositionerProps } from '../internal/floating.svelte.js';
-import type { createPresence } from '../internal/presence.svelte.js';
-import type { ComboboxCollectionItem, ComboboxItemCollection } from './create-items.js';
+	Align,
+	Side,
+	UseAnchorPositioningSharedParameters,
+} from '../base/react/internals/useAnchorPositioning.svelte.js';
+import type { FieldRootState } from '../base/react/field/root/FieldRoot.js';
+import type {
+	NativeButtonProps,
+	NonNativeButtonProps,
+	Orientation,
+} from '../base/react/internals/types.js';
+import type {
+	AriaCombobox,
+	AriaComboboxState,
+} from '../base/react/combobox/root/AriaCombobox.types.js';
 
-export type {
-	ComboboxCollectionItem,
-	ComboboxItemCollection,
-	CreateItemsOptions,
-} from './create-items.js';
-export { createItems, isItemCollection } from './create-items.js';
+type ElementAttributes<El extends HTMLElement> = Omit<
+	HTMLAttributes<El>,
+	'class' | 'style' | 'children'
+>;
 
-export type ComboboxValue = string | string[] | null;
+type ModeFromMultiple<Multiple extends boolean | undefined> = Multiple extends true
+	? 'multiple'
+	: 'single';
 
-export type ComboboxFilter =
-	| boolean
-	| ((itemValue: string, query: string, itemLabel: string) => boolean);
+type ComboboxInputValue<Value, Multiple extends boolean | undefined> = Multiple extends true
+	? readonly Value[]
+	: Value;
 
-export type ComboboxItemsProp =
-	| ReadonlyArray<{
-			readonly value: string;
-			readonly label?: string;
-	  }>
-	| ComboboxItemCollection;
+type ComboboxOutputValue<Value, Multiple extends boolean | undefined> = Multiple extends true
+	? Value[]
+	: Value;
 
-export type ComboboxItemEntry = {
-	readonly id: string;
-	readonly value: string;
-	label: string;
-	readonly element: HTMLElement;
-};
-
-export type ComboboxRefs = {
-	input: HTMLElement | null;
-	trigger: HTMLElement | null;
-	popup: HTMLElement | null;
-	positioner: HTMLElement | null;
-	list: HTMLElement | null;
-	arrow: HTMLElement | null;
-};
-
-export type ComboboxContext = {
-	readonly value: ComboboxValue;
-	setValue(value: ComboboxValue, event: Event): void;
-	readonly inputValue: string;
-	setInputValue(
-		value: string,
-		event?: Event,
-		options?: { reason?: ComboboxInputChangeEventDetails['reason']; isItemPress?: boolean },
-	): void;
-	clear(event: Event): void;
-	readonly open: boolean;
-	setOpen(open: boolean, reason: OpenChangeReason): void;
-	registerItem(id: string, value: string, label: string, element: HTMLElement): () => void;
-	readonly highlighted: string | null;
-	setHighlighted(value: string | null, reason?: 'none' | 'keyboard' | 'pointer' | 'filter'): void;
-	readonly items: ComboboxItemEntry[];
-	getVisibleItems(): ComboboxItemEntry[];
-	isItemVisible(value: string): boolean;
-	getItemId(value: string): string;
-	getSelectedLabel(): string | null;
-	readonly inputId: string;
-	readonly listId: string;
-	readonly labelId: string | undefined;
-	setLabelId(id: string | undefined): void;
-	readonly refs: ComboboxRefs;
-	readonly presence: ReturnType<typeof createPresence>;
-	readonly disabled: boolean;
-	readonly readOnly: boolean;
-	readonly required: boolean;
-	readonly name: string | undefined;
-	readonly form: string | undefined;
-	readonly filter: ComboboxFilter;
-	readonly highlightItemOnHover: boolean;
-	readonly autoHighlight: boolean;
-	readonly multiple: boolean;
-	readonly loopFocus: boolean;
-	readonly modal: boolean;
-	readonly openOnInputClick: boolean;
-	isSelected(value: string): boolean;
-	removeValue(value: string, event: Event): void;
-	getSelectedValues(): string[];
-	getLabelForValue(value: string): string;
-	readonly collectionItems: ReadonlyArray<ComboboxCollectionItem>;
-	selectItem(value: string, label: string, event: Event): void;
-};
-
-export type ComboboxItemContext = {
-	readonly value: string;
-	readonly selected: boolean;
-	readonly highlighted: boolean;
-	readonly disabled: boolean;
-};
-
-export type ComboboxChipContext = {
-	readonly value: string;
-};
-
-export type ComboboxGroupContext = {
-	readonly labelId: string | undefined;
-	setLabelId(id: string | undefined): void;
-};
-
-export type ComboboxInputChangeEventDetails = {
-	readonly reason: 'none' | 'input' | 'clear' | 'item-press';
-	/** True when the input clear was caused by selecting an item. */
-	readonly isItemPress: boolean;
-	cancel: () => void;
-	readonly isCanceled: boolean;
-};
-
-export type ComboboxRootProps = Omit<HTMLAttributes<HTMLDivElement>, 'children'> & {
-	value?: ComboboxValue | undefined;
-	defaultValue?: ComboboxValue;
-	onValueChange?: ((value: ComboboxValue, event: Event) => void) | undefined;
-	inputValue?: string | undefined;
-	defaultInputValue?: string;
+export type ComboboxRootProps<
+	Value,
+	Multiple extends boolean | undefined = false,
+	Item = Value,
+> = Omit<
+	AriaCombobox.Props<Value, ModeFromMultiple<Multiple>, Item>,
+	| 'fillInputOnItemPress'
+	| 'autoComplete'
+	| 'formAutoComplete'
+	| 'submitOnItemClick'
+	| 'autoHighlight'
+	| 'keepHighlight'
+	| 'highlightItemOnHover'
+	| 'itemToStringLabel'
+	| 'itemToStringValue'
+	| 'isItemEqualToValue'
+	| 'filterQuery'
+	| 'onSelectedValueCommit'
+	| 'onInputValueCommit'
+	// Different names
+	| 'selectionMode'
+	| 'defaultSelectedValue'
+	| 'selectedValue'
+	| 'onSelectedValueChange'
+	// Custom JSDoc
+	| 'actionsRef'
+	| 'onOpenChange'
+	| 'onInputValueChange'
+	| 'onItemHighlighted'
+> & {
 	/**
-	 * Called when the input value changes. Use `eventDetails.cancel()` to keep the
-	 * previous value (e.g. preserve filter text after a multi-select item press when
-	 * `eventDetails.isItemPress` is true).
-	 */
-	onInputChange?:
-		| ((value: string, eventDetails: ComboboxInputChangeEventDetails, event?: Event) => void)
-		| undefined;
-	open?: boolean | undefined;
-	defaultOpen?: boolean;
-	onOpenChange?: ((open: boolean, eventDetails: { reason: OpenChangeReason }) => void) | undefined;
-	/** Called after open/close animations complete. */
-	onOpenChangeComplete?: ((open: boolean) => void) | undefined;
-	disabled?: boolean;
-	/**
-	 * Whether the user should be unable to choose a different option.
-	 * The popup can still open and be browsed; selection stays blocked.
+	 * Whether multiple items can be selected.
 	 * @default false
 	 */
-	readOnly?: boolean;
-	required?: boolean;
-	name?: string | undefined;
-	form?: string | undefined;
-	filter?: ComboboxFilter;
-	/** Externally filtered item values; when set, skips internal filtering. */
-	filteredItems?: ReadonlyArray<string> | undefined;
-	/** Max visible items (-1 = no limit). @default -1 */
-	limit?: number;
-	/** Locale for default string filtering. */
-	locale?: string | undefined;
-	/** Highlight the first matching item while filtering. @default false */
-	autoHighlight?: boolean;
-	/** Highlight items on pointer move. @default true */
-	highlightItemOnHover?: boolean;
+	multiple?: Multiple | undefined;
+	/**
+	 * Provides a hint to the browser for autofill.
+	 * @see https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Attributes/autocomplete
+	 */
+	autoComplete?: string | undefined;
+	/**
+	 * Whether the first matching item is highlighted automatically while filtering.
+	 * @default false
+	 */
+	autoHighlight?: boolean | undefined;
+	/**
+	 * Whether the highlighted item should be preserved when the pointer leaves the list.
+	 * @default false
+	 */
+	keepHighlight?: boolean | undefined;
+	/**
+	 * Whether moving the pointer over items should highlight them.
+	 * Disabling this prop allows CSS `:hover` to be differentiated from the `:focus` (`data-highlighted`) state.
+	 * @default true
+	 */
+	highlightItemOnHover?: boolean | undefined;
+	/**
+	 * Whether clicking an item should submit the owning form.
+	 * @default false
+	 */
+	submitOnItemClick?: boolean | undefined;
+	/**
+	 * When the item values are objects (`<Combobox.Item value={object}>`), this function converts the object value to a string representation for display in the input.
+	 * If the shape of the object is `{ value, label }`, the label will be used automatically without needing to specify this prop.
+	 * With a `createItems()` collection, this receives the derived value, and the collection's
+	 * `getLabel` takes precedence for values it can resolve.
+	 */
+	itemToStringLabel?: ((itemValue: Value) => string) | undefined;
+	/**
+	 * When the item values are objects (`<Combobox.Item value={object}>`), this function converts the object value to a string representation for form submission.
+	 * If the shape of the object is `{ value, label }`, the value will be used automatically without needing to specify this prop.
+	 * With a `createItems()` collection, this receives the derived value.
+	 */
+	itemToStringValue?: ((itemValue: Value) => string) | undefined;
+	/**
+	 * Custom comparison logic used to determine if a combobox item value matches the current selected value. Useful when item values are objects without matching referentially.
+	 * With a `createItems()` collection, both arguments are derived values.
+	 * Defaults to `Object.is` comparison.
+	 */
+	isItemEqualToValue?: ((itemValue: Value, value: Value) => boolean) | undefined;
+	/**
+	 * The uncontrolled selected value of the combobox when it's initially rendered.
+	 *
+	 * To render a controlled combobox, use the `value` prop instead.
+	 */
+	defaultValue?: ComboboxInputValue<Value, Multiple> | null | undefined;
+	/**
+	 * A ref to imperative actions.
+	 * - `unmount`: Ends the closing phase of the combobox after an externally controlled closing animation finishes.
+	 * Call `preventUnmountOnClose()` in `onOpenChange` first, otherwise the combobox completes closing on its own.
+	 * Whether it leaves the DOM is decided by `keepMounted` on the portal.
+	 * - `close`: Closes the combobox imperatively when called.
+	 */
+	actionsRef?: { current: ComboboxRootActions | null } | undefined;
+	/**
+	 * Event handler called when the popup is opened or closed.
+	 */
+	onOpenChange?:
+		| ((open: boolean, eventDetails: ComboboxRootOpenChangeEventDetails) => void)
+		| undefined;
+	/**
+	 * Event handler called when the input value changes.
+	 */
+	onInputValueChange?:
+		| ((inputValue: string, eventDetails: ComboboxRootChangeEventDetails) => void)
+		| undefined;
+	/**
+	 * Callback fired when an item is highlighted or unhighlighted.
+	 * Receives the highlighted item value (or `undefined` if no item is highlighted) and event details with a `reason` property describing why the highlight changed.
+	 * The `reason` can be:
+	 * - `'keyboard'`: the highlight changed due to keyboard navigation.
+	 * - `'pointer'`: the highlight changed due to pointer hovering. The event may be a `MouseEvent`
+	 *   rather than a `PointerEvent`.
+	 * - `'none'`: the highlight changed for another reason, such as typing, `autoHighlight`, the
+	 *   item list changing, or the popup opening or closing.
+	 */
 	onItemHighlighted?:
 		| ((
-				value: string | null,
-				eventDetails: { reason: 'none' | 'keyboard' | 'pointer' | 'filter' },
+				highlightedValue: Value | undefined,
+				eventDetails: ComboboxRootHighlightEventDetails,
 		  ) => void)
 		| undefined;
-	itemToStringLabel?: ((itemValue: string) => string) | undefined;
-	itemToStringValue?: ((itemValue: string) => string) | undefined;
-	isItemEqualToValue?: ((itemValue: string, value: string) => boolean) | undefined;
-
-	multiple?: boolean;
-	/** Whether highlight wraps at list ends. @default true */
-	loopFocus?: boolean;
-	/** Whether the popup behaves as a modal layer. @default false */
-	modal?: boolean;
-	/** Open the popup when the input is clicked. @default true */
-	openOnInputClick?: boolean;
-	items?: ComboboxItemsProp | undefined;
-	children?: Snippet<
-		[{ value: ComboboxValue; inputValue: string; open: boolean; disabled: boolean }]
-	>;
+	/**
+	 * The selected value of the combobox. Use when controlled. Bindable.
+	 */
+	value?: ComboboxInputValue<Value, Multiple> | null | undefined;
+	/**
+	 * Event handler called when the selected value of the combobox changes.
+	 */
+	onValueChange?:
+		| ((
+				value: ComboboxOutputValue<Value, Multiple> | (Multiple extends true ? never : null),
+				eventDetails: ComboboxRootChangeEventDetails,
+		  ) => void)
+		| undefined;
 };
 
-export type ComboboxLabelProps = Omit<HTMLLabelAttributes, 'children'> & {
-	children?: Snippet;
-};
+export interface ComboboxRootState extends AriaComboboxState {}
 
-export type ComboboxInputGroupProps = Omit<HTMLAttributes<HTMLDivElement>, 'children'> & {
-	children?: Snippet;
-};
+export type ComboboxRootActions = AriaCombobox.Actions;
 
-export type ComboboxInputProps = Omit<HTMLInputAttributes, 'children' | 'disabled' | 'value'> & {
-	disabled?: boolean;
-};
+export type ComboboxRootOpenChangeEventDetails = AriaCombobox.OpenChangeEventDetails;
 
-export type ComboboxTriggerProps = Omit<HTMLButtonAttributes, 'children' | 'disabled'> & {
-	render?: string;
-	disabled?: boolean;
-	children?: Snippet;
-};
+export type ComboboxRootChangeEventReason = AriaCombobox.ChangeEventReason;
+export type ComboboxRootChangeEventDetails = AriaCombobox.ChangeEventDetails;
 
-export type ComboboxIconProps = Omit<HTMLAttributes<HTMLSpanElement>, 'children'> & {
-	children?: Snippet;
-};
+export type ComboboxRootHighlightEventReason = AriaCombobox.HighlightEventReason;
+export type ComboboxRootHighlightEventDetails = AriaCombobox.HighlightEventDetails;
 
-export type ComboboxClearProps = Omit<HTMLButtonAttributes, 'children' | 'disabled'> & {
-	disabled?: boolean;
-	children?: Snippet;
-};
+export type ComboboxLabelState = FieldRootState;
 
-export type ComboboxValueProps = Omit<HTMLAttributes<HTMLSpanElement>, 'children'> & {
-	placeholder?: string;
-	children?: Snippet<[ComboboxValue]>;
-};
+export interface ComboboxLabelProps
+	extends
+		Omit<ElementAttributes<HTMLDivElement>, 'id'>,
+		BaseUIComponentProps<ComboboxLabelState, HTMLDivElement> {
+	children?: Snippet | undefined;
+}
 
-export type ComboboxPortalProps = {
-	container?: HTMLElement | string | null;
-	keepMounted?: boolean;
-	children?: Snippet;
-};
+export interface ComboboxInputGroupState extends FieldRootState {
+	/**
+	 * Whether the corresponding popup is open.
+	 */
+	open: boolean;
+	/**
+	 * Whether the component should ignore user interaction.
+	 */
+	disabled: boolean;
+	/**
+	 * Whether the component should ignore user edits.
+	 */
+	readOnly: boolean;
+	/**
+	 * Indicates which side the corresponding popup is positioned relative to its anchor.
+	 */
+	popupSide: Side | null;
+	/**
+	 * Present when the corresponding items list is empty.
+	 */
+	listEmpty: boolean;
+	/**
+	 * Whether the combobox doesn't have a value.
+	 */
+	placeholder: boolean;
+}
 
-export type ComboboxBackdropProps = Omit<HTMLAttributes<HTMLDivElement>, 'children'> & {
-	render?: string;
-	children?: Snippet;
-};
+export interface ComboboxInputGroupProps
+	extends
+		ElementAttributes<HTMLDivElement>,
+		BaseUIComponentProps<ComboboxInputGroupState, HTMLDivElement> {
+	children?: Snippet | undefined;
+}
 
-export type ComboboxPositionerProps = Omit<HTMLAttributes<HTMLDivElement>, 'children'> &
-	SharedPositionerProps & {
-		children?: Snippet;
-	};
+export interface ComboboxInputState extends FieldRootState {
+	/**
+	 * Whether the corresponding popup is open.
+	 */
+	open: boolean;
+	/**
+	 * Indicates which side the corresponding popup is positioned relative to its anchor.
+	 */
+	popupSide: Side | null;
+	/**
+	 * Present when the corresponding items list is empty.
+	 */
+	listEmpty: boolean;
+	/**
+	 * Whether the component should ignore user edits.
+	 */
+	readOnly: boolean;
+}
 
-export type ComboboxPopupProps = Omit<HTMLAttributes<HTMLDivElement>, 'children'> & {
-	render?: string;
-	initialFocus?: FocusTarget;
-	finalFocus?: FocusTarget;
-	children?: Snippet;
-};
+export interface ComboboxInputProps
+	extends
+		Omit<HTMLInputAttributes, 'class' | 'style' | 'children' | 'disabled' | 'value'>,
+		BaseUIComponentProps<ComboboxInputState, HTMLInputElement> {
+	/**
+	 * Whether the component should ignore user interaction.
+	 * @default false
+	 */
+	disabled?: boolean | undefined;
+	/** Unused: an `<input>` has no content. Accepted for a `render` snippet that renders one. */
+	children?: Snippet | undefined;
+}
 
-export type ComboboxArrowProps = Omit<HTMLAttributes<HTMLSpanElement>, 'children'> & {
-	children?: Snippet;
-};
+export interface ComboboxTriggerState extends FieldRootState {
+	/**
+	 * Whether the corresponding popup is open.
+	 */
+	open: boolean;
+	/**
+	 * Whether the component should ignore user interaction.
+	 */
+	disabled: boolean;
+	/**
+	 * Whether the component should ignore user edits.
+	 */
+	readOnly: boolean;
+	/**
+	 * Indicates which side the corresponding popup is positioned relative to its anchor.
+	 */
+	popupSide: Side | null;
+	/**
+	 * Present when the corresponding items list is empty.
+	 */
+	listEmpty: boolean;
+	/**
+	 * Whether the combobox doesn't have a value.
+	 */
+	placeholder: boolean;
+}
 
-export type ComboboxListProps = Omit<HTMLAttributes<HTMLDivElement>, 'children'> & {
-	children?: Snippet;
-};
+export interface ComboboxTriggerProps
+	extends
+		NativeButtonProps,
+		Omit<HTMLButtonAttributes, 'class' | 'style' | 'children' | 'disabled'>,
+		BaseUIComponentProps<ComboboxTriggerState, HTMLElement> {
+	children?: Snippet | undefined;
+	/**
+	 * Whether the component should ignore user interaction.
+	 * @default false
+	 */
+	disabled?: boolean | undefined;
+}
 
-export type ComboboxStatusProps = Omit<HTMLAttributes<HTMLDivElement>, 'children'> & {
-	children?: Snippet;
-};
+export interface ComboboxIconState {}
 
-export type ComboboxItemProps = Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'value'> & {
-	value: string;
-	label?: string;
-	disabled?: boolean;
-	children?: Snippet<[{ selected: boolean; highlighted: boolean; disabled: boolean }]>;
-};
+export interface ComboboxIconProps
+	extends
+		ElementAttributes<HTMLSpanElement>,
+		BaseUIComponentProps<ComboboxIconState, HTMLSpanElement> {
+	children?: Snippet | undefined;
+}
 
-export type ComboboxItemIndicatorProps = Omit<HTMLAttributes<HTMLSpanElement>, 'children'> & {
-	children?: Snippet;
-};
+export interface ComboboxClearState {
+	/**
+	 * Whether the popup is open.
+	 */
+	open: boolean;
+	/**
+	 * Whether the button is disabled.
+	 */
+	disabled: boolean;
+	/**
+	 * Whether the button is visible.
+	 */
+	visible: boolean;
+	/**
+	 * The transition status of the component.
+	 */
+	transitionStatus: TransitionStatus;
+}
 
-export type ComboboxEmptyProps = Omit<HTMLAttributes<HTMLDivElement>, 'children'> & {
-	children?: Snippet;
-};
+export interface ComboboxClearProps
+	extends
+		NativeButtonProps,
+		Omit<HTMLButtonAttributes, 'class' | 'style' | 'children' | 'disabled'>,
+		BaseUIComponentProps<ComboboxClearState, HTMLElement> {
+	children?: Snippet | undefined;
+	/**
+	 * Whether the component should ignore user interaction.
+	 * @default false
+	 */
+	disabled?: boolean | undefined;
+	/**
+	 * Whether the component should remain mounted in the DOM when not visible.
+	 * @default false
+	 */
+	keepMounted?: boolean | undefined;
+}
 
-export type ComboboxSeparatorProps = Omit<HTMLAttributes<HTMLDivElement>, 'children'>;
+export interface ComboboxValueState {}
 
-export type ComboboxGroupProps = Omit<HTMLAttributes<HTMLDivElement>, 'children'> & {
-	children?: Snippet;
-};
+export interface ComboboxValueProps {
+	/**
+	 * A snippet that receives the selected value, to format it.
+	 */
+	children?: Snippet<[selectedValue: any]> | undefined;
+	/**
+	 * The placeholder value to display when no value is selected: text or a snippet.
+	 * This is overridden by `children` if specified, or by a null item's label in `items`.
+	 */
+	placeholder?: string | Snippet | undefined;
+}
 
-export type ComboboxGroupLabelProps = Omit<HTMLAttributes<HTMLDivElement>, 'children'> & {
-	children?: Snippet;
-};
+export interface ComboboxChipsState {}
 
-export type ComboboxRowProps = Omit<HTMLAttributes<HTMLDivElement>, 'children'> & {
-	children?: Snippet;
-};
+export interface ComboboxChipsProps
+	extends
+		ElementAttributes<HTMLDivElement>,
+		BaseUIComponentProps<ComboboxChipsState, HTMLDivElement> {
+	children?: Snippet | undefined;
+}
 
-export type ComboboxChipsProps = Omit<HTMLAttributes<HTMLDivElement>, 'children'> & {
-	children?: Snippet;
-};
+export interface ComboboxChipState {
+	/**
+	 * Whether the component should ignore user interaction.
+	 */
+	disabled: boolean;
+}
 
-export type ComboboxChipProps = Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'value'> & {
-	value: string;
-	children?: Snippet;
-};
+export interface ComboboxChipProps
+	extends
+		ElementAttributes<HTMLDivElement>,
+		BaseUIComponentProps<ComboboxChipState, HTMLDivElement> {
+	children?: Snippet | undefined;
+}
 
-export type ComboboxChipRemoveProps = Omit<HTMLButtonAttributes, 'children' | 'disabled'> & {
-	disabled?: boolean;
-	children?: Snippet;
-};
+export interface ComboboxChipRemoveState {
+	/**
+	 * Whether the component should ignore user interaction.
+	 */
+	disabled: boolean;
+}
 
-export type ComboboxCollectionProps = {
-	children?: Snippet<[ComboboxCollectionItem]>;
-};
+export interface ComboboxChipRemoveProps
+	extends
+		NativeButtonProps,
+		Omit<HTMLButtonAttributes, 'class' | 'style' | 'children' | 'disabled'>,
+		BaseUIComponentProps<ComboboxChipRemoveState, HTMLElement> {
+	children?: Snippet | undefined;
+	/**
+	 * Whether the component should ignore user interaction.
+	 * @default false
+	 */
+	disabled?: boolean | undefined;
+}
+
+export interface ComboboxPortalState {}
+
+export interface ComboboxPortalProps
+	extends
+		ElementAttributes<HTMLDivElement>,
+		BaseUIComponentProps<ComboboxPortalState, HTMLDivElement> {
+	/**
+	 * Whether to keep the portal mounted in the DOM while the popup is hidden.
+	 * @default false
+	 */
+	keepMounted?: boolean | undefined;
+	/**
+	 * A parent element to render the portal element into.
+	 */
+	container?:
+		| HTMLElement
+		| ShadowRoot
+		| { current: HTMLElement | ShadowRoot | null }
+		| null
+		| undefined;
+	children?: Snippet | undefined;
+}
+
+export interface ComboboxBackdropState {
+	/**
+	 * Whether the popup is open.
+	 */
+	open: boolean;
+	/**
+	 * The transition status of the component.
+	 */
+	transitionStatus: TransitionStatus;
+}
+
+export interface ComboboxBackdropProps
+	extends
+		ElementAttributes<HTMLDivElement>,
+		BaseUIComponentProps<ComboboxBackdropState, HTMLDivElement> {
+	children?: Snippet | undefined;
+}
+
+export interface ComboboxPositionerState {
+	/**
+	 * Whether the component is open.
+	 */
+	open: boolean;
+	/**
+	 * The side of the anchor the component is placed on.
+	 */
+	side: Side;
+	/**
+	 * The alignment of the component relative to the anchor.
+	 */
+	align: Align;
+	/**
+	 * Whether the anchor element is hidden.
+	 */
+	anchorHidden: boolean;
+	/**
+	 * Whether there are no items to display.
+	 */
+	empty: boolean;
+}
+
+export interface ComboboxPositionerProps
+	extends
+		UseAnchorPositioningSharedParameters,
+		ElementAttributes<HTMLDivElement>,
+		BaseUIComponentProps<ComboboxPositionerState, HTMLDivElement> {
+	children?: Snippet | undefined;
+}
+
+export interface ComboboxPopupState {
+	/**
+	 * Whether the component is open.
+	 */
+	open: boolean;
+	/**
+	 * The side of the anchor the component is placed on.
+	 */
+	side: Side;
+	/**
+	 * The alignment of the component relative to the anchor.
+	 */
+	align: Align;
+	/**
+	 * Whether the anchor element is hidden.
+	 */
+	anchorHidden: boolean;
+	/**
+	 * Whether there are no items to display.
+	 */
+	empty: boolean;
+	/**
+	 * The transition status of the component.
+	 */
+	transitionStatus: TransitionStatus;
+}
+
+export interface ComboboxPopupProps
+	extends
+		ElementAttributes<HTMLDivElement>,
+		BaseUIComponentProps<ComboboxPopupState, HTMLDivElement> {
+	children?: Snippet | undefined;
+	/**
+	 * Determines the element to focus when the popup is opened.
+	 *
+	 * - `false`: Do not move focus.
+	 * - `true`: Move focus based on the default behavior (first tabbable element or popup).
+	 * - `{ current }`: Move focus to the ref element.
+	 * - `function`: Called with the interaction type (`mouse`, `touch`, `pen`, or `keyboard`).
+	 *   Return an element to focus, `true` to use the default behavior, or `false`/`undefined` to do nothing.
+	 */
+	initialFocus?:
+		| boolean
+		| { current: HTMLElement | null }
+		| ((openType: InteractionType) => void | boolean | HTMLElement | null)
+		| undefined;
+	/**
+	 * Determines the element to focus when the popup is closed.
+	 *
+	 * - `false`: Do not move focus.
+	 * - `true`: Move focus based on the default behavior (trigger or previously focused element).
+	 * - `{ current }`: Move focus to the ref element.
+	 * - `function`: Called with the interaction type (`mouse`, `touch`, `pen`, or `keyboard`).
+	 *   Return an element to focus, `true` to use the default behavior, or `false`/`undefined` to do nothing.
+	 */
+	finalFocus?:
+		| boolean
+		| { current: HTMLElement | null }
+		| ((closeType: InteractionType) => void | boolean | HTMLElement | null)
+		| undefined;
+}
+
+export interface ComboboxArrowState {
+	/**
+	 * Whether the popup is open.
+	 */
+	open: boolean;
+	/**
+	 * The side of the anchor the component is placed on.
+	 */
+	side: Side;
+	/**
+	 * The alignment of the component relative to the anchor.
+	 */
+	align: Align;
+	/**
+	 * Whether the arrow cannot be centered on the anchor.
+	 */
+	uncentered: boolean;
+}
+
+export interface ComboboxArrowProps
+	extends
+		ElementAttributes<HTMLDivElement>,
+		BaseUIComponentProps<ComboboxArrowState, HTMLDivElement> {
+	children?: Snippet | undefined;
+}
+
+export interface ComboboxListState {
+	/**
+	 * Whether the list is empty.
+	 */
+	empty: boolean;
+}
+
+export interface ComboboxListProps
+	extends
+		ElementAttributes<HTMLDivElement>,
+		BaseUIComponentProps<ComboboxListState, HTMLDivElement> {
+	children?: Snippet | undefined;
+	/**
+	 * Svelte: the "closed template" form of Base UI's function child. Renders once per filtered item,
+	 * like `Combobox.Collection`.
+	 */
+	item?: Snippet<[item: any, index: number]> | undefined;
+}
+
+export interface ComboboxStatusState {}
+
+export interface ComboboxStatusProps
+	extends
+		ElementAttributes<HTMLDivElement>,
+		BaseUIComponentProps<ComboboxStatusState, HTMLDivElement> {
+	children?: Snippet | undefined;
+}
+
+export interface ComboboxEmptyState {}
+
+export interface ComboboxEmptyProps
+	extends
+		ElementAttributes<HTMLDivElement>,
+		BaseUIComponentProps<ComboboxEmptyState, HTMLDivElement> {
+	children?: Snippet | undefined;
+}
+
+export interface ComboboxItemState {
+	/**
+	 * Whether the component should ignore user interaction.
+	 */
+	disabled: boolean;
+	/**
+	 * Whether the item is selected.
+	 */
+	selected: boolean;
+	/**
+	 * Whether the item is highlighted.
+	 */
+	highlighted: boolean;
+}
+
+export interface ComboboxItemProps
+	extends
+		NonNativeButtonProps,
+		Omit<ElementAttributes<HTMLDivElement>, 'id'>,
+		BaseUIComponentProps<ComboboxItemState, HTMLElement> {
+	children?: Snippet | undefined;
+	/**
+	 * The index of the item in the list. Improves performance when specified by avoiding the need to calculate the index automatically from the DOM.
+	 */
+	index?: number | undefined;
+	/**
+	 * A unique value that identifies this item.
+	 * @default null
+	 */
+	value?: any;
+	/**
+	 * Whether the component should ignore user interaction.
+	 * @default false
+	 */
+	disabled?: boolean | undefined;
+}
+
+export interface ComboboxItemIndicatorState {
+	/**
+	 * Whether the item is selected.
+	 */
+	selected: boolean;
+	/**
+	 * The transition status of the component.
+	 */
+	transitionStatus: TransitionStatus;
+}
+
+export interface ComboboxItemIndicatorProps
+	extends
+		ElementAttributes<HTMLSpanElement>,
+		BaseUIComponentProps<ComboboxItemIndicatorState, HTMLSpanElement> {
+	children?: Snippet | undefined;
+	/**
+	 * Whether to keep the HTML element in the DOM when the item is not selected.
+	 * @default false
+	 */
+	keepMounted?: boolean | undefined;
+}
+
+export interface ComboboxSeparatorState {
+	/**
+	 * The orientation of the separator.
+	 */
+	orientation: Orientation;
+}
+
+export interface ComboboxSeparatorProps
+	extends
+		ElementAttributes<HTMLDivElement>,
+		BaseUIComponentProps<ComboboxSeparatorState, HTMLDivElement> {
+	children?: Snippet | undefined;
+	/**
+	 * The orientation of the separator.
+	 * @default 'horizontal'
+	 */
+	orientation?: Orientation | undefined;
+}
+
+export interface ComboboxGroupState {}
+
+export interface ComboboxGroupProps
+	extends
+		ElementAttributes<HTMLDivElement>,
+		BaseUIComponentProps<ComboboxGroupState, HTMLDivElement> {
+	children?: Snippet | undefined;
+	/**
+	 * Items to be rendered within this group.
+	 * When provided, child `Collection` components will use these items.
+	 */
+	items?: readonly any[] | undefined;
+}
+
+export interface ComboboxGroupLabelState {}
+
+export interface ComboboxGroupLabelProps
+	extends
+		ElementAttributes<HTMLDivElement>,
+		BaseUIComponentProps<ComboboxGroupLabelState, HTMLDivElement> {
+	children?: Snippet | undefined;
+}
+
+export interface ComboboxRowState {}
+
+export interface ComboboxRowProps
+	extends
+		ElementAttributes<HTMLDivElement>,
+		BaseUIComponentProps<ComboboxRowState, HTMLDivElement> {
+	children?: Snippet | undefined;
+}
+
+export interface ComboboxCollectionState {}
+
+export interface ComboboxCollectionProps {
+	/** Rendered once per item, with the item and its index. */
+	children: Snippet<[item: any, index: number]>;
+}
+
+export type { ComboboxStore as ComboboxContext } from '../base/react/combobox/store.js';

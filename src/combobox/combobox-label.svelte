@@ -1,41 +1,80 @@
+<!-- Ported from mui/base-ui packages/react/src/combobox/label/ComboboxLabel.tsx @ v1.9.0 -->
 <script lang="ts">
-	import { getContext } from 'svelte';
-	import { useId } from '../internal/controllable.svelte.js';
-	import { COMBOBOX_CONTEXT } from '../internal/context-keys.js';
-	import { legacyMergeProps as mergeProps } from '../internal/legacy-merge-props.js';
-	import type { ComboboxContext, ComboboxLabelProps } from './types.js';
+	import { error } from '../base/utils/error.js';
+	import { useFieldRootContext } from '../base/react/internals/field-root-context/FieldRootContext.svelte.js';
+	import { fieldValidityMapping } from '../base/react/internals/field-constants/constants.js';
+	import { useLabel } from '../base/react/internals/labelable-provider/useLabel.svelte.js';
+	import { getDefaultLabelId } from '../base/react/utils/resolveAriaLabelledBy.js';
+	import { useComboboxRootContext } from '../base/react/combobox/root/ComboboxRootContext.js';
+	import { mergeProps } from '../internal/merge-props.js';
+	import RenderElement from '../internal/render-element.svelte';
+	import type { ComboboxLabelProps } from './types.js';
 
-	let { class: className, style, id: idProp, children, ...rest }: ComboboxLabelProps = $props();
+	/**
+	 * An accessible label that is automatically associated with the combobox trigger.
+	 * Renders a `<div>` element.
+	 *
+	 * Documentation: [Base UI Combobox](https://base-ui.com/react/components/combobox)
+	 */
+	let {
+		render,
+		class: className,
+		style,
+		ref = $bindable(null),
+		children,
+		...elementProps
+	}: ComboboxLabelProps = $props();
 
-	const ctx = getContext<ComboboxContext>(COMBOBOX_CONTEXT);
-	const fallbackId = useId('combobox-label');
-	const id = $derived(idProp ?? fallbackId);
-
-	$effect(() => {
-		ctx.setLabelId(id);
-		return () => {
-			if (ctx.labelId === id) {
-				ctx.setLabelId(undefined);
-			}
-		};
+	// Keep label id derived from the root and ignore runtime `id` overrides from untyped consumers.
+	const elementPropsWithoutId = $derived.by(() => {
+		const rest: Record<string, unknown> = { ...elementProps };
+		delete rest.id;
+		return rest;
 	});
 
-	const mergedProps: Record<string, unknown> = $derived(
-		mergeProps(rest, {
-			id,
-			for: ctx.inputId,
-			class: className,
-			style,
-			'data-disabled': ctx.disabled ? '' : undefined,
-		}),
-	);
+	const fieldRootContext = useFieldRootContext();
+	const store = useComboboxRootContext();
+
+	const inputInsidePopup = $derived(store.useState('inputInsidePopup'));
+	const triggerElement = $derived(store.useState('triggerElement'));
+	const inputElement = $derived(store.useState('inputElement'));
+	const rootId = $derived(store.useState('id'));
+	const defaultLabelId = $derived(getDefaultLabelId(rootId));
+
+	const localControlId = $derived(triggerElement?.id ?? (inputInsidePopup ? rootId : undefined));
+
+	if (process.env.NODE_ENV !== 'production') {
+		$effect(() => {
+			if (!inputElement || inputInsidePopup) {
+				return;
+			}
+
+			const message =
+				'<Combobox.Label> labels <Combobox.Trigger> only. ' +
+				'When <Combobox.Input> is the form control, use a native <label> or <Field.Label> instead.';
+			error(message);
+		});
+	}
+
+	const labelProps = useLabel(() => ({
+		id: defaultLabelId,
+		fallbackControlId: localControlId,
+		setLabelId(nextLabelId) {
+			const resolvedLabelId =
+				typeof nextLabelId === 'function' ? nextLabelId(store.state.labelId) : nextLabelId;
+			store.set('labelId', resolvedLabelId);
+		},
+	}));
 </script>
 
-<label
-	{...mergedProps}
-	style={typeof mergedProps.style === 'string' ? mergedProps.style : undefined}
->
-	{#if children}
-		{@render children()}
-	{/if}
-</label>
+<RenderElement
+	tag="div"
+	{render}
+	class={className}
+	{style}
+	state={fieldRootContext.state}
+	bind:ref
+	stateAttributesMapping={fieldValidityMapping}
+	props={mergeProps(labelProps(), elementPropsWithoutId)}
+	{children}
+/>

@@ -1,43 +1,22 @@
+<!-- Ported from mui/base-ui packages/react/src/combobox/item-indicator/ComboboxItemIndicator.tsx @ v1.9.0 -->
 <script lang="ts">
-	import { getContext } from 'svelte';
-	import { COMBOBOX_ITEM_CONTEXT } from '../internal/context-keys.js';
-	import { legacyMergeProps as mergeProps } from '../internal/legacy-merge-props.js';
-	import type { ComboboxItemContext, ComboboxItemIndicatorProps } from './types.js';
+	import { useComboboxItemContext } from '../base/react/combobox/item/ComboboxItemContext.js';
+	import ItemIndicator from '../base/react/utils/ItemIndicator.svelte';
+	import type { ComboboxItemIndicatorProps } from './types.js';
 
-	let { class: className, style, children, ...rest }: ComboboxItemIndicatorProps = $props();
+	/**
+	 * Indicates whether the item is selected.
+	 * Renders a `<span>` element.
+	 *
+	 * Documentation: [Base UI Combobox](https://base-ui.com/react/components/combobox)
+	 */
+	let { ref = $bindable(null), ...componentProps }: ComboboxItemIndicatorProps = $props();
 
-	const item = getContext<ComboboxItemContext>(COMBOBOX_ITEM_CONTEXT);
+	const itemContext = useComboboxItemContext();
 
-	const visible = $derived(item.selected);
-
-	const mergedProps: Record<string, unknown> = $derived(
-		mergeProps(rest, {
-			class: className,
-			style,
-			hidden: !visible ? true : undefined,
-			'data-selected': item.selected ? '' : undefined,
-			'data-disabled': item.disabled ? '' : undefined,
-		}),
-	);
+	const shouldRender = $derived(componentProps.keepMounted || itemContext.selected);
 </script>
 
-{#if visible}
-	<span
-		{...mergedProps}
-		style={typeof mergedProps.style === 'string' ? mergedProps.style : undefined}
-	>
-		{#if children}
-			{@render children()}
-		{:else}
-			<svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-				<path
-					d="M3.5 8.5L6.5 11.5L12.5 4.5"
-					stroke="currentColor"
-					stroke-width="1.5"
-					stroke-linecap="round"
-					stroke-linejoin="round"
-				/>
-			</svg>
-		{/if}
-	</span>
+{#if shouldRender}
+	<ItemIndicator {...componentProps} selected={itemContext.selected} bind:ref />
 {/if}

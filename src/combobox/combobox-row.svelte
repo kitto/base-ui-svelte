@@ -1,20 +1,38 @@
+<!-- Ported from mui/base-ui packages/react/src/combobox/row/ComboboxRow.tsx @ v1.9.0 -->
 <script lang="ts">
-	import { legacyMergeProps as mergeProps } from '../internal/legacy-merge-props.js';
-	import type { ComboboxRowProps } from './types.js';
+	import { setComboboxRowContext } from '../base/react/combobox/row/ComboboxRowContext.js';
+	import { mergeProps } from '../internal/merge-props.js';
+	import RenderElement from '../internal/render-element.svelte';
+	import type { ComboboxRowProps, ComboboxRowState } from './types.js';
 
-	let { class: className, style, children, ...rest }: ComboboxRowProps = $props();
+	/**
+	 * Displays a single row of items in a grid list.
+	 * Enable `grid` on the root component to turn the listbox into a grid.
+	 * Renders a `<div>` element.
+	 *
+	 * Documentation: [Base UI Combobox](https://base-ui.com/react/components/combobox)
+	 */
+	let {
+		render,
+		class: className,
+		style,
+		ref = $bindable(null),
+		children,
+		...elementProps
+	}: ComboboxRowProps = $props();
 
-	const mergedProps: Record<string, unknown> = $derived(
-		mergeProps(rest, {
-			role: 'presentation',
-			class: className,
-			style,
-		}),
-	);
+	setComboboxRowContext(true);
+
+	const rowState: ComboboxRowState = {};
 </script>
 
-<div {...mergedProps} style={typeof mergedProps.style === 'string' ? mergedProps.style : undefined}>
-	{#if children}
-		{@render children()}
-	{/if}
-</div>
+<RenderElement
+	tag="div"
+	{render}
+	class={className}
+	{style}
+	state={rowState}
+	bind:ref
+	props={mergeProps({ role: 'row' }, elementProps)}
+	{children}
+/>

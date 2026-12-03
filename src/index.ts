@@ -41,33 +41,22 @@ export type {
 	AlertDialogCloseProps,
 } from './alert-dialog/index.js';
 
-export { Autocomplete } from './autocomplete/index.js';
-export type {
-	AutocompleteRootProps,
-	AutocompleteLabelProps,
-	AutocompleteInputGroupProps,
-	AutocompleteInputProps,
-	AutocompleteTriggerProps,
-	AutocompleteIconProps,
-	AutocompleteClearProps,
-	AutocompletePortalProps,
-	AutocompleteBackdropProps,
-	AutocompletePositionerProps,
-	AutocompletePopupProps,
-	AutocompleteArrowProps,
-	AutocompleteListProps,
-	AutocompleteStatusProps,
-	AutocompleteItemProps,
-	AutocompleteItemIndicatorProps,
-	AutocompleteEmptyProps,
-	AutocompleteSeparatorProps,
-	AutocompleteGroupProps,
-	AutocompleteGroupLabelProps,
-	AutocompleteRowProps,
-	AutocompleteContext,
-	AutocompleteItemContext,
-	AutocompleteGroupContext,
+export {
+	Autocomplete,
+	AutocompleteTriggerDataAttributes,
+	AutocompleteInputDataAttributes,
+	AutocompleteInputGroupDataAttributes,
+	AutocompleteClearDataAttributes,
+	AutocompleteBackdropDataAttributes,
+	AutocompletePositionerCssVariables,
+	AutocompletePositionerDataAttributes,
+	AutocompletePopupDataAttributes,
+	AutocompleteArrowDataAttributes,
+	AutocompleteItemDataAttributes,
+	AutocompleteSeparatorDataAttributes,
 } from './autocomplete/index.js';
+export type * from './autocomplete/types.js';
+export type { AutocompleteFilter, AutocompleteFilterOptions } from './autocomplete/index.js';
 
 export { Avatar, AvatarImageDataAttributes } from './avatar/index.js';
 export type {
@@ -125,7 +114,30 @@ export type {
 	CollapsibleContext,
 } from './collapsible/index.js';
 
-export { Combobox, useFilter } from './combobox/index.js';
+export {
+	Combobox,
+	useFilter,
+	ComboboxInputDataAttributes,
+	ComboboxInputGroupDataAttributes,
+	ComboboxTriggerDataAttributes,
+	ComboboxBackdropDataAttributes,
+	ComboboxPositionerCssVariables,
+	ComboboxPositionerDataAttributes,
+	ComboboxPopupDataAttributes,
+	ComboboxArrowDataAttributes,
+	ComboboxItemDataAttributes,
+	ComboboxItemIndicatorDataAttributes,
+	ComboboxClearDataAttributes,
+	ComboboxSeparatorDataAttributes,
+} from './combobox/index.js';
+export type * from './combobox/types.js';
+export type {
+	ComboboxFilter,
+	ComboboxFilterOptions,
+	ComboboxPrimitiveValue,
+	CreateComboboxItemsOptions,
+	ComboboxItemCollection,
+} from './combobox/index.js';
 export type {
 	ComboboxRootProps,
 	ComboboxLabelProps,
@@ -154,12 +166,6 @@ export type {
 	ComboboxRowProps,
 	ComboboxCollectionProps,
 	ComboboxContext,
-	ComboboxItemContext,
-	ComboboxChipContext,
-	ComboboxGroupContext,
-	ComboboxValue,
-	ComboboxCollectionItem,
-	ComboboxItemsProp,
 } from './combobox/index.js';
 
 export {

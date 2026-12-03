@@ -24,18 +24,23 @@ export function createTestProps<Props extends Record<string, unknown>>(initial: 
 
 	const keys = new Set<PropertyKey>(Reflect.ownKeys(initial));
 	// Create the cells now, outside any effect: Svelte does not track a read of state that the
-	// reading effect itself created. A prop that `setProps` will change must be passed initially
-	// (as `undefined` if need be).
+	// reading effect itself created. A key that `setProps` adds later gets its cell on first read;
+	// `in` checks and key enumeration (rest props, spreads) track `keysVersion`, so they see it
+	// appear. Pass a prop initially, or destructure it with a default, when a template reads it
+	// directly before `setProps` adds it.
 	for (const key of keys) cell(key);
+	let keysVersion = $state(0);
 
 	const props = new Proxy({} as Props, {
 		get(_, key) {
 			return cell(key).value;
 		},
 		has(_, key) {
+			void keysVersion;
 			return keys.has(key);
 		},
 		ownKeys() {
+			void keysVersion;
 			return [...keys];
 		},
 		getOwnPropertyDescriptor(_, key) {
@@ -46,10 +51,15 @@ export function createTestProps<Props extends Record<string, unknown>>(initial: 
 	});
 
 	function update(next: Partial<Props>) {
+		let added = false;
 		for (const key of Reflect.ownKeys(next)) {
-			keys.add(key);
+			if (!keys.has(key)) {
+				keys.add(key);
+				added = true;
+			}
 			cell(key).value = (next as Record<PropertyKey, unknown>)[key];
 		}
+		if (added) keysVersion += 1;
 	}
 
 	return [props, update] as const;

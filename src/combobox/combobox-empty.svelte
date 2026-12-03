@@ -1,34 +1,49 @@
+<!-- Ported from mui/base-ui packages/react/src/combobox/empty/ComboboxEmpty.tsx @ v1.9.0 -->
 <script lang="ts">
-	import { getContext } from 'svelte';
-	import { COMBOBOX_CONTEXT } from '../internal/context-keys.js';
-	import { legacyMergeProps as mergeProps } from '../internal/legacy-merge-props.js';
-	import type { ComboboxContext, ComboboxEmptyProps } from './types.js';
+	import {
+		useComboboxDerivedItemsContext,
+		useComboboxRootContext,
+	} from '../base/react/combobox/root/ComboboxRootContext.js';
+	import { useInitialLiveRegionTextMutation } from '../base/react/internals/useInitialLiveRegionTextMutation.svelte.js';
+	import { mergeProps } from '../internal/merge-props.js';
+	import RenderElement from '../internal/render-element.svelte';
+	import type { ComboboxEmptyProps, ComboboxEmptyState } from './types.js';
 
-	let { class: className, style, children, ...rest }: ComboboxEmptyProps = $props();
+	/**
+	 * Renders its children only when the list is empty.
+	 * Requires the `items` prop on the root component.
+	 * Announces changes politely to screen readers.
+	 * Renders a `<div>` element.
+	 *
+	 * Documentation: [Base UI Combobox](https://base-ui.com/react/components/combobox)
+	 */
+	let {
+		render,
+		class: className,
+		style,
+		ref = $bindable(null),
+		children: childrenProp,
+		...elementProps
+	}: ComboboxEmptyProps = $props();
 
-	const ctx = getContext<ComboboxContext>(COMBOBOX_CONTEXT);
+	const derivedItems = useComboboxDerivedItemsContext();
+	const store = useComboboxRootContext();
 
-	const isEmpty = $derived(ctx.getVisibleItems().length === 0);
+	const emptyRef = useInitialLiveRegionTextMutation<HTMLDivElement>();
 
-	const mergedProps: Record<string, unknown> = $derived(
-		mergeProps(rest, {
-			class: className,
-			style,
-			role: 'status',
-			'data-empty': isEmpty ? '' : undefined,
-		}),
-	);
+	const children = $derived(derivedItems.filteredItems.length === 0 ? childrenProp : undefined);
+
+	const emptyState: ComboboxEmptyState = {};
 </script>
 
-{#if isEmpty}
-	<div
-		{...mergedProps}
-		style={typeof mergedProps.style === 'string' ? mergedProps.style : undefined}
-	>
-		{#if children}
-			{@render children()}
-		{:else}
-			No results
-		{/if}
-	</div>
-{/if}
+<RenderElement
+	tag="div"
+	{render}
+	class={className}
+	{style}
+	state={emptyState}
+	bind:ref
+	refs={[store.context.emptyRef, emptyRef]}
+	props={mergeProps({ role: 'status', 'aria-live': 'polite', 'aria-atomic': true }, elementProps)}
+	{children}
+/>
