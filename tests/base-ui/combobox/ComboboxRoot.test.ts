@@ -9470,14 +9470,36 @@ describe('<Combobox.Root />', () => {
 				expect(screen.getByRole('option')).toHaveAttribute('data-highlighted');
 			});
 
-			// DIVERGENCE: `open` is bindable, so the change is written back to the unbound prop and the
-			// popup takes it. Base UI keeps the prop until the parent updates it.
-			// TODO(needs-human): with the parent's value held through a function binding whose setter
-			// does nothing, the option is still highlighted after the controlled open, so the typed
-			// request is not discarded here. Not yet traced.
-			// oxlint-disable-next-line vitest/no-disabled-tests
-			it.skip('discards the request when a rejected typed open is followed by a controlled open', async () => {
-				const { user, setProps } = await render(AsyncCombobox, {
+			// DIVERGENCE: `open` is bindable, so an unbound prop takes the root's own change: the
+			// input press that `user.type` starts with would open it. An accessor whose setter does
+			// nothing binds it, so the parent's value holds, as Base UI keeps a controlled prop.
+			// AsyncCombobox's rest props drop a setter, so this repeats its markup with the binding.
+			const HeldOpenCombobox = svelte`
+      	<script lang="ts">
+      		let { items = [], open, ...props } = $props();
+      	</script>
+      	<Combobox.Root {items} autoHighlight filter={null} {...props} bind:open={() => open, () => {}}>
+      		<Combobox.Input />
+      		<Combobox.Trigger data-testid="trigger" />
+      		<Combobox.Portal>
+      			<Combobox.Positioner>
+      				<Combobox.Popup>
+      					<Combobox.Empty>No matches</Combobox.Empty>
+      					<Combobox.List>
+      						{#snippet item(item: string)}
+      							<Combobox.Item value={item}>
+      								{item}
+      							</Combobox.Item>
+      						{/snippet}
+      					</Combobox.List>
+      				</Combobox.Popup>
+      			</Combobox.Positioner>
+      		</Combobox.Portal>
+      	</Combobox.Root>
+      `;
+
+			it('discards the request when a rejected typed open is followed by a controlled open', async () => {
+				const { user, setProps } = await render(HeldOpenCombobox, {
 					props: {
 						items: ['32'],
 						open: false,
@@ -9566,15 +9588,10 @@ describe('<Combobox.Root />', () => {
 				expect(input).toHaveAttribute('aria-activedescendant', option.id);
 			});
 
-			// DIVERGENCE: `open` is bindable, so the change is written back to the unbound prop and the
-			// popup takes it. Base UI keeps the prop until the parent updates it.
-			// TODO(needs-human): with the parent's value held through a function binding whose setter
-			// does nothing, the option is still highlighted after the controlled open, so the typed
-			// request is not discarded here. Not yet traced.
-			// oxlint-disable-next-line vitest/no-disabled-tests
-			it.skip('discards the request when an ignored typed open is followed by another open', async () => {
+			// DIVERGENCE: `open` is bindable; the parent's value holds through `HeldOpenCombobox` above.
+			it('discards the request when an ignored typed open is followed by another open', async () => {
 				const onOpenChange = vi.fn();
-				const { user, setProps } = await render(AsyncCombobox, {
+				const { user, setProps } = await render(HeldOpenCombobox, {
 					props: { items: ['32'], open: false, onOpenChange: onOpenChange },
 				});
 				await user.type(screen.getByRole('combobox'), '32');
