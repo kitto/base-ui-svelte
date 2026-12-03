@@ -281,7 +281,7 @@ const ControlledAlwaysOpenCase = svelte`
 	<script lang="ts">
 		let { onOpenChange } = $props();
 	</script>
-	<Drawer.Root open onOpenChange={onOpenChange} swipeDirection="down">
+	<Drawer.Root bind:open={() => true, () => {}} onOpenChange={onOpenChange} swipeDirection="down">
 		<Drawer.Portal>
 			<Drawer.Backdrop data-testid="backdrop" />
 			<Drawer.Viewport data-testid="viewport" style={{ height: 300 }}>
@@ -437,7 +437,7 @@ const SnapPointGestureCase = svelte`
 		<output data-testid="active-snap">
 			{String(snapPoint)}
 		</output>
-		<Drawer.Root open={open} onOpenChange={(nextOpen) => {
+		<Drawer.Root bind:open={() => open, () => {}} onOpenChange={(nextOpen) => {
           if (!rejectClose) {
             setOpen(nextOpen);
           }
@@ -1105,10 +1105,10 @@ describe('<Drawer.Root />', () => {
 		}
 	});
 
-	// DIVERGENCE: `open` is bindable, so the change is written back to the unbound prop and the
-	// popup takes it. Base UI keeps the prop until the parent updates it.
-	// oxlint-disable-next-line vitest/no-disabled-tests
-	it.skip('does not dismiss a controlled drawer via swipe when open is always true', async () => {
+	// DIVERGENCE: `open` is bindable, so an unbound prop takes the root's own change. The fixture's
+	// function binding, whose setter does nothing, keeps the parent's value, as Base UI keeps a
+	// controlled prop.
+	it('does not dismiss a controlled drawer via swipe when open is always true', async () => {
 		const handleOpenChange = vi.fn();
 		const env = setupSwipeTestEnv();
 
@@ -1676,10 +1676,10 @@ describe('<Drawer.Root />', () => {
 		}
 	});
 
-	// DIVERGENCE: `open` is bindable, so the change is written back to the unbound prop and the
-	// popup takes it. Base UI keeps the prop until the parent updates it.
-	// oxlint-disable-next-line vitest/no-disabled-tests
-	it.skip('restores a snap point when a controlled parent rejects dismissal', async () => {
+	// DIVERGENCE: `open` is bindable, so an unbound prop takes the root's own change. The fixture's
+	// function binding, whose setter does nothing, keeps the parent's value, as Base UI keeps a
+	// controlled prop.
+	it('restores a snap point when a controlled parent rejects dismissal', async () => {
 		const env = setupSwipeTestEnv();
 
 		try {

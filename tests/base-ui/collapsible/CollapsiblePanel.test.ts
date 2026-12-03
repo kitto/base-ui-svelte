@@ -1224,10 +1224,9 @@ describe('<Collapsible.Panel />', () => {
 			expect(heightWhenRevealed).not.toBe('0px');
 		});
 
-		// DIVERGENCE: `open` is bindable, so the change is written back to the unbound prop and the
-		// popup takes it. Base UI keeps the prop until the parent updates it.
-		// oxlint-disable-next-line vitest/no-disabled-tests
-		it.skip('re-collapses the panel when the open state never arrives', async () => {
+		// DIVERGENCE: `open` is bindable, so an unbound prop takes the root's own change. A function
+		// binding whose setter does nothing keeps the parent's value, as Base UI keeps a controlled prop.
+		it('re-collapses the panel when the open state never arrives', async () => {
 			const { user } = await render(
 				svelte`
 					<script lang="ts">
@@ -1241,7 +1240,7 @@ describe('<Collapsible.Panel />', () => {
 					<button type="button" onclick={() => (renderCount += 1)}>Rerender</button>
 
 					<Collapsible.Root
-						{open}
+						bind:open={() => open, () => {}}
 						onOpenChange={(nextOpen, eventDetails) => {
 							// Opts out of find-in-page reveals while still honoring the trigger.
 							if (eventDetails.reason === REASONS.none) {
@@ -1297,10 +1296,9 @@ describe('<Collapsible.Panel />', () => {
 			expect(getComputedStyle(panel).transitionDuration).toBe('0.123s');
 		});
 
-		// DIVERGENCE: `open` is bindable, so the change is written back to the unbound prop and the
-		// popup takes it. Base UI keeps the prop until the parent updates it.
-		// oxlint-disable-next-line vitest/no-disabled-tests
-		it.skip('re-collapses a keyframe panel when the open state never arrives', async () => {
+		// DIVERGENCE: `open` is bindable, so an unbound prop takes the root's own change. A function
+		// binding whose setter does nothing keeps the parent's value, as Base UI keeps a controlled prop.
+		it('re-collapses a keyframe panel when the open state never arrives', async () => {
 			const { user } = await render(
 				svelte`
 					<script lang="ts">
@@ -1311,7 +1309,7 @@ describe('<Collapsible.Panel />', () => {
 					{@html '<style>' + css + '</style>'}
 
 					<Collapsible.Root
-						{open}
+						bind:open={() => open, () => {}}
 						onOpenChange={(nextOpen, eventDetails) => {
 							// Opts out of find-in-page reveals while still honoring the trigger.
 							if (eventDetails.reason === REASONS.none) {

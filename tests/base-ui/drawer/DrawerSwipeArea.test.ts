@@ -573,15 +573,14 @@ describe('<Drawer.SwipeArea />', () => {
 		});
 	});
 
-	// DIVERGENCE: `open` is bindable, so the change is written back to the unbound prop and the
-	// popup takes it. Base UI keeps the prop until the parent updates it.
-	// oxlint-disable-next-line vitest/no-disabled-tests
-	it.skip('does not apply or close swipe state when a controlled parent rejects opening', async () => {
+	// DIVERGENCE: `open` is bindable, so an unbound prop takes the root's own change. A function
+	// binding whose setter does nothing keeps the parent's value, as Base UI keeps a controlled prop.
+	it('does not apply or close swipe state when a controlled parent rejects opening', async () => {
 		const handleOpenChange = vi.fn();
 		await render(
 			svelte`
       	<script lang="ts"> import { Drawer } from '../../../src/index.js'; let { handleOpenChange } = $props(); </script>
-      	<Drawer.Root open={false} onOpenChange={handleOpenChange}>
+      	<Drawer.Root bind:open={() => false, () => {}} onOpenChange={handleOpenChange}>
       		<Drawer.SwipeArea data-testid="swipe-area" />
       		<Drawer.Portal keepMounted>
       			<Drawer.Viewport>
