@@ -431,6 +431,20 @@ describe('<Field.Control />', () => {
 		expect(validate).not.toHaveBeenCalled();
 	});
 
+	it('keeps the controlled value in the input when the change is canceled', async () => {
+		await render(svelte`
+			<script lang="ts">let value = $state('initial');</script>
+			<Field.Root>
+				<Field.Control bind:value onValueChange={(next, details) => details.cancel()} />
+			</Field.Root>
+		`);
+
+		const control = screen.getByRole<HTMLInputElement>('textbox');
+		fireEvent.input(control, { target: { value: 'typed' } });
+
+		expect(control).toHaveValue('initial');
+	});
+
 	it('does not clear errors or validate when change is prevented', async () => {
 		const validate = vi.fn();
 		const handleValueChange = vi.fn();
