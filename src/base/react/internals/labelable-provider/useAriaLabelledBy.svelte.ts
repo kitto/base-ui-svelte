@@ -58,9 +58,24 @@ export function useAriaLabelledBy(
 			return undefined;
 		}
 
-		const root = source.getRootNode();
-		const observer = new MutationObserver(() => {
+		return observeLabelChanges(source.getRootNode(), () => {
 			domVersion += 1;
+		});
+	});
+
+	return () => ariaLabelledBy;
+}
+
+// Svelte: one observer per document or shadow root, shared by every control that uses the
+// fallback, and one notification per batch of mutations.
+const rootObservers = new WeakMap<Node, { listeners: Set<() => void>; disconnect: () => void }>();
+
+function observeLabelChanges(root: Node, listener: () => void): () => void {
+	let entry = rootObservers.get(root);
+	if (!entry) {
+		const listeners = new Set<() => void>();
+		const observer = new MutationObserver(() => {
+			listeners.forEach((notify) => notify());
 		});
 		observer.observe(root, {
 			childList: true,
@@ -68,13 +83,19 @@ export function useAriaLabelledBy(
 			attributes: true,
 			attributeFilter: ['id', 'for'],
 		});
+		entry = { listeners, disconnect: () => observer.disconnect() };
+		rootObservers.set(root, entry);
+	}
 
-		return () => {
-			observer.disconnect();
-		};
-	});
-
-	return () => ariaLabelledBy;
+	const current = entry;
+	current.listeners.add(listener);
+	return () => {
+		current.listeners.delete(listener);
+		if (current.listeners.size === 0) {
+			current.disconnect();
+			rootObservers.delete(root);
+		}
+	};
 }
 
 function getAriaLabelledBy(labelSource?: LabelSource | null, generatedLabelId?: string) {
