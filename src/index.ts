@@ -61,8 +61,8 @@ export type {
 	ImageLoadingStatus,
 } from './avatar/index.js';
 
-export { Button } from './button/index.js';
-export type { ButtonProps } from './button/index.js';
+export { Button, ButtonDataAttributes } from './button/index.js';
+export type { ButtonProps, ButtonState } from './button/index.js';
 
 export {
 	Checkbox,
@@ -420,8 +420,8 @@ export type {
 	SelectGroupContext,
 } from './select/index.js';
 
-export { Separator } from './separator/index.js';
-export type { SeparatorProps, SeparatorOrientation } from './separator/index.js';
+export { Separator, SeparatorDataAttributes } from './separator/index.js';
+export type { SeparatorProps, SeparatorState, SeparatorOrientation } from './separator/index.js';
 
 export { Slider } from './slider/index.js';
 export type {
@@ -437,8 +437,16 @@ export type {
 	SliderValue,
 } from './slider/index.js';
 
-export { Switch } from './switch/index.js';
-export type { SwitchRootProps, SwitchContext, SwitchThumbProps } from './switch/index.js';
+export { Switch, SwitchRootDataAttributes, SwitchThumbDataAttributes } from './switch/index.js';
+export type {
+	SwitchRootProps,
+	SwitchRootState,
+	SwitchRootChangeEventDetails,
+	SwitchRootChangeEventReason,
+	SwitchThumbProps,
+	SwitchThumbState,
+	SwitchContext,
+} from './switch/index.js';
 
 export { Tabs } from './tabs/index.js';
 export type {
@@ -476,13 +484,20 @@ export type {
 	ToastTransitionStatus,
 } from './toast/index.js';
 
-export { Toggle } from './toggle/index.js';
-export type { ToggleProps } from './toggle/index.js';
+export { Toggle, ToggleDataAttributes } from './toggle/index.js';
+export type {
+	ToggleProps,
+	ToggleState,
+	ToggleChangeEventDetails,
+	ToggleChangeEventReason,
+} from './toggle/index.js';
 
-export { ToggleGroup } from './toggle-group/index.js';
+export { ToggleGroup, ToggleGroupDataAttributes } from './toggle-group/index.js';
 export type {
 	ToggleGroupProps,
-	ToggleGroupContext,
+	ToggleGroupState,
+	ToggleGroupChangeEventDetails,
+	ToggleGroupChangeEventReason,
 	ToggleGroupOrientation,
 } from './toggle-group/index.js';
 

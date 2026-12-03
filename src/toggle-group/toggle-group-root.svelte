@@ -1,92 +1,134 @@
-<script lang="ts">
-	import { setContext } from 'svelte';
-	import { useId } from '../internal/controllable.svelte.js';
-	import { TOGGLE_GROUP_CONTEXT } from '../internal/context-keys.js';
-	import { legacyMergeProps as mergeProps } from '../internal/legacy-merge-props.js';
-	import type { ToggleGroupContext, ToggleGroupProps } from './types.js';
+<!-- Ported from mui/base-ui packages/react/src/toggle-group/ToggleGroup.tsx @ v1.9.0 -->
+<script lang="ts" generics="Value extends string">
+	import { useControlled } from '../base/utils/useControlled.svelte.js';
+	import { EMPTY_ARRAY } from '../base/utils/empty.js';
+	import CompositeRoot from '../base/react/internals/composite/root/CompositeRoot.svelte';
+	import { useToolbarRootContext } from '../base/react/toolbar/root/ToolbarRootContext.svelte.js';
+	import { useToolbarGroupContext } from '../base/react/toolbar/group/ToolbarGroupContext.js';
+	import { setToggleGroupContext } from '../base/react/toggle-group/ToggleGroupContext.js';
+	import type { BaseUIChangeEventDetails } from '../base/react/internals/createBaseUIEventDetails.js';
+	import type { REASONS } from '../base/react/internals/reasons.js';
+	import { mergeProps } from '../internal/merge-props.js';
+	import RenderElement from '../internal/render-element.svelte';
+	import type { ToggleGroupProps, ToggleGroupState } from './types.js';
 
+	/**
+	 * Provides a shared state to a series of toggle buttons.
+	 *
+	 * Documentation: [Base UI Toggle Group](https://base-ui.com/react/components/toggle-group)
+	 */
 	let {
-		value = $bindable(undefined),
-		defaultValue = [],
+		defaultValue: defaultValueProp,
+		disabled: disabledProp = false,
+		loopFocus = true,
 		onValueChange,
-		multiple = false,
-		disabled = false,
 		orientation = 'horizontal',
+		multiple = false,
+		value: valueProp = $bindable(),
 		class: className,
+		render,
 		style,
-		id = useId('toggle-group'),
+		ref = $bindable(null),
 		children,
-		...rest
-	}: ToggleGroupProps = $props();
+		...elementProps
+	}: ToggleGroupProps<Value> = $props();
 
-	let uncontrolled = $state<string[] | undefined>(undefined);
+	const toolbarContext = useToolbarRootContext(true);
+	const toolbarGroupContext = useToolbarGroupContext();
 
-	const isControlled = $derived(value !== undefined);
-	const currentValue = $derived(isControlled ? (value ?? []) : (uncontrolled ?? defaultValue));
+	const defaultValue = $derived(defaultValueProp ?? (EMPTY_ARRAY as readonly Value[]));
+	// Use the raw prop to distinguish an omitted value from the empty default.
+	const isValueInitialized = $derived(valueProp !== undefined || defaultValueProp !== undefined);
 
-	function setValue(next: string[], event: Event): void {
-		const nextValue = [...next];
-		if (isControlled) {
-			value = nextValue;
-		} else {
-			uncontrolled = nextValue;
-		}
-		onValueChange?.(nextValue, event);
-	}
+	const disabled = $derived(
+		(toolbarContext?.disabled ?? false) || (toolbarGroupContext?.disabled ?? false) || disabledProp,
+	);
 
-	function toggleValue(itemValue: string, event: Event): void {
-		if (disabled) return;
+	const valueState = useControlled<readonly Value[]>({
+		controlled: () => valueProp,
+		default: () => defaultValue,
+		name: 'ToggleGroup',
+		state: 'value',
+	});
+	const groupValue = $derived(valueState.value);
 
-		const current = currentValue;
-		const isSelected = current.includes(itemValue);
-
+	function setGroupValue(
+		newValue: Value,
+		nextPressed: boolean,
+		eventDetails: BaseUIChangeEventDetails<typeof REASONS.none>,
+	) {
+		let newGroupValue: Value[];
 		if (multiple) {
-			if (isSelected) {
-				setValue(
-					current.filter((v) => v !== itemValue),
-					event,
-				);
+			newGroupValue = groupValue.slice();
+			if (nextPressed) {
+				newGroupValue.push(newValue);
 			} else {
-				setValue([...current, itemValue], event);
+				newGroupValue.splice(groupValue.indexOf(newValue), 1);
 			}
+		} else {
+			newGroupValue = nextPressed ? [newValue] : [];
+		}
+
+		onValueChange?.(newGroupValue, eventDetails);
+
+		if (eventDetails.isCanceled) {
 			return;
 		}
 
-		if (isSelected) {
-			setValue([], event);
-		} else {
-			setValue([itemValue], event);
+		valueState.setValue(newGroupValue);
+		// DIVERGENCE: `value` is bindable (PORTING.md), so a controlled group writes the new value
+		// back to the parent's binding.
+		if (valueProp !== undefined) {
+			valueProp = newGroupValue;
 		}
 	}
 
-	setContext(TOGGLE_GROUP_CONTEXT, {
-		get value() {
-			return currentValue;
-		},
+	const state: ToggleGroupState = $derived({ disabled, multiple, orientation });
+
+	setToggleGroupContext({
 		get disabled() {
 			return disabled;
 		},
-		get multiple() {
-			return multiple;
+		setGroupValue,
+		get value() {
+			return groupValue;
 		},
-		setValue,
-		toggleValue,
-	} satisfies ToggleGroupContext);
+		get isValueInitialized() {
+			return isValueInitialized;
+		},
+	});
 
-	const rootProps: Record<string, unknown> = $derived(
-		mergeProps(rest, {
-			id,
-			role: 'group',
-			class: className,
-			style,
-			'data-disabled': disabled ? '' : undefined,
-			'data-orientation': orientation,
-		}),
-	);
+	const defaultProps = {
+		role: 'group',
+	};
 </script>
 
-<div {...rootProps} style={typeof rootProps.style === 'string' ? rootProps.style : undefined}>
-	{#if children}
-		{@render children({ value: currentValue, disabled })}
-	{/if}
-</div>
+{#snippet content()}
+	{@render children?.({ ...state, value: groupValue })}
+{/snippet}
+
+{#if toolbarContext}
+	<RenderElement
+		tag="div"
+		{render}
+		class={className}
+		{style}
+		{state}
+		bind:ref
+		props={mergeProps(defaultProps, elementProps)}
+		children={children ? content : undefined}
+	/>
+{:else}
+	<CompositeRoot
+		{render}
+		class={className}
+		{style}
+		{state}
+		bind:ref
+		props={[defaultProps, elementProps]}
+		{loopFocus}
+		enableHomeAndEndKeys
+		{orientation}
+		children={children ? content : undefined}
+	/>
+{/if}

@@ -1,29 +1,37 @@
+<!-- Ported from mui/base-ui packages/react/src/switch/thumb/SwitchThumb.tsx @ v1.9.0 -->
 <script lang="ts">
-	import { getContext } from 'svelte';
-	import { SWITCH_CONTEXT } from '../internal/context-keys.js';
-	import { legacyMergeProps as mergeProps } from '../internal/legacy-merge-props.js';
-	import type { SwitchContext, SwitchThumbProps } from './types.js';
+	import { useSwitchRootContext } from '../base/react/switch/root/SwitchRootContext.js';
+	import { stateAttributesMapping } from '../base/react/switch/stateAttributesMapping.js';
+	import RenderElement from '../internal/render-element.svelte';
+	import type { SwitchThumbProps, SwitchThumbState } from './types.js';
 
-	let { class: className, style, children, ...rest }: SwitchThumbProps = $props();
+	/**
+	 * The movable part of the switch that indicates whether the switch is on or off.
+	 * Renders a `<span>`.
+	 *
+	 * Documentation: [Base UI Switch](https://base-ui.com/react/components/switch)
+	 */
+	let {
+		render,
+		class: className,
+		style,
+		ref = $bindable(null),
+		children,
+		...elementProps
+	}: SwitchThumbProps = $props();
 
-	const ctx = getContext<SwitchContext>(SWITCH_CONTEXT);
-
-	const mergedProps: Record<string, unknown> = $derived(
-		mergeProps(rest, {
-			class: className,
-			style,
-			'data-checked': ctx.checked ? '' : undefined,
-			'data-unchecked': !ctx.checked ? '' : undefined,
-			'data-disabled': ctx.disabled ? '' : undefined,
-		}),
-	);
+	const context = useSwitchRootContext();
+	const state: SwitchThumbState = $derived({ ...context });
 </script>
 
-<span
-	{...mergedProps}
-	style={typeof mergedProps.style === 'string' ? mergedProps.style : undefined}
->
-	{#if children}
-		{@render children()}
-	{/if}
-</span>
+<RenderElement
+	tag="span"
+	{render}
+	class={className}
+	{style}
+	{state}
+	bind:ref
+	{stateAttributesMapping}
+	props={elementProps}
+	{children}
+/>

@@ -4,8 +4,12 @@ import type { Snippet } from 'svelte';
 import type { ClassValue } from 'svelte/elements';
 import type { StyleValue } from './merge-props.js';
 
-/** Props handed to a `render` snippet: attributes, handlers, the ref attachment and `children`. */
-export type RenderProps = Record<string | symbol, unknown> & { children?: Snippet | undefined };
+/**
+ * Props handed to a `render` snippet: attributes, handlers, the ref attachment and `children`.
+ * Typed loosely so they spread onto any element, as Base UI's `render={(props) => <div {...props} />}`.
+ */
+// oxlint-disable-next-line typescript/no-explicit-any -- must spread onto any element's attributes
+export type RenderProps = { [key: string | symbol]: any } & { children?: Snippet | undefined };
 
 /**
  * Replaces the part's default element. A tag name (`'a'`) or a snippet that receives the props to

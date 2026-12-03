@@ -431,21 +431,131 @@ describe('<Form />', () => {
 		},
 	);
 
-	// PENDING(switch): the Switch snapshot does not register with Field yet.
-	// oxlint-disable-next-line vitest/no-disabled-tests
-	it.skip('does not submit if an unnamed registered field control is invalid', () => {});
+	it('does not submit if an unnamed registered field control is invalid', async () => {
+		const onSubmit = vi.fn((event: SubmitEvent) => {
+			event.preventDefault();
+		});
 
-	// PENDING(switch): the Switch snapshot does not register with Field yet.
-	// oxlint-disable-next-line vitest/no-disabled-tests
-	it.skip('clears invalid state for an unnamed registered field control on change', () => {});
+		const { user } = await render(
+			svelte`
+				<script lang="ts">let { onSubmit } = $props();</script>
+				<Form onsubmit={onSubmit}>
+					<Field.Root>
+						<Switch.Root required />
+						<Field.Error data-testid="error" />
+					</Field.Root>
+					<button type="submit">Submit</button>
+				</Form>
+			`,
+			{ props: { onSubmit } },
+		);
 
-	// PENDING(switch): the Switch snapshot does not register with Field yet.
-	// oxlint-disable-next-line vitest/no-disabled-tests
-	it.skip('keeps same-name field validity scoped on submit', () => {});
+		await user.click(screen.getByRole('button', { name: 'Submit' }));
 
-	// PENDING(switch): the Switch snapshot does not register with Field yet.
-	// oxlint-disable-next-line vitest/no-disabled-tests
-	it.skip('removes the previous registered field id when another control takes over', () => {});
+		expect(onSubmit).not.toHaveBeenCalled();
+		expect(screen.getByRole('switch')).toHaveAttribute('aria-invalid', 'true');
+		expect(screen.getByTestId('error')).toBeInTheDocument();
+	});
+
+	it('clears invalid state for an unnamed registered field control on change', async () => {
+		const onSubmit = vi.fn((event: SubmitEvent) => {
+			event.preventDefault();
+		});
+
+		const { user } = await render(
+			svelte`
+				<script lang="ts">let { onSubmit } = $props();</script>
+				<Form onsubmit={onSubmit}>
+					<Field.Root>
+						<Switch.Root required />
+						<Field.Error data-testid="error" />
+					</Field.Root>
+					<button type="submit">Submit</button>
+				</Form>
+			`,
+			{ props: { onSubmit } },
+		);
+
+		const submit = screen.getByRole('button', { name: 'Submit' });
+		const switchControl = screen.getByRole('switch');
+
+		await user.click(submit);
+
+		expect(onSubmit).not.toHaveBeenCalled();
+		expect(switchControl).toHaveAttribute('aria-invalid', 'true');
+		expect(screen.getByTestId('error')).toBeInTheDocument();
+
+		await user.click(switchControl);
+
+		expect(switchControl).not.toHaveAttribute('aria-invalid');
+		expect(screen.queryByTestId('error')).toBe(null);
+
+		await user.click(submit);
+
+		expect(onSubmit).toHaveBeenCalledTimes(1);
+	});
+
+	it('keeps same-name field validity scoped on submit', async () => {
+		const onSubmit = vi.fn((event: SubmitEvent) => {
+			event.preventDefault();
+		});
+
+		const { user } = await render(
+			svelte`
+				<script lang="ts">let { onSubmit } = $props();</script>
+				<Form onsubmit={onSubmit}>
+					<Field.Root name="shared">
+						<Switch.Root required data-testid="first" />
+						<Field.Error data-testid="first-error" />
+					</Field.Root>
+					<Field.Root name="shared">
+						<Switch.Root required defaultChecked data-testid="second" />
+						<Field.Error data-testid="second-error" />
+					</Field.Root>
+					<button type="submit">Submit</button>
+				</Form>
+			`,
+			{ props: { onSubmit } },
+		);
+
+		await user.click(screen.getByRole('button', { name: 'Submit' }));
+
+		expect(onSubmit).not.toHaveBeenCalled();
+		expect(screen.getByTestId('first')).toHaveAttribute('aria-invalid', 'true');
+		expect(screen.getByTestId('first-error')).toBeInTheDocument();
+		expect(screen.getByTestId('second')).not.toHaveAttribute('aria-invalid');
+		expect(screen.queryByTestId('second-error')).toBe(null);
+	});
+
+	it('removes the previous registered field id when another control takes over', async () => {
+		const onSubmit = vi.fn((event: SubmitEvent) => {
+			event.preventDefault();
+		});
+
+		const { user } = await render(
+			svelte`
+				<script lang="ts">let { onSubmit } = $props();</script>
+				<Form onsubmit={onSubmit}>
+					<Field.Root>
+						<Switch.Root required data-testid="first" />
+						<Switch.Root required defaultChecked data-testid="second" />
+						<Field.Error data-testid="error" />
+					</Field.Root>
+					<button type="submit">Submit</button>
+				</Form>
+			`,
+			{ props: { onSubmit } },
+		);
+
+		const submit = screen.getByRole('button', { name: 'Submit' });
+
+		await user.click(submit);
+
+		expect(onSubmit).toHaveBeenCalledTimes(1);
+		expect(screen.queryByTestId('error')).toBe(null);
+		expect(screen.getByTestId('first')).not.toHaveAttribute('aria-invalid');
+		expect(screen.getByTestId('second')).not.toHaveAttribute('aria-invalid');
+	});
 
 	it('unmounted fields should be removed from the form', async () => {
 		const submitSpy = vi.fn((event: SubmitEvent) => event.preventDefault());
@@ -913,9 +1023,55 @@ describe('<Form />', () => {
 			expect(screen.getByTestId('name-error')).toHaveTextContent('field error');
 		});
 
-		// PENDING(switch): the Switch snapshot does not register with Field yet.
-		// oxlint-disable-next-line vitest/no-disabled-tests
-		it.skip('removes errors for every field that changes within a single commit', () => {});
+		it('removes errors for every field that changes within a single commit', async () => {
+			const errors = { a: 'A error', b: 'B error', c: 'C error' };
+
+			await render(
+				svelte`
+					<script lang="ts">
+						let { errors } = $props();
+						let a = $state(false);
+						let b = $state(false);
+						let c = $state(false);
+					</script>
+					<Form {errors}>
+						<Field.Root name="a">
+							<Switch.Root checked={a} onCheckedChange={(next) => (a = next)} />
+							<Field.Error data-testid="a-error" />
+						</Field.Root>
+						<Field.Root name="b">
+							<Switch.Root checked={b} onCheckedChange={(next) => (b = next)} />
+							<Field.Error data-testid="b-error" />
+						</Field.Root>
+						<Field.Root name="c">
+							<Switch.Root checked={c} onCheckedChange={(next) => (c = next)} />
+							<Field.Error data-testid="c-error" />
+						</Field.Root>
+						<button
+							type="button"
+							onclick={() => {
+								a = true;
+								b = true;
+							}}
+						>
+							Change both
+						</button>
+					</Form>
+				`,
+				{ props: { errors } },
+			);
+
+			expect(screen.queryByTestId('a-error')).not.toBe(null);
+			expect(screen.queryByTestId('b-error')).not.toBe(null);
+			expect(screen.queryByTestId('c-error')).not.toBe(null);
+
+			fireEvent.click(screen.getByText('Change both'));
+			await flushMicrotasks();
+
+			expect(screen.queryByTestId('a-error')).toBe(null);
+			expect(screen.queryByTestId('b-error')).toBe(null);
+			expect(screen.queryByTestId('c-error')).not.toBe(null);
+		});
 	});
 
 	describe('prop: onFormSubmit', () => {
