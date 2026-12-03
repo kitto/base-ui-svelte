@@ -1,23 +1,27 @@
+<!-- Ported from mui/base-ui packages/react/src/popover/portal/PopoverPortal.tsx @ v1.9.0 -->
 <script lang="ts">
-	import { getContext } from 'svelte';
-	import { POPOVER_CONTEXT } from '../internal/context-keys.js';
-	import { portal } from '../internal/portal.js';
-	import type { PopoverContext, PopoverPortalProps } from './types.js';
+	import FloatingPortal from '../base/react/floating-ui-react/components/FloatingPortal.component.svelte';
+	import { usePopoverRootContext } from '../base/react/popover/root/PopoverRootContext.svelte.js';
+	import { setPopoverPortalContext } from '../base/react/popover/portal/PopoverPortalContext.svelte.js';
+	import type { PopoverPortalProps } from './types.js';
 
-	let { container, keepMounted = false, children }: PopoverPortalProps = $props();
+	let {
+		keepMounted = false,
+		ref = $bindable(null),
+		children,
+		...portalProps
+	}: PopoverPortalProps = $props();
 
-	const ctx = getContext<PopoverContext>(POPOVER_CONTEXT);
+	const store = usePopoverRootContext();
+	const mounted = $derived(store.useState('mounted'));
 
-	const shouldRender = $derived(keepMounted || ctx.presence.isPresent);
+	const shouldRender = $derived(mounted || keepMounted);
+
+	setPopoverPortalContext(() => keepMounted);
 </script>
 
 {#if shouldRender}
-	<div
-		{@attach portal(container)}
-		hidden={keepMounted && !ctx.presence.isPresent ? true : undefined}
-	>
-		{#if children}
-			{@render children()}
-		{/if}
-	</div>
+	<FloatingPortal bind:ref {...portalProps}>
+		{@render children?.()}
+	</FloatingPortal>
 {/if}

@@ -88,7 +88,8 @@ type Prettify<T> = {
 	[K in keyof T]: T[K];
 } & {};
 
-export type Delay = number | Partial<{ open: number; close: number }>;
+// Svelte port: `| undefined` on each key keeps upstream's meaning under `exactOptionalPropertyTypes`.
+export type Delay = number | { open?: number | undefined; close?: number | undefined };
 
 export type NarrowedElement<T> = T extends Element ? T : Element;
 

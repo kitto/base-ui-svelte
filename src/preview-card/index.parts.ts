@@ -1,0 +1,13 @@
+// The `PreviewCard.*` namespace, as packages/react/src/preview-card/index.parts.ts in Base UI.
+export { default as Root } from './preview-card-root.svelte';
+export { default as Portal } from './preview-card-portal.svelte';
+export { default as Trigger } from './preview-card-trigger.svelte';
+export { default as Positioner } from './preview-card-positioner.svelte';
+export { default as Popup } from './preview-card-popup.svelte';
+export { default as Arrow } from './preview-card-arrow.svelte';
+export { default as Backdrop } from './preview-card-backdrop.svelte';
+export { default as Viewport } from './preview-card-viewport.svelte';
+export {
+	PreviewCardHandle as Handle,
+	createPreviewCardHandle as createHandle,
+} from '../base/react/preview-card/store/PreviewCardHandle.js';

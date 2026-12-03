@@ -2375,10 +2375,7 @@ describe('<Tabs.Root />', () => {
 	});
 
 	describe('popups', () => {
-		// PENDING(popover): the inherited Popover does not move focus into the popup on open yet.
-		// Unskip when Popover is ported.
-		// oxlint-disable-next-line vitest/no-disabled-tests
-		it.skip('works inside Popover', async () => {
+		it('works inside Popover', async () => {
 			const { user } = await render(svelte`
 				<Popover.Root>
 					<Popover.Trigger>Open</Popover.Trigger>

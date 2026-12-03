@@ -1,37 +1,46 @@
+<!-- Ported from mui/base-ui packages/react/src/popover/close/PopoverClose.tsx @ v1.9.0 -->
 <script lang="ts">
-	import { getContext } from 'svelte';
-	import { POPOVER_CONTEXT } from '../internal/context-keys.js';
-	import { legacyMergeProps as mergeProps } from '../internal/legacy-merge-props.js';
-	import type { PopoverCloseProps, PopoverContext } from './types.js';
+	import { usePopoverRootContext } from '../base/react/popover/root/PopoverRootContext.svelte.js';
+	import { useButton } from '../base/react/internals/use-button/useButton.svelte.js';
+	import { createChangeEventDetails } from '../base/react/internals/createBaseUIEventDetails.js';
+	import { REASONS } from '../base/react/internals/reasons.js';
+	import { useClosePartRegistration } from '../base/react/utils/closePart.svelte.js';
+	import { mergeProps } from '../internal/merge-props.js';
+	import RenderElement from '../internal/render-element.svelte';
+	import type { PopoverCloseProps } from './types.js';
 
 	let {
-		render = 'button',
+		render,
 		class: className,
 		style,
+		ref = $bindable(null),
+		disabled = false,
+		nativeButton = true,
 		children,
-		...rest
+		...elementProps
 	}: PopoverCloseProps = $props();
 
-	const ctx = getContext<PopoverContext>(POPOVER_CONTEXT);
+	const { getButtonProps, buttonRef } = useButton(() => ({
+		disabled,
+		focusableWhenDisabled: false,
+		native: nativeButton,
+	}));
 
-	const mergedProps: Record<string, unknown> = $derived(
-		mergeProps(rest, {
-			type: render === 'button' ? 'button' : undefined,
-			class: className,
-			style,
-			onclick: () => {
-				ctx.setOpen(false, 'close-press');
-			},
-		}),
-	);
+	const store = usePopoverRootContext();
+	useClosePartRegistration();
+
+	function handleClick(event: MouseEvent) {
+		store.setOpen(false, createChangeEventDetails(REASONS.closePress, event));
+	}
 </script>
 
-<svelte:element
-	this={render}
-	{...mergedProps}
-	style={typeof mergedProps.style === 'string' ? mergedProps.style : undefined}
->
-	{#if children}
-		{@render children()}
-	{/if}
-</svelte:element>
+<RenderElement
+	tag="button"
+	{render}
+	class={className}
+	{style}
+	bind:ref
+	refs={[buttonRef]}
+	props={mergeProps({ onclick: handleClick }, elementProps, getButtonProps)}
+	{children}
+/>

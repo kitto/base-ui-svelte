@@ -1,117 +1,136 @@
+<!-- Ported from mui/base-ui packages/react/src/popover/positioner/PopoverPositioner.tsx @ v1.9.0 -->
 <script lang="ts">
-	import { getContext } from 'svelte';
-	import { POPOVER_CONTEXT } from '../internal/context-keys.js';
-	import { createPositioner } from '../internal/floating.svelte.js';
-	import { legacyMergeProps as mergeProps } from '../internal/legacy-merge-props.js';
-	import {
-		createAnchoredPopupScrollLock,
-		isCoarsePointer,
-	} from '../internal/scroll-lock.svelte.js';
-	import type { PopoverContext, PopoverPositionerProps } from './types.js';
+	import { inertValue } from '../base/utils/inertValue.js';
+	import FloatingNode from '../base/react/floating-ui-react/components/FloatingNode.svelte';
+	import { useFloatingNodeId } from '../base/react/floating-ui-react/components/FloatingTree.svelte.js';
+	import { usePopoverRootContext } from '../base/react/popover/root/PopoverRootContext.svelte.js';
+	import { setPopoverPositionerContext } from '../base/react/popover/positioner/PopoverPositionerContext.svelte.js';
+	import { usePopoverPortalContext } from '../base/react/popover/portal/PopoverPortalContext.svelte.js';
+	import { useAnchorPositioning } from '../base/react/internals/useAnchorPositioning.svelte.js';
+	import InternalBackdrop from '../base/react/utils/InternalBackdrop.svelte';
+	import { REASONS } from '../base/react/internals/reasons.js';
+	import { POPUP_COLLISION_AVOIDANCE } from '../base/react/internals/constants.js';
+	import { useTriggerSwitchTransition } from '../base/react/internals/useTriggerSwitchTransition.svelte.js';
+	import { getPositionerProps } from '../base/react/utils/usePositioner.js';
+	import { popupStateMapping } from '../base/react/utils/popupStateMapping.js';
+	import { useAnchoredPopupScrollLock } from '../base/react/utils/useAnchoredPopupScrollLock.svelte.js';
+	import { mergeProps } from '../internal/merge-props.js';
+	import RenderElement from '../internal/render-element.svelte';
+	import type { PopoverPositionerProps, PopoverPositionerState } from './types.js';
 
 	let {
-		side = 'bottom',
-		align = 'center',
-		sideOffset = 8,
-		alignOffset = 0,
-		collisionPadding = 8,
-		collisionBoundary = null,
-		collisionAvoidance,
-		arrowPadding = 4,
-		sticky = false,
-		positionMethod,
-		anchor = null,
-		disableAnchorTracking = false,
+		render,
 		class: className,
 		style,
+		anchor,
+		// `useAnchorPositioning` applies the same defaults to the undefined values; the names
+		// remain destructured to exclude the props from `elementProps`.
+		positionMethod,
+		side,
+		align,
+		sideOffset,
+		alignOffset,
+		collisionBoundary = 'clipping-ancestors',
+		collisionPadding,
+		arrowPadding,
+		sticky,
+		disableAnchorTracking = false,
+		collisionAvoidance = POPUP_COLLISION_AVOIDANCE,
+		ref = $bindable(null),
 		children,
-		...rest
+		...elementProps
 	}: PopoverPositionerProps = $props();
 
-	const ctx = getContext<PopoverContext>(POPOVER_CONTEXT);
+	const uid = $props.id();
+	const store = usePopoverRootContext();
+	const keepMounted = usePopoverPortalContext();
+	const nodeId = useFloatingNodeId(undefined, `${uid}-node`);
 
-	let positionerEl = $state<HTMLElement | null>(null);
+	const floatingRootContext = $derived(store.useState('floatingRootContext'));
+	const mounted = $derived(store.useState('mounted'));
+	const open = $derived(store.useState('open'));
+	const openReason = $derived(store.useState('openChangeReason'));
+	const triggerElement = $derived(store.useState('activeTriggerElement'));
+	const modal = $derived(store.useState('modal'));
+	const openMethod = $derived(store.useState('openMethod'));
+	const positionerElement = $derived(store.useState('positionerElement'));
+	const instantType = $derived(store.useState('instantType'));
+	const transitionStatus = $derived(store.useState('transitionStatus'));
+	const adaptiveOrigin = $derived(store.useState('adaptiveOrigin'));
 
-	$effect(() => {
-		ctx.refs.positioner = positionerEl;
-		return () => {
-			if (ctx.refs.positioner === positionerEl) {
-				ctx.refs.positioner = null;
-			}
-		};
-	});
+	const positioning = useAnchorPositioning(() => ({
+		anchor,
+		floatingRootContext,
+		positionMethod,
+		mounted,
+		side,
+		sideOffset,
+		align,
+		alignOffset,
+		arrowPadding,
+		collisionBoundary,
+		collisionPadding,
+		sticky,
+		disableAnchorTracking,
+		keepMounted: keepMounted(),
+		nodeId,
+		collisionAvoidance,
+		adaptiveOrigin,
+	}));
 
-	createPositioner({
-		get open() {
-			return ctx.open;
-		},
-		anchor: () => anchor ?? ctx.refs.trigger,
-		floating: () => ctx.refs.positioner,
-		arrowEl: () => ctx.refs.arrow,
-		get side() {
-			return side;
-		},
-		get align() {
-			return align;
-		},
-		get sideOffset() {
-			return sideOffset;
-		},
-		get alignOffset() {
-			return alignOffset;
-		},
-		get collisionPadding() {
-			return collisionPadding;
-		},
-		get collisionBoundary() {
-			return collisionBoundary;
-		},
-		get collisionAvoidance() {
-			return collisionAvoidance;
-		},
-		get arrowPadding() {
-			return arrowPadding;
-		},
-		get sticky() {
-			return sticky;
-		},
-		get positionMethod() {
-			return positionMethod;
-		},
-		get disableAnchorTracking() {
-			return disableAnchorTracking;
-		},
-	});
+	const domReference = $derived(floatingRootContext.useState('domReferenceElement'));
 
-	createAnchoredPopupScrollLock({
-		get enabled() {
-			return ctx.open && ctx.modal === true && ctx.lastOpenChangeReason !== 'trigger-hover';
-		},
-		get touchOpen() {
-			return isCoarsePointer();
-		},
-		positioner: () => positionerEl,
-		reference: () => ctx.refs.trigger,
-	});
+	useTriggerSwitchTransition(() => ({
+		store,
+		domReference,
+		positionerElement,
+		open,
+	}));
 
-	const mergedProps: Record<string, unknown> = $derived(
-		mergeProps(rest, {
-			class: className,
-			style,
-			'data-open': ctx.open ? '' : undefined,
-			'data-closed': !ctx.open ? '' : undefined,
-		}),
+	const trueModalNonHover = $derived(modal === true && openReason !== REASONS.triggerHover);
+
+	useAnchoredPopupScrollLock(
+		() => open && trueModalNonHover,
+		() => openMethod === 'touch',
+		() => positionerElement,
+		() => triggerElement,
 	);
+
+	const setPositionerElement = store.useStateSetter('positionerElement');
+
+	const state: PopoverPositionerState = $derived({
+		open,
+		side: positioning.side,
+		align: positioning.align,
+		anchorHidden: positioning.anchorHidden,
+		instant: instantType,
+	});
+
+	setPopoverPositionerContext(positioning);
 </script>
 
-{#if ctx.presence.isPresent}
-	<div
-		{...mergedProps}
-		bind:this={positionerEl}
-		style={typeof mergedProps.style === 'string' ? mergedProps.style : undefined}
-	>
-		{#if children}
-			{@render children()}
-		{/if}
-	</div>
+{#if mounted && trueModalNonHover}
+	<InternalBackdrop inert={inertValue(!open)} cutout={triggerElement} />
 {/if}
+<FloatingNode id={nodeId}>
+	<RenderElement
+		tag="div"
+		{render}
+		class={className}
+		{style}
+		{state}
+		bind:ref
+		refs={[setPositionerElement]}
+		stateAttributesMapping={popupStateMapping}
+		props={mergeProps(
+			...getPositionerProps({
+				styles: positioning.positionerStyles,
+				transitionStatus,
+				hidden: !mounted,
+				inert: !open,
+			}),
+			elementProps,
+		)}
+		{children}
+	/>
+</FloatingNode>

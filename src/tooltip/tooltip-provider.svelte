@@ -1,36 +1,16 @@
+<!-- Ported from mui/base-ui packages/react/src/tooltip/provider/TooltipProvider.tsx @ v1.9.0 -->
 <script lang="ts">
-	import { setContext } from 'svelte';
-	import { TOOLTIP_PROVIDER_CONTEXT } from '../internal/context-keys.js';
-	import type { TooltipProviderContext, TooltipProviderProps } from './types.js';
+	import FloatingDelayGroup from '../base/react/floating-ui-react/components/FloatingDelayGroup.component.svelte';
+	import { setTooltipProviderContext } from '../base/react/tooltip/provider/TooltipProviderContext.svelte.js';
+	import type { TooltipProviderProps } from './types.js';
 
 	let { delay, closeDelay, timeout = 400, children }: TooltipProviderProps = $props();
 
-	let lastCloseAt = $state(0);
+	const delayValue = $derived({ open: delay, close: closeDelay });
 
-	function markClosed(): void {
-		lastCloseAt = Date.now();
-	}
-
-	function shouldOpenInstantly(): boolean {
-		if (timeout <= 0) return false;
-		return Date.now() - lastCloseAt < timeout;
-	}
-
-	setContext(TOOLTIP_PROVIDER_CONTEXT, {
-		get delay() {
-			return delay;
-		},
-		get closeDelay() {
-			return closeDelay;
-		},
-		get timeout() {
-			return timeout;
-		},
-		markClosed,
-		shouldOpenInstantly,
-	} satisfies TooltipProviderContext);
+	setTooltipProviderContext(() => delay);
 </script>
 
-{#if children}
-	{@render children()}
-{/if}
+<FloatingDelayGroup delay={delayValue} timeoutMs={timeout}>
+	{@render children?.()}
+</FloatingDelayGroup>

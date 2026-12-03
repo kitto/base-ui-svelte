@@ -1,39 +1,51 @@
+<!-- Ported from mui/base-ui packages/react/src/preview-card/backdrop/PreviewCardBackdrop.tsx @ v1.9.0 -->
 <script lang="ts">
-	import { getContext } from 'svelte';
-	import { PREVIEW_CARD_CONTEXT } from '../internal/context-keys.js';
-	import { legacyMergeProps as mergeProps } from '../internal/legacy-merge-props.js';
-	import type { PreviewCardBackdropProps, PreviewCardContext } from './types.js';
+	import { usePreviewCardRootContext } from '../base/react/preview-card/root/PreviewCardContext.svelte.js';
+	import { popupTransitionStateMapping } from '../base/react/utils/popupStateMapping.js';
+	import { mergeProps } from '../internal/merge-props.js';
+	import RenderElement from '../internal/render-element.svelte';
+	import type { PreviewCardBackdropProps, PreviewCardBackdropState } from './types.js';
 
 	let {
-		render = 'div',
+		render,
 		class: className,
 		style,
+		ref = $bindable(null),
 		children,
-		...rest
+		...elementProps
 	}: PreviewCardBackdropProps = $props();
 
-	const ctx = getContext<PreviewCardContext>(PREVIEW_CARD_CONTEXT);
+	const store = usePreviewCardRootContext();
 
-	const mergedProps: Record<string, unknown> = $derived(
-		mergeProps(rest, {
-			class: className,
-			style: ['position:fixed;inset:0;', typeof style === 'string' ? style : undefined]
-				.filter(Boolean)
-				.join(';'),
-			'data-open': ctx.open ? '' : undefined,
-			'data-closed': !ctx.open ? '' : undefined,
-		}),
-	);
+	const open = $derived(store.useState('open'));
+	const mounted = $derived(store.useState('mounted'));
+	const transitionStatus = $derived(store.useState('transitionStatus'));
+
+	const state: PreviewCardBackdropState = $derived({
+		open,
+		transitionStatus,
+	});
 </script>
 
-{#if ctx.presence.isPresent}
-	<svelte:element
-		this={render}
-		{...mergedProps}
-		style={typeof mergedProps.style === 'string' ? mergedProps.style : undefined}
-	>
-		{#if children}
-			{@render children()}
-		{/if}
-	</svelte:element>
-{/if}
+<RenderElement
+	tag="div"
+	{render}
+	class={className}
+	{style}
+	{state}
+	bind:ref
+	stateAttributesMapping={popupTransitionStateMapping}
+	props={mergeProps(
+		{
+			role: 'presentation',
+			hidden: !mounted,
+			style: {
+				pointerEvents: 'none',
+				userSelect: 'none',
+				WebkitUserSelect: 'none',
+			},
+		},
+		elementProps,
+	)}
+	{children}
+/>

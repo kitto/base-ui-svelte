@@ -1,50 +1,46 @@
-import Root from './popover-root.svelte';
-import Trigger from './popover-trigger.svelte';
-import Portal from './popover-portal.svelte';
-import Backdrop from './popover-backdrop.svelte';
-import Positioner from './popover-positioner.svelte';
-import Popup from './popover-popup.svelte';
-import Arrow from './popover-arrow.svelte';
-import Title from './popover-title.svelte';
-import Description from './popover-description.svelte';
-import Close from './popover-close.svelte';
-import Viewport from './popover-viewport.svelte';
-import { createPopupHandle, PopupHandle } from '../internal/popup-handle.js';
-
-export function createHandle<Payload = unknown>() {
-	return createPopupHandle<Payload>();
-}
-
-export { PopupHandle as Handle };
-
-export const Popover = {
-	Root,
-	Trigger,
-	Portal,
-	Backdrop,
-	Positioner,
-	Popup,
-	Arrow,
-	Title,
-	Description,
-	Close,
-	Viewport,
-	createHandle,
-};
+export * as Popover from './index.parts.js';
+export { createPopoverHandle } from '../base/react/popover/store/PopoverHandle.js';
 
 export type {
 	PopoverRootProps,
+	PopoverRootState,
+	PopoverRootActions,
+	PopoverRootChangeEventDetails,
+	PopoverRootChangeEventReason,
 	PopoverTriggerProps,
+	PopoverTriggerState,
 	PopoverPortalProps,
-	PopoverBackdropProps,
+	PopoverPortalState,
 	PopoverPositionerProps,
+	PopoverPositionerState,
 	PopoverPopupProps,
+	PopoverPopupState,
 	PopoverArrowProps,
+	PopoverArrowState,
+	PopoverBackdropProps,
+	PopoverBackdropState,
 	PopoverTitleProps,
+	PopoverTitleState,
 	PopoverDescriptionProps,
+	PopoverDescriptionState,
 	PopoverCloseProps,
+	PopoverCloseState,
 	PopoverViewportProps,
+	PopoverViewportState,
 	PopoverContext,
 	PopoverHandle,
 	PopoverModal,
 } from './types.js';
+
+/** The base-ui-svelte name for `Popover.createHandle`. */
+export { createPopoverHandle as createHandle } from '../base/react/popover/store/PopoverHandle.js';
+
+export * as PopoverTriggerDataAttributes from '../base/react/popover/trigger/PopoverTriggerDataAttributes.js';
+export * as PopoverPositionerCssVariables from '../base/react/popover/positioner/PopoverPositionerCssVars.js';
+export * as PopoverPositionerDataAttributes from '../base/react/popover/positioner/PopoverPositionerDataAttributes.js';
+export * as PopoverPopupCssVariables from '../base/react/popover/popup/PopoverPopupCssVars.js';
+export * as PopoverPopupDataAttributes from '../base/react/popover/popup/PopoverPopupDataAttributes.js';
+export * as PopoverArrowDataAttributes from '../base/react/popover/arrow/PopoverArrowDataAttributes.js';
+export * as PopoverBackdropDataAttributes from '../base/react/popover/backdrop/PopoverBackdropDataAttributes.js';
+export * as PopoverViewportCssVariables from '../base/react/popover/viewport/PopoverViewportCssVars.js';
+export * as PopoverViewportDataAttributes from '../base/react/popover/viewport/PopoverViewportDataAttributes.js';

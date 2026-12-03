@@ -1,24 +1,81 @@
+<!-- Ported from mui/base-ui packages/react/src/scroll-area/content/ScrollAreaContent.tsx @ v1.9.0 -->
 <script lang="ts">
-	import { getContext } from 'svelte';
-	import { SCROLL_AREA_CONTEXT } from '../internal/context-keys.js';
-	import { legacyMergeProps as mergeProps } from '../internal/legacy-merge-props.js';
-	import type { ScrollAreaContext, ScrollAreaContentProps } from './types.js';
+	import { untrack } from 'svelte';
+	import { useIsoLayoutEffect } from '../base/utils/useIsoLayoutEffect.svelte.js';
+	import { useScrollAreaViewportContext } from '../base/react/scroll-area/viewport/ScrollAreaViewportContext.svelte.js';
+	import { useScrollAreaRootContext } from '../base/react/scroll-area/root/ScrollAreaRootContext.svelte.js';
+	import { scrollAreaStateAttributesMapping } from '../base/react/scroll-area/root/stateAttributes.js';
+	import { mergeProps } from '../internal/merge-props.js';
+	import RenderElement from '../internal/render-element.svelte';
+	import type { ScrollAreaContentProps } from './types.js';
 
-	let { class: className, style, children, ...rest }: ScrollAreaContentProps = $props();
+	let {
+		render,
+		class: className,
+		style,
+		ref = $bindable(null),
+		children,
+		...elementProps
+	}: ScrollAreaContentProps = $props();
 
-	const ctx = getContext<ScrollAreaContext>(SCROLL_AREA_CONTEXT);
+	const { computeThumbPosition } = useScrollAreaViewportContext();
+	const root = useScrollAreaRootContext();
 
-	const contentProps: Record<string, unknown> = $derived(
-		mergeProps(rest, {
-			class: className,
-			style,
-			'data-scrolling': ctx.scrolling ? '' : undefined,
-		}),
+	const contentWrapperRef: { current: HTMLDivElement | null } = { current: null };
+	const computeOnInitialResize = untrack(() => root.hasMeasuredScrollbar);
+
+	useIsoLayoutEffect(
+		() => {
+			if (typeof ResizeObserver === 'undefined') {
+				return undefined;
+			}
+
+			let hasInitialized = false;
+			const resizeObserver = new ResizeObserver(() => {
+				if (!hasInitialized) {
+					hasInitialized = true;
+
+					// ResizeObserver fires once upon observing. Skip that initial call to avoid
+					// double-calculating the thumb position on mount, unless the content mounted
+					// after the viewport's initial measurement (in which case this fire is what
+					// brings the overflow state in sync).
+					if (!computeOnInitialResize) {
+						return;
+					}
+				}
+
+				computeThumbPosition();
+			});
+
+			if (contentWrapperRef.current) {
+				resizeObserver.observe(contentWrapperRef.current);
+			}
+
+			return () => {
+				resizeObserver.disconnect();
+			};
+		},
+		() => [],
 	);
 </script>
 
-<div {...contentProps}>
-	{#if children}
-		{@render children()}
-	{/if}
-</div>
+<RenderElement
+	tag="div"
+	{render}
+	class={className}
+	{style}
+	state={root.viewportState}
+	bind:ref
+	refs={[contentWrapperRef]}
+	stateAttributesMapping={scrollAreaStateAttributesMapping}
+	props={mergeProps(
+		{
+			role: 'presentation',
+			style: {
+				minWidth: 'fit-content',
+			},
+		},
+		elementProps,
+	)}
+	{children}
+/>

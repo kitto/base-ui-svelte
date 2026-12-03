@@ -27,7 +27,8 @@ export interface HandleClose {
 	__options?: HandleCloseOptions | undefined;
 }
 
-type HoverDelay = number | Partial<{ open: number; close: number }>;
+// Svelte port: `| undefined` on each key keeps upstream's meaning under `exactOptionalPropertyTypes`.
+type HoverDelay = number | { open?: number | undefined; close?: number | undefined };
 
 function resolveValue<T>(
 	value: T | (() => T) | undefined,

@@ -10,15 +10,16 @@
 	} = $props();
 </script>
 
+<!-- Base UI 1.9: the delays are Trigger props, and Viewport sits inside Popup. -->
 <Tooltip.Provider timeout={400}>
-	<Tooltip.Root {openDelay} {closeDelay}>
-		<Tooltip.Trigger data-testid="trigger">Hover me</Tooltip.Trigger>
+	<Tooltip.Root>
+		<Tooltip.Trigger data-testid="trigger" delay={openDelay} {closeDelay}>Hover me</Tooltip.Trigger>
 		<Tooltip.Portal>
-			<Tooltip.Viewport data-testid="viewport">
-				<Tooltip.Positioner>
-					<Tooltip.Popup data-testid="popup">Tip content</Tooltip.Popup>
-				</Tooltip.Positioner>
-			</Tooltip.Viewport>
+			<Tooltip.Positioner>
+				<Tooltip.Popup data-testid="popup">
+					<Tooltip.Viewport data-testid="viewport">Tip content</Tooltip.Viewport>
+				</Tooltip.Popup>
+			</Tooltip.Positioner>
 		</Tooltip.Portal>
 	</Tooltip.Root>
 </Tooltip.Provider>

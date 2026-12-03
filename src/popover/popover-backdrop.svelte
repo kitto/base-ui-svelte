@@ -1,41 +1,53 @@
+<!-- Ported from mui/base-ui packages/react/src/popover/backdrop/PopoverBackdrop.tsx @ v1.9.0 -->
 <script lang="ts">
-	import { getContext } from 'svelte';
-	import { POPOVER_CONTEXT } from '../internal/context-keys.js';
-	import { legacyMergeProps as mergeProps } from '../internal/legacy-merge-props.js';
-	import type { PopoverBackdropProps, PopoverContext } from './types.js';
+	import { usePopoverRootContext } from '../base/react/popover/root/PopoverRootContext.svelte.js';
+	import { popupTransitionStateMapping } from '../base/react/utils/popupStateMapping.js';
+	import { REASONS } from '../base/react/internals/reasons.js';
+	import { mergeProps } from '../internal/merge-props.js';
+	import RenderElement from '../internal/render-element.svelte';
+	import type { PopoverBackdropProps, PopoverBackdropState } from './types.js';
 
 	let {
-		render = 'div',
+		render,
 		class: className,
 		style,
+		ref = $bindable(null),
 		children,
-		...rest
+		...elementProps
 	}: PopoverBackdropProps = $props();
 
-	const ctx = getContext<PopoverContext>(POPOVER_CONTEXT);
+	const store = usePopoverRootContext();
 
-	const mergedProps: Record<string, unknown> = $derived(
-		mergeProps(rest, {
-			class: className,
-			style: ['position:fixed;inset:0;', typeof style === 'string' ? style : undefined]
-				.filter(Boolean)
-				.join(';'),
-			'data-open': ctx.open ? '' : undefined,
-			'data-closed': !ctx.open || ctx.presence.isEnding ? '' : undefined,
-			'data-starting-style': ctx.presence.isStarting ? '' : undefined,
-			'data-ending-style': ctx.presence.isEnding ? '' : undefined,
-		}),
-	);
+	const open = $derived(store.useState('open'));
+	const mounted = $derived(store.useState('mounted'));
+	const transitionStatus = $derived(store.useState('transitionStatus'));
+	const openReason = $derived(store.useState('openChangeReason'));
+
+	const state: PopoverBackdropState = $derived({
+		open,
+		transitionStatus,
+	});
 </script>
 
-{#if ctx.presence.isPresent}
-	<svelte:element
-		this={render}
-		{...mergedProps}
-		style={typeof mergedProps.style === 'string' ? mergedProps.style : undefined}
-	>
-		{#if children}
-			{@render children()}
-		{/if}
-	</svelte:element>
-{/if}
+<RenderElement
+	tag="div"
+	{render}
+	class={className}
+	{style}
+	{state}
+	bind:ref
+	stateAttributesMapping={popupTransitionStateMapping}
+	props={mergeProps(
+		{
+			role: 'presentation',
+			hidden: !mounted,
+			style: {
+				pointerEvents: openReason === REASONS.triggerHover ? 'none' : undefined,
+				userSelect: 'none',
+				WebkitUserSelect: 'none',
+			},
+		},
+		elementProps,
+	)}
+	{children}
+/>

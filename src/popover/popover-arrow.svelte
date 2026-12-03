@@ -1,41 +1,46 @@
+<!-- Ported from mui/base-ui packages/react/src/popover/arrow/PopoverArrow.tsx @ v1.9.0 -->
 <script lang="ts">
-	import { getContext } from 'svelte';
-	import { POPOVER_CONTEXT } from '../internal/context-keys.js';
-	import { legacyMergeProps as mergeProps } from '../internal/legacy-merge-props.js';
-	import type { PopoverArrowProps, PopoverContext } from './types.js';
+	import { usePopoverRootContext } from '../base/react/popover/root/PopoverRootContext.svelte.js';
+	import { usePopoverPositionerContext } from '../base/react/popover/positioner/PopoverPositionerContext.svelte.js';
+	import { popupStateMapping } from '../base/react/utils/popupStateMapping.js';
+	import RenderElement from '../internal/render-element.svelte';
+	import type { PopoverArrowProps, PopoverArrowState } from './types.js';
 
-	let { class: className, style, children, ...rest }: PopoverArrowProps = $props();
+	let {
+		render,
+		class: className,
+		style,
+		ref = $bindable(null),
+		children,
+		...elementProps
+	}: PopoverArrowProps = $props();
 
-	const ctx = getContext<PopoverContext>(POPOVER_CONTEXT);
+	const store = usePopoverRootContext();
+	const positioner = usePopoverPositionerContext();
 
-	let arrowEl = $state<HTMLElement | null>(null);
+	const open = $derived(store.useState('open'));
 
-	$effect(() => {
-		ctx.refs.arrow = arrowEl;
-		return () => {
-			if (ctx.refs.arrow === arrowEl) {
-				ctx.refs.arrow = null;
-			}
-		};
+	const state: PopoverArrowState = $derived({
+		open,
+		side: positioner.side,
+		align: positioner.align,
+		uncentered: positioner.arrowUncentered,
 	});
-
-	const mergedProps: Record<string, unknown> = $derived(
-		mergeProps(rest, {
-			class: className,
-			style,
-			'aria-hidden': 'true',
-			'data-open': ctx.open ? '' : undefined,
-			'data-closed': !ctx.open ? '' : undefined,
-		}),
-	);
 </script>
 
-<span
-	{...mergedProps}
-	bind:this={arrowEl}
-	style={typeof mergedProps.style === 'string' ? mergedProps.style : undefined}
->
-	{#if children}
-		{@render children()}
-	{/if}
-</span>
+<RenderElement
+	tag="div"
+	{render}
+	class={className}
+	{style}
+	{state}
+	bind:ref
+	refs={[positioner.arrowRef as { current: HTMLElement | null }]}
+	stateAttributesMapping={popupStateMapping}
+	props={{
+		style: positioner.arrowStyles,
+		'aria-hidden': true,
+		...elementProps,
+	}}
+	{children}
+/>

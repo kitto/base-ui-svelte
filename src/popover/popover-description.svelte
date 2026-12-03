@@ -1,24 +1,35 @@
+<!-- Ported from mui/base-ui packages/react/src/popover/description/PopoverDescription.tsx @ v1.9.0 -->
 <script lang="ts">
-	import { getContext } from 'svelte';
-	import { POPOVER_CONTEXT } from '../internal/context-keys.js';
-	import { legacyMergeProps as mergeProps } from '../internal/legacy-merge-props.js';
-	import type { PopoverContext, PopoverDescriptionProps } from './types.js';
+	import { usePopoverRootContext } from '../base/react/popover/root/PopoverRootContext.svelte.js';
+	import { useBaseUiId } from '../base/react/internals/useBaseUiId.js';
+	import { mergeProps } from '../internal/merge-props.js';
+	import RenderElement from '../internal/render-element.svelte';
+	import type { PopoverDescriptionProps } from './types.js';
 
-	let { class: className, style, children, ...rest }: PopoverDescriptionProps = $props();
+	let {
+		render,
+		class: className,
+		style,
+		ref = $bindable(null),
+		id: idProp,
+		children,
+		...elementProps
+	}: PopoverDescriptionProps = $props();
 
-	const ctx = getContext<PopoverContext>(POPOVER_CONTEXT);
+	const uid = $props.id();
+	const store = usePopoverRootContext();
 
-	const mergedProps: Record<string, unknown> = $derived(
-		mergeProps(rest, {
-			id: ctx.descriptionId,
-			class: className,
-			style,
-		}),
-	);
+	const id = $derived(useBaseUiId(idProp ?? undefined, uid));
+
+	store.useSyncedValueWithCleanup('descriptionElementId', () => id);
 </script>
 
-<p {...mergedProps} style={typeof mergedProps.style === 'string' ? mergedProps.style : undefined}>
-	{#if children}
-		{@render children()}
-	{/if}
-</p>
+<RenderElement
+	tag="p"
+	{render}
+	class={className}
+	{style}
+	bind:ref
+	props={mergeProps({ id }, elementProps)}
+	{children}
+/>

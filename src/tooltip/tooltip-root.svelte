@@ -1,176 +1,160 @@
-<script lang="ts">
-	import { getContext, hasContext, setContext } from 'svelte';
+<!--
+	Ported from mui/base-ui packages/react/src/tooltip/root/TooltipRoot.tsx @ v1.9.0
+	Props arrive as one object so controlled props stay reactive.
+-->
+<script lang="ts" generics="Payload = unknown">
+	import { untrack } from 'svelte';
+	import { useIsoLayoutEffect } from '../base/utils/useIsoLayoutEffect.svelte.js';
+	import { setTooltipRootContext } from '../base/react/tooltip/root/TooltipRootContext.svelte.js';
+	import type { TooltipRootContext } from '../base/react/tooltip/root/TooltipRootContext.svelte.js';
+	import TooltipInteractions from '../base/react/tooltip/root/TooltipInteractions.svelte';
+	import { TooltipStore } from '../base/react/tooltip/store/TooltipStore.js';
+	import type { State as TooltipStoreState } from '../base/react/tooltip/store/TooltipStore.js';
+	import { createChangeEventDetails } from '../base/react/internals/createBaseUIEventDetails.js';
+	import { REASONS } from '../base/react/internals/reasons.js';
 	import {
-		createControllableOpen,
-		useId,
-		type OpenChangeReason,
-	} from '../internal/controllable.svelte.js';
-	import { TOOLTIP_CONTEXT, TOOLTIP_PROVIDER_CONTEXT } from '../internal/context-keys.js';
-	import { createHoverDelay } from '../internal/hover-delay.svelte.js';
-	import { createPresence } from '../internal/presence.svelte.js';
-	import { legacyMergeProps as mergeProps } from '../internal/legacy-merge-props.js';
-	import type {
-		TooltipContext,
-		TooltipProviderContext,
-		TooltipRefs,
-		TooltipRootProps,
-	} from './types.js';
+		useImplicitActiveTrigger,
+		useOpenStateTransitions,
+		usePopupRootStore,
+	} from '../base/react/utils/popups/popupStoreUtils.svelte.js';
+	import PopupHandleAttachment from '../base/react/utils/popups/PopupHandleAttachment.svelte';
+	import type { TooltipRootProps } from './types.js';
 
-	let {
-		open = $bindable(undefined),
-		defaultOpen = false,
-		onOpenChange,
-		onOpenChangeComplete,
-		delay,
-		openDelay,
-		closeDelay,
-		handle,
-		class: className,
-		style,
-		id = useId('tooltip'),
-		children,
-		...rest
-	}: TooltipRootProps = $props();
+	let props: TooltipRootProps<Payload> = $props();
 
-	const provider = hasContext(TOOLTIP_PROVIDER_CONTEXT)
-		? getContext<TooltipProviderContext>(TOOLTIP_PROVIDER_CONTEXT)
-		: undefined;
+	const disabled = $derived(props.disabled ?? false);
+	const disableHoverablePopup = $derived(props.disableHoverablePopup ?? false);
+	const trackCursorAxis = $derived(props.trackCursorAxis ?? 'none');
 
-	const resolvedOpenDelay = $derived(openDelay ?? delay ?? provider?.delay ?? 600);
-	const resolvedCloseDelay = $derived(closeDelay ?? provider?.closeDelay ?? 200);
+	const uid = $props.id();
 
-	const state = createControllableOpen({
-		getOpen: () => open,
-		getDefaultOpen: () => defaultOpen,
-		onOpenChange: (next, eventDetails) => {
-			onOpenChange?.(next, eventDetails);
-			if (!next) {
-				handle?.clearPayload();
-				provider?.markClosed();
-			}
-		},
-		setOpenProp: (next) => {
-			open = next;
-		},
-	});
-
-	const presence = createPresence(() => state.open);
-
-	let lastReportedOpen: boolean | undefined = undefined;
-	let hasSyncedComplete = false;
-
-	$effect(() => {
-		const present = presence.isPresent;
-		const ending = presence.isEnding;
-		const starting = presence.isStarting;
-		const openNow = state.open;
-
-		if (!hasSyncedComplete) {
-			hasSyncedComplete = true;
-			lastReportedOpen = openNow;
-			return;
-		}
-
-		if (openNow && present && !starting) {
-			if (lastReportedOpen !== true) {
-				lastReportedOpen = true;
-				onOpenChangeComplete?.(true);
-			}
-			return;
-		}
-		if (!openNow && !present && !ending) {
-			if (lastReportedOpen !== false) {
-				lastReportedOpen = false;
-				onOpenChangeComplete?.(false);
-			}
-		}
-	});
-
-	const hover = createHoverDelay(
-		() => (provider?.shouldOpenInstantly() ? 0 : resolvedOpenDelay),
-		() => resolvedCloseDelay,
+	const store = untrack(() =>
+		usePopupRootStore(
+			(floatingId, nested) =>
+				new TooltipStore<Payload>(
+					{
+						open: props.defaultOpen ?? false,
+						openProp: props.open,
+						activeTriggerId: props.defaultTriggerId ?? null,
+						triggerIdProp: props.triggerId,
+					},
+					floatingId,
+					nested,
+				),
+			false,
+			uid,
+		),
 	);
 
-	const refs: TooltipRefs = {
-		trigger: null,
-		popup: null,
-		arrow: null,
-		positioner: null,
-	};
+	store.useControlledProp('openProp', () => props.open);
+	store.useControlledProp('triggerIdProp', () => props.triggerId);
 
-	const triggerId = useId('tooltip-trigger');
-	const popupId = useId('tooltip-popup');
+	store.useContextCallback('onOpenChange', () => props.onOpenChange);
+	store.useContextCallback('onOpenChangeComplete', () => props.onOpenChangeComplete);
 
-	function openWithDelay(reason: OpenChangeReason): void {
-		if (state.open) {
-			hover.cancel();
-			return;
-		}
-		hover.openWithDelay(() => {
-			state.setOpen(true, reason);
-		});
-	}
+	const openState = $derived(store.useState('open'));
+	const open = $derived(!disabled && openState);
 
-	function closeWithDelay(reason: OpenChangeReason): void {
-		hover.closeWithDelay(() => {
-			state.setOpen(false, reason);
-		});
-	}
+	const activeTriggerId = $derived(store.useState('activeTriggerId'));
+	const mounted = $derived(store.useState('mounted'));
+	const payload = $derived(store.useState('payload') as Payload | undefined);
 
-	function cancelClose(): void {
-		hover.cancel();
-	}
+	store.useSyncedValues(() => ({
+		trackCursorAxis,
+		disableHoverablePopup,
+		disabled,
+	}));
 
-	$effect(() => {
-		if (!handle) return;
-		return handle.attach({
-			setOpen: state.setOpen,
-			getOpen: () => state.open,
-		});
-	});
+	useImplicitActiveTrigger(store, () => ({ closeOnActiveTriggerUnmount: true }));
+	const transitions = useOpenStateTransitions(() => open, store);
+	const { forceUnmount } = transitions;
+	const transitionStatus = $derived(transitions.transitionStatus);
+	const isInstantPhase = $derived(store.useState('isInstantPhase'));
+	const instantType = $derived(store.useState('instantType'));
+	const lastOpenChangeReason = $derived(store.useState('lastOpenChangeReason'));
 
-	$effect(() => {
-		return () => {
-			hover.dispose();
-		};
-	});
+	// Animations should be instant in two cases:
+	// 1) Opening during the provider's instant phase (adjacent tooltip opens instantly)
+	// 2) Closing because another tooltip opened (reason === 'none')
+	// Otherwise, allow the animation to play. In particular, do not disable animations
+	// during the 'ending' phase unless it's due to a sibling opening.
+	let previousInstantType: TooltipStoreState<Payload>['instantType'] | null = null;
 
-	setContext(TOOLTIP_CONTEXT, {
-		get open() {
-			return state.open;
+	useIsoLayoutEffect(
+		() => {
+			if (openState && disabled) {
+				store.setOpen(false, createChangeEventDetails(REASONS.disabled));
+			}
 		},
-		setOpen: state.setOpen,
-		openWithDelay,
-		closeWithDelay,
-		cancelClose,
-		triggerId,
-		popupId,
-		refs,
-		presence,
-		get openDelay() {
-			return resolvedOpenDelay;
-		},
-		get closeDelay() {
-			return resolvedCloseDelay;
-		},
-		get payload() {
-			return handle?.payload;
-		},
-	} satisfies TooltipContext);
+		() => [openState, disabled],
+	);
 
-	const rootProps: Record<string, unknown> = $derived(
-		mergeProps(rest, {
-			id,
-			class: className,
-			style,
-			'data-open': state.open ? '' : undefined,
-			'data-closed': !state.open ? '' : undefined,
-		}),
+	useIsoLayoutEffect(
+		() => {
+			if (
+				(transitionStatus === 'ending' && lastOpenChangeReason === REASONS.none) ||
+				(transitionStatus !== 'ending' && isInstantPhase)
+			) {
+				// Capture the current instant type so we can restore it later
+				// and set to 'delay' to disable animations while moving from one trigger to another
+				// within a delay group.
+				if (instantType !== 'delay') {
+					previousInstantType = instantType;
+				}
+				store.set('instantType', 'delay');
+			} else if (previousInstantType !== null) {
+				store.set('instantType', previousInstantType);
+				previousInstantType = null;
+			}
+		},
+		() => [transitionStatus, isInstantPhase, lastOpenChangeReason, instantType],
+	);
+
+	useIsoLayoutEffect(
+		() => {
+			if (open) {
+				if (activeTriggerId == null) {
+					store.set('payload', undefined);
+				}
+			}
+		},
+		() => [activeTriggerId, open],
+	);
+
+	// `useImperativeHandle(actionsRef, …)`
+	useIsoLayoutEffect(
+		() => {
+			const actionsRef = props.actionsRef;
+			if (!actionsRef) {
+				return undefined;
+			}
+			actionsRef.current = {
+				unmount: forceUnmount,
+				close: () => store.setOpen(false, createChangeEventDetails(REASONS.imperativeAction)),
+			};
+			// Svelte: a keyed replacement can mount before an outgoing Root with an outro is destroyed,
+			// so clear the ref only while it still holds this Root's actions.
+			const actions = actionsRef.current;
+			return () => {
+				if (actionsRef.current === actions) {
+					actionsRef.current = null;
+				}
+			};
+		},
+		() => [props.actionsRef],
+	);
+
+	setTooltipRootContext(store as TooltipRootContext);
+
+	const shouldRenderInteractions = $derived(
+		open || mounted || (!disabled && trackCursorAxis !== 'none'),
 	);
 </script>
 
-<div {...rootProps} style={typeof rootProps.style === 'string' ? rootProps.style : undefined}>
-	{#if children}
-		{@render children({ open: state.open, payload: handle?.payload })}
-	{/if}
-</div>
+{#if props.handle}
+	<PopupHandleAttachment handle={props.handle} {store} />
+{/if}
+{#if shouldRenderInteractions}
+	<TooltipInteractions {store} {disabled} {trackCursorAxis} />
+{/if}
+{@render props.children?.({ payload })}

@@ -1,72 +1,77 @@
+<!-- Ported from mui/base-ui packages/react/src/tooltip/popup/TooltipPopup.tsx @ v1.9.0 -->
 <script lang="ts">
-	import { getContext } from 'svelte';
-	import { TOOLTIP_CONTEXT } from '../internal/context-keys.js';
-	import { createDismiss } from '../internal/dismiss.svelte.js';
-	import { legacyMergeProps as mergeProps } from '../internal/legacy-merge-props.js';
-	import type { TooltipContext, TooltipPopupProps } from './types.js';
+	import { untrack } from 'svelte';
+	import { useTooltipRootContext } from '../base/react/tooltip/root/TooltipRootContext.svelte.js';
+	import { useTooltipPositionerContext } from '../base/react/tooltip/positioner/TooltipPositionerContext.svelte.js';
+	import { popupTransitionStateMapping } from '../base/react/utils/popupStateMapping.js';
+	import { useOpenChangeComplete } from '../base/react/internals/useOpenChangeComplete.svelte.js';
+	import { getDisabledMountTransitionStyles } from '../base/react/internals/getDisabledMountTransitionStyles.js';
+	import { useHoverFloatingInteraction } from '../base/react/floating-ui-react/hooks/useHoverFloatingInteraction.svelte.js';
+	import { FOCUSABLE_POPUP_PROPS } from '../base/react/utils/popups/popupStoreUtils.svelte.js';
+	import { mergeProps } from '../internal/merge-props.js';
+	import RenderElement from '../internal/render-element.svelte';
+	import type { TooltipPopupProps, TooltipPopupState } from './types.js';
 
-	let { render = 'div', class: className, style, children, ...rest }: TooltipPopupProps = $props();
+	let {
+		render,
+		class: className,
+		style,
+		ref = $bindable(null),
+		children,
+		...elementProps
+	}: TooltipPopupProps = $props();
 
-	const ctx = getContext<TooltipContext>(TOOLTIP_CONTEXT);
+	const store = useTooltipRootContext();
+	const positioner = useTooltipPositionerContext();
 
-	let popupEl = $state<HTMLElement | null>(null);
+	const open = $derived(store.useState('open'));
+	const instantType = $derived(store.useState('instantType'));
+	const transitionStatus = $derived(store.useState('transitionStatus'));
+	const popupProps = $derived(store.useState('popupProps'));
+	const floatingContext = store.useState('floatingRootContext');
+	const disabled = $derived(store.useState('disabled'));
+	const closeDelay = $derived(store.useState('closeDelay'));
 
-	$effect(() => {
-		ctx.refs.popup = popupEl;
-		return () => {
-			if (ctx.refs.popup === popupEl) {
-				ctx.refs.popup = null;
+	useOpenChangeComplete(() => ({
+		open,
+		ref: store.context.popupRef,
+		onComplete() {
+			if (untrack(() => open)) {
+				store.context.onOpenChangeComplete?.(true);
 			}
-		};
-	});
-
-	$effect(() => {
-		ctx.presence.setNode(popupEl);
-		return () => ctx.presence.setNode(null);
-	});
-
-	createDismiss({
-		get enabled() {
-			return ctx.open;
 		},
-		refs: () => [ctx.refs.popup, ctx.refs.trigger, ctx.refs.positioner],
-		onDismiss: () => {
-			ctx.cancelClose();
-			ctx.setOpen(false, 'escape-key');
-		},
-		dismissOnEscape: true,
-		dismissOnOutsidePress: false,
-	});
+	}));
 
-	const mergedProps: Record<string, unknown> = $derived(
-		mergeProps(rest, {
-			id: ctx.popupId,
-			role: 'tooltip',
-			class: className,
-			style,
-			'data-open': ctx.open ? '' : undefined,
-			'data-closed': !ctx.open || ctx.presence.isEnding ? '' : undefined,
-			'data-starting-style': ctx.presence.isStarting ? '' : undefined,
-			'data-ending-style': ctx.presence.isEnding ? '' : undefined,
-			onpointerenter: () => {
-				ctx.cancelClose();
-			},
-			onpointerleave: () => {
-				ctx.closeWithDelay('trigger-hover');
-			},
-		}),
-	);
+	useHoverFloatingInteraction(floatingContext, () => ({
+		enabled: !disabled,
+		closeDelay,
+	}));
+
+	const setPopupElement = store.useStateSetter('popupElement');
+
+	const state: TooltipPopupState = $derived({
+		open,
+		side: positioner.side,
+		align: positioner.align,
+		instant: instantType,
+		transitionStatus,
+	});
 </script>
 
-{#if ctx.presence.isPresent}
-	<svelte:element
-		this={render}
-		{...mergedProps}
-		bind:this={popupEl}
-		style={typeof mergedProps.style === 'string' ? mergedProps.style : undefined}
-	>
-		{#if children}
-			{@render children()}
-		{/if}
-	</svelte:element>
-{/if}
+<RenderElement
+	tag="div"
+	{render}
+	class={className}
+	{style}
+	{state}
+	bind:ref
+	refs={[store.context.popupRef, setPopupElement]}
+	stateAttributesMapping={popupTransitionStateMapping}
+	props={mergeProps(
+		FOCUSABLE_POPUP_PROPS,
+		popupProps,
+		getDisabledMountTransitionStyles(transitionStatus),
+		elementProps,
+	)}
+	{children}
+/>

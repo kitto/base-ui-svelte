@@ -190,6 +190,18 @@ export type {
 	DialogTitleProps,
 	DialogDescriptionProps,
 	DialogCloseProps,
+	DialogHandle,
+	DialogRootActions,
+	DialogRootChangeEventDetails,
+	DialogRootChangeEventReason,
+	DialogTriggerState,
+	DialogBackdropState,
+	DialogViewportState,
+	DialogPopupState,
+	DialogTitleState,
+	DialogDescriptionState,
+	DialogCloseState,
+	DialogFocusTarget,
 } from './dialog/index.js';
 
 export { DirectionProvider, useDirection } from './direction-provider/index.js';
@@ -300,12 +312,41 @@ export type {
 	MenuRootChangeEventDetails,
 	MenuRootChangeEventReason,
 	MenuHandle,
+	MenuRootState,
+	MenuRootHighlightEventDetails,
+	MenuRootHighlightEventReason,
+	MenuRootOrientation,
+	MenuTriggerState,
+	MenuPortalState,
+	MenuPositionerState,
+	MenuPopupState,
+	MenuViewportState,
+	MenuArrowState,
+	MenuBackdropState,
+	MenuItemState,
+	MenuLinkItemState,
+	MenuCheckboxItemState,
+	MenuCheckboxItemChangeEventDetails,
+	MenuCheckboxItemChangeEventReason,
+	MenuCheckboxItemIndicatorState,
+	MenuRadioGroupState,
+	MenuRadioGroupChangeEventDetails,
+	MenuRadioGroupChangeEventReason,
+	MenuRadioItemState,
+	MenuRadioItemIndicatorState,
+	MenuGroupState,
+	MenuGroupLabelState,
+	MenuSubmenuRootState,
+	MenuSubmenuRootChangeEventDetails,
+	MenuSubmenuRootChangeEventReason,
+	MenuSubmenuTriggerState,
 } from './menu/index.js';
 
 export { Menubar } from './menubar/index.js';
 export type { MenubarProps, MenubarContext, MenubarOrientation } from './menubar/index.js';
 
 export { mergeProps } from './merge-props/index.js';
+export type { BaseUIEvent } from './merge-props/index.js';
 
 export { Meter } from './meter/index.js';
 export type {
@@ -362,7 +403,18 @@ export type {
 	OtpFieldContext,
 } from './otp-field/index.js';
 
-export { Popover } from './popover/index.js';
+export {
+	Popover,
+	PopoverTriggerDataAttributes,
+	PopoverPositionerCssVariables,
+	PopoverPositionerDataAttributes,
+	PopoverPopupCssVariables,
+	PopoverPopupDataAttributes,
+	PopoverArrowDataAttributes,
+	PopoverBackdropDataAttributes,
+	PopoverViewportCssVariables,
+	PopoverViewportDataAttributes,
+} from './popover/index.js';
 export type {
 	PopoverRootProps,
 	PopoverTriggerProps,
@@ -373,12 +425,43 @@ export type {
 	PopoverTitleProps,
 	PopoverDescriptionProps,
 	PopoverCloseProps,
+	PopoverViewportProps,
+	PopoverBackdropProps,
+	PopoverRootActions,
+	PopoverRootChangeEventDetails,
+	PopoverRootChangeEventReason,
 	PopoverContext,
+	PopoverHandle,
+	PopoverRootState,
+	PopoverTriggerState,
+	PopoverPortalState,
+	PopoverPositionerState,
+	PopoverPopupState,
+	PopoverArrowState,
+	PopoverBackdropState,
+	PopoverTitleState,
+	PopoverDescriptionState,
+	PopoverCloseState,
+	PopoverViewportState,
+	PopoverModal,
 } from './popover/index.js';
 
-export { PreviewCard } from './preview-card/index.js';
+export {
+	PreviewCard,
+	PreviewCardTriggerDataAttributes,
+	PreviewCardPositionerCssVariables,
+	PreviewCardPositionerDataAttributes,
+	PreviewCardPopupDataAttributes,
+	PreviewCardArrowDataAttributes,
+	PreviewCardBackdropDataAttributes,
+	PreviewCardViewportCssVariables,
+	PreviewCardViewportDataAttributes,
+} from './preview-card/index.js';
 export type {
 	PreviewCardRootProps,
+	PreviewCardRootActions,
+	PreviewCardRootChangeEventDetails,
+	PreviewCardRootChangeEventReason,
 	PreviewCardTriggerProps,
 	PreviewCardPortalProps,
 	PreviewCardBackdropProps,
@@ -387,6 +470,15 @@ export type {
 	PreviewCardArrowProps,
 	PreviewCardViewportProps,
 	PreviewCardContext,
+	PreviewCardHandle,
+	PreviewCardRootState,
+	PreviewCardTriggerState,
+	PreviewCardPortalState,
+	PreviewCardBackdropState,
+	PreviewCardPositionerState,
+	PreviewCardPopupState,
+	PreviewCardArrowState,
+	PreviewCardViewportState,
 } from './preview-card/index.js';
 
 export {
@@ -428,16 +520,31 @@ export type {
 	RadioGroupChangeEventReason,
 } from './radio-group/index.js';
 
-export { ScrollArea } from './scroll-area/index.js';
+export {
+	ScrollArea,
+	ScrollAreaRootCssVariables,
+	ScrollAreaRootDataAttributes,
+	ScrollAreaViewportCssVariables,
+	ScrollAreaViewportDataAttributes,
+	ScrollAreaScrollbarCssVariables,
+	ScrollAreaScrollbarDataAttributes,
+	ScrollAreaContentDataAttributes,
+	ScrollAreaThumbDataAttributes,
+} from './scroll-area/index.js';
 export type {
 	ScrollAreaRootProps,
+	ScrollAreaRootState,
 	ScrollAreaViewportProps,
+	ScrollAreaViewportState,
 	ScrollAreaContentProps,
+	ScrollAreaContentState,
 	ScrollAreaScrollbarProps,
+	ScrollAreaScrollbarState,
 	ScrollAreaThumbProps,
+	ScrollAreaThumbState,
 	ScrollAreaCornerProps,
+	ScrollAreaCornerState,
 	ScrollAreaContext,
-	ScrollAreaMetrics,
 	ScrollAreaOrientation,
 } from './scroll-area/index.js';
 
@@ -582,13 +689,36 @@ export type {
 	ToolbarOrientation,
 } from './toolbar/index.js';
 
-export { Tooltip } from './tooltip/index.js';
+export {
+	Tooltip,
+	TooltipTriggerDataAttributes,
+	TooltipPositionerCssVariables,
+	TooltipPositionerDataAttributes,
+	TooltipPopupDataAttributes,
+	TooltipArrowDataAttributes,
+	TooltipViewportCssVariables,
+	TooltipViewportDataAttributes,
+} from './tooltip/index.js';
 export type {
+	TooltipProviderProps,
 	TooltipRootProps,
+	TooltipRootActions,
+	TooltipRootChangeEventDetails,
+	TooltipRootChangeEventReason,
 	TooltipTriggerProps,
 	TooltipPortalProps,
 	TooltipPositionerProps,
 	TooltipPopupProps,
 	TooltipArrowProps,
+	TooltipViewportProps,
 	TooltipContext,
+	TooltipHandle,
+	TooltipProviderState,
+	TooltipRootState,
+	TooltipTriggerState,
+	TooltipPortalState,
+	TooltipPositionerState,
+	TooltipPopupState,
+	TooltipArrowState,
+	TooltipViewportState,
 } from './tooltip/index.js';
