@@ -183,6 +183,30 @@ describe('<RadioGroup />', () => {
 			expect(group).not.toHaveAttribute('data-filled');
 		});
 
+		it('keeps the previously checked radio checked when a change is canceled', async () => {
+			const { user } = await render(svelte`
+				<RadioGroup
+					name="choice"
+					defaultValue="a"
+					onValueChange={(_: unknown, eventDetails: RadioGroupChangeEventDetails) => eventDetails.cancel()}
+				>
+					<Radio.Root value="a" data-testid="a" />
+					<Radio.Root value="b" data-testid="b" />
+				</RadioGroup>
+			`);
+
+			const a = screen.getByTestId('a');
+			const inputs = document.querySelectorAll<HTMLInputElement>('input[type="radio"]');
+
+			expect(inputs[0]?.checked).toBe(true);
+
+			await user.click(screen.getByTestId('b'));
+
+			expect(a).toHaveAttribute('aria-checked', 'true');
+			expect(inputs[0]?.checked).toBe(true);
+			expect(inputs[1]?.checked).toBe(false);
+		});
+
 		it('does not change state when canceled via arrow key navigation', async () => {
 			const { user } = await render(svelte`
 				<Field.Root>
