@@ -148,14 +148,23 @@
 		handleInputKeyDown!(event);
 	}
 
-	// The item whose `aria-controls` popup holds `target`. The popup shares the target's root,
-	// which is a shadow root when it's portaled into one.
+	// The item whose `aria-controls` popup holds `target`. The popup sits in the target's root or
+	// in one of its hosts' roots: a shadow root when it's portaled into one, and an outer root when
+	// focus is in a shadow tree inside the popup.
 	function getNestedPopupTrigger(target: Element) {
-		const root = target.getRootNode() as Document | ShadowRoot;
+		const roots: (Document | ShadowRoot)[] = [];
+		let node: Node | null = target;
+		while (node) {
+			const root = node.getRootNode() as Document | ShadowRoot;
+			roots.push(root);
+			node = 'host' in root ? root.host : null;
+		}
 		return filterItemContext!.listRef.current.find((item): item is HTMLElement => {
 			const popupId = item?.getAttribute('aria-controls');
 			return (
-				popupId != null && isHTMLElement(item) && contains(root.getElementById(popupId), target)
+				popupId != null &&
+				isHTMLElement(item) &&
+				roots.some((root) => contains(root.getElementById(popupId), target))
 			);
 		});
 	}
