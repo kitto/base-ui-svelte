@@ -28,7 +28,7 @@ The API parity script reads this file.
 
 ## Field
 
-- `Field.Control` `value` is bindable (PORTING.md). A controlled control writes the typed value back to the prop unless `onValueChange` cancels the change; Base UI leaves the prop to the parent.
+- `Field.Control` `value` is bindable (PORTING.md). A controlled control writes the typed value back to the prop unless `onValueChange` cancels the change; Base UI leaves the prop to the parent. A binding that starts `undefined` leaves the control uncontrolled, as `value={undefined}` does in Base UI, so typing does not write to it; start the bound variable at `''`.
 - `Field.Error` `children` is a snippet that replaces the message. Without it the part renders the message, or a `<ul>` when there are several, as Base UI's default children do.
 - `Field.Validity` `children` is a snippet that receives the validity state, in place of Base UI's render function child.
 

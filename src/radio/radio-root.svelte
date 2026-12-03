@@ -1,6 +1,12 @@
 <!--
 	Ported from mui/base-ui packages/react/src/radio/root/RadioRoot.tsx @ v1.9.0
 -->
+<script lang="ts" module>
+	// Svelte: each radio's hidden input mapped to a function that puts its `checked` back in step
+	// with the radio's state, so a canceled change can restore the radios it unchecked.
+	const restoreCheckedByInput = new WeakMap<HTMLInputElement, () => void>();
+</script>
+
 <script lang="ts" generics="Value">
 	import { useIsoLayoutEffect } from '../base/utils/useIsoLayoutEffect.svelte.js';
 	import { visuallyHidden, visuallyHiddenInput } from '../base/utils/visuallyHidden.js';
@@ -85,6 +91,25 @@
 
 	useIsoLayoutEffect(
 		() => {
+			const input = inputRef.current;
+			if (!input) {
+				return undefined;
+			}
+			const restore = () => {
+				input.checked = checked;
+			};
+			restoreCheckedByInput.set(input, restore);
+			return () => {
+				if (restoreCheckedByInput.get(input) === restore) {
+					restoreCheckedByInput.delete(input);
+				}
+			};
+		},
+		() => [],
+	);
+
+	useIsoLayoutEffect(
+		() => {
 			if (!inputRef.current) {
 				return;
 			}
@@ -155,6 +180,17 @@
 			setFieldTouched(true);
 		} finally {
 			input.checked = checked;
+			// Checking a native radio unchecks the others with its name. React restores those
+			// "named cousins" of a controlled input after the event, so a canceled change leaves
+			// the previously checked radio checked.
+			if (input.name) {
+				const root = input.form ?? input.ownerDocument;
+				for (const cousin of root.querySelectorAll<HTMLInputElement>('input[type="radio"]')) {
+					if (cousin !== input && cousin.name === input.name && cousin.form === input.form) {
+						restoreCheckedByInput.get(cousin)?.();
+					}
+				}
+			}
 		}
 	}
 
