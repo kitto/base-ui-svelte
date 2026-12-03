@@ -120,7 +120,9 @@
 	{:else if Array.isArray(message)}
 		{#if message.length > 1}
 			<ul>
-				{#each message as item (item)}
+				<!-- Svelte: keyed by position, since two messages can be the same text; React only
+				     warns on the repeated key and Svelte throws. -->
+				{#each message as item, index (index)}
 					<li>{item}</li>
 				{/each}
 			</ul>
