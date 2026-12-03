@@ -1,0 +1,44 @@
+name: Publish
+
+# Publishes @mattpilott/base-ui-svelte to npm. Push a tag that matches package.json's version
+# (v0.1.0 for 0.1.0), or run it by hand from the Actions tab on main.
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+concurrency:
+  group: publish
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  # npm provenance and trusted publishing sign with the workflow's OIDC token.
+  id-token: write
+
+jobs:
+  publish:
+    name: Publish to npm
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: pnpm
+          registry-url: https://registry.npmjs.org
+      - run: pnpm install --frozen-lockfile
+      - name: Tag matches package.json
+        if: github.ref_type == 'tag'
+        run: test "v$(node -p "require('./package.json').version")" = "${GITHUB_REF_NAME}"
+      - run: pnpm check
+      - run: pnpm test
+      - run: pnpm build
+      - run: pnpm publint
+      - run: npm publish --access public --provenance
+        env:
+          # An npm token with publish rights on @mattpilott. Not needed once trusted publishing
+          # is set up for this workflow on npmjs.com.
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}

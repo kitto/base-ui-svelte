@@ -1,7 +1,6 @@
 {
-	"name": "@kitto/base-ui-svelte",
-	"version": "0.0.0",
-	"private": true,
+	"name": "@mattpilott/base-ui-svelte",
+	"version": "0.1.0",
 	"description": "Unstyled, accessible Svelte 5 primitives that track Base UI. Seeded from base-ui-svelte. Not affiliated with MUI or the Base UI team.",
 	"keywords": [
 		"a11y",
@@ -243,6 +242,9 @@
 			"default": "./dist/use-render/index.js"
 		},
 		"./package.json": "./package.json"
+	},
+	"publishConfig": {
+		"access": "public"
 	},
 	"scripts": {
 		"build": "svelte-package -i src -o dist",

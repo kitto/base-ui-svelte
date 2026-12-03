@@ -1,4 +1,4 @@
-# @kitto/base-ui-svelte
+# @mattpilott/base-ui-svelte
 
 Unstyled, accessible Svelte 5 components that track [Base UI](https://base-ui.com) release by release.
 
@@ -6,7 +6,7 @@ Unstyled, accessible Svelte 5 components that track [Base UI](https://base-ui.co
 [anatoliy-t7/base-ui-svelte](https://github.com/anatoliy-t7/base-ui-svelte) and extended toward
 all of Base UI. See [NOTICE.md](./NOTICE.md).
 
-> Status: pre-release. Nothing is published yet. A module ships only once it passes the Base UI
+> Status: pre-release, 0.x. Published as `@mattpilott/base-ui-svelte` by the Publish workflow. A module ships only once it passes the Base UI
 > tests ported for it, in jsdom and in real Chromium. Progress per module is in
 > [`.upstream/map.json`](./.upstream/map.json).
 
@@ -31,3 +31,10 @@ pnpm build && pnpm publint
 ## License
 
 MIT. See [LICENSE](./LICENSE).
+
+## Publish
+
+`.github/workflows/publish.yml` runs the checks, builds and publishes with npm provenance. Bump
+`version` in `package.json`, merge, then push the matching tag (`git tag v0.1.0 && git push origin
+v0.1.0`). It needs an `NPM_TOKEN` repository secret with publish rights on the `@mattpilott`
+scope, or npm trusted publishing set up for this repository and workflow.

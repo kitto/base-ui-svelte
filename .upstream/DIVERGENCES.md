@@ -259,7 +259,7 @@ The API parity script reads this file.
 
 ## useRender
 
-- `useRender` is the `RenderElement` component (`@kitto/base-ui-svelte/use-render`), not a hook that returns an element: Svelte components cannot return markup from a function. Its props are `useRender`'s parameters, and it renders the element in place.
+- `useRender` is the `RenderElement` component (`@mattpilott/base-ui-svelte/use-render`), not a hook that returns an element: Svelte components cannot return markup from a function. Its props are `useRender`'s parameters, and it renders the element in place.
 - `ref` is a bindable element (`bind:ref`). The array form of `ref` is the `refs` prop, which takes one ref or an array of `{ current }` objects or callbacks.
 - `render` takes a tag name (`render="span"`) or a snippet of `(props, state)` instead of a React element or a function. Spread `props` on the snippet's element; it carries the ref as an attachment.
 - `props.className` is `props.class`. `class` and `style` passed in `props` join the way `mergeProps` joins them; `class` is not resolved against state, as in Base UI.
