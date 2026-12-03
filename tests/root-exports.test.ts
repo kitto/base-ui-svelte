@@ -51,6 +51,12 @@ describe('package root', () => {
 		expect(missing).toEqual([]);
 	});
 
+	it('keeps the base-ui-svelte handle aliases on the drawer module', () => {
+		const drawer = modules['../src/drawer/index.ts'];
+		expect(drawer.createHandle).toBe(drawer.createDrawerHandle);
+		expect(drawer.Handle).toBe(drawer.DrawerHandle);
+	});
+
 	// Modules ported at a Base UI version; snapshot modules keep the snapshot's exports until then.
 	const ported = Object.values(
 		map.modules as Record<string, { ours: string; baseUiVersion: string | null }>,

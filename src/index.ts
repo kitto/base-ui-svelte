@@ -228,32 +228,21 @@ export type {
 	DirectionProviderState,
 } from './direction-provider/index.js';
 
-export { Drawer } from './drawer/index.js';
-export type {
-	DrawerSwipeDirection,
-	DrawerSnapPoint,
-	DrawerSwipeMode,
-	DrawerRootProps,
-	DrawerTriggerProps,
-	DrawerPortalProps,
-	DrawerBackdropProps,
-	DrawerViewportProps,
-	DrawerPopupProps,
-	DrawerContentProps,
-	DrawerTitleProps,
-	DrawerDescriptionProps,
-	DrawerCloseProps,
-	DrawerProviderProps,
-	DrawerIndentProps,
-	DrawerIndentBackgroundProps,
-	DrawerSwipeAreaProps,
-	DrawerVirtualKeyboardProviderProps,
-	DrawerContext,
-	DrawerProviderContext,
-	DrawerVirtualKeyboardContext,
-	DrawerSwipeVisual,
-	DrawerRefs,
+export {
+	Drawer,
+	DrawerHandle,
+	createDrawerHandle,
+	DrawerBackdropCssVariables,
+	DrawerBackdropDataAttributes,
+	DrawerPopupCssVariables,
+	DrawerPopupDataAttributes,
+	DrawerSwipeAreaDataAttributes,
+	DrawerViewportCssVariables,
+	DrawerViewportDataAttributes,
+	DrawerTriggerDataAttributes,
+	DrawerCloseDataAttributes,
 } from './drawer/index.js';
+export type * from './drawer/types.js';
 
 export { Field } from './field/index.js';
 export type {
