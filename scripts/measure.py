@@ -52,6 +52,18 @@ COUNTERPARTS = {
 }
 
 ported = defaultdict(lambda: [set(), 0])
+def named(prefix, text):
+    """The sources a header names after `prefix`, with the shorthand that names more files in
+    the same folder after the first: `packages/utils/src/store/Store.ts and ReactStore.ts`."""
+    out = []
+    for m in re.finditer(prefix + r'([\w\-/.]+\.tsx?)((?:(?:,| and) [\w\-.]+\.tsx?)*)', text):
+        first = m.group(1)
+        folder = first.rsplit('/', 1)[0] + '/' if '/' in first else ''
+        out.append(first)
+        out += [folder + name for name in re.findall(r'[\w\-.]+\.tsx?', m.group(2))]
+    return out
+
+
 for root, _, files in os.walk(os.path.join(ROOT, 'src')):
     for f in files:
         if not f.endswith(('.ts', '.svelte')) or '.test.' in f:
@@ -62,12 +74,12 @@ for root, _, files in os.walk(os.path.join(ROOT, 'src')):
         # ports a second one after its own code (render.ts and getStateAttributesProps).
         sources = COUNTERPARTS.get(os.path.relpath(path, ROOT)) or list(
             dict.fromkeys(
-                re.findall(r'packages/react/src/([\w\-/.]+\.tsx?)', text[:600])
-                + re.findall(r'Ported from mui/base-ui packages/react/src/([\w\-/.]+\.tsx?)', text)
+                named(r'packages/react/src/', text[:600])
+                + named(r'Ported from mui/base-ui packages/react/src/', text)
             )
         )
         if not sources:
-            utils = re.findall(r'packages/utils/src/([\w\-/.]+\.tsx?)', text[:600])
+            utils = named(r'packages/utils/src/', text[:600])
             if utils:
                 ported[UTILS_GROUP][0].update('utils:' + u for u in utils)
                 ported[UTILS_GROUP][1] += lines(path)
@@ -83,7 +95,7 @@ for root, _, files in os.walk(os.path.join(ROOT, 'src')):
         # A React-port file can also port a utils file further down (usePopupViewport carries
         # usePreviousValue): it counts with this file's group, whose Svelte lines include it.
         ported[group][0].update(
-            'utils:' + u for u in re.findall(r'packages/utils/src/([\w\-/.]+\.tsx?)', text)
+            'utils:' + u for u in named(r'packages/utils/src/', text)
         )
         ported[group][1] += lines(path)
 
