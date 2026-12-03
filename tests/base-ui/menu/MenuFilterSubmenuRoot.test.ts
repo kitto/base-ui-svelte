@@ -707,4 +707,57 @@ describe('closing a filtered submenu from the keyboard', () => {
 			host.remove();
 		}
 	});
+
+	// Svelte-only: the trigger lookup walks from the target's root out through shadow hosts.
+	it('moves a filterable parent on when a submenu closes from a shadow tree inside it', async () => {
+		const { user } = await render(
+			svelte`
+      	<script lang="ts"> let { Submenu } = $props(); </script>
+      	<Menu.FilterProvider>
+      		<Menu.Root orientation="horizontal">
+      			<Menu.Trigger>Actions</Menu.Trigger>
+      			<Menu.Portal>
+      				<Menu.Positioner>
+      					<Menu.Popup>
+      						<Menu.Input aria-label="Filter actions" />
+      						<Menu.List>
+      							<Menu.Item>First</Menu.Item>
+      							<Submenu filterable={false} />
+      							<Menu.Item>Last</Menu.Item>
+      						</Menu.List>
+      					</Menu.Popup>
+      				</Menu.Positioner>
+      			</Menu.Portal>
+      		</Menu.Root>
+      	</Menu.FilterProvider>
+      `,
+			{ props: { Submenu } },
+		);
+
+		await act(async () => screen.getByRole('button', { name: 'Actions' }).focus());
+		await user.keyboard('[Enter]');
+		await waitFor(() => {
+			expect(screen.getByRole('searchbox', { name: 'Filter actions' })).toHaveFocus();
+		});
+		await user.keyboard('[ArrowRight]');
+		const trigger = screen.getByRole('menuitem', { name: 'More' });
+		await waitFor(() => {
+			expect(trigger).toHaveAttribute('data-highlighted');
+		});
+
+		await user.keyboard('[ArrowDown]');
+		const submenu = await screen.findByTestId('submenu');
+		const host = document.createElement('div');
+		submenu.append(host);
+		const inner = document.createElement('button');
+		inner.textContent = 'Inner';
+		host.attachShadow({ mode: 'open' }).append(inner);
+		await act(async () => inner.focus());
+
+		fireEvent.keyDown(inner, { key: 'ArrowLeft', composed: true, bubbles: true });
+
+		await waitFor(() => {
+			expect(screen.getByRole('menuitem', { name: 'First' })).toHaveAttribute('data-highlighted');
+		});
+	});
 });
