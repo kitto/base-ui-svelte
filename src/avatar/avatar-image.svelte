@@ -1,4 +1,11 @@
 <!-- Ported from mui/base-ui packages/react/src/avatar/image/AvatarImage.tsx @ v1.9.0 -->
+<script lang="ts" module>
+	// Svelte: which image last published a status to each root. A replaced image can leave after
+	// its replacement has published (an outro keeps it), where React unmounts it first; its
+	// cleanup then leaves the root's status alone.
+	const owners = new WeakMap<object, object>();
+</script>
+
 <script lang="ts">
 	import { useIsoLayoutEffect } from '../base/utils/useIsoLayoutEffect.svelte.js';
 	import { useAvatarRootContext } from '../base/react/avatar/root/AvatarRootContext.js';
@@ -121,8 +128,11 @@
 			: undefined,
 	);
 
+	const owner = {};
+
 	function handleLoadingStatusChange(status: ImageLoadingStatus) {
 		onLoadingStatusChangeProp?.(status);
+		owners.set(context, owner);
 		context.setImageLoadingStatus(status);
 	}
 
@@ -137,7 +147,12 @@
 
 	useIsoLayoutEffect(
 		() => {
-			return () => context.setImageLoadingStatus('idle');
+			return () => {
+				const current = owners.get(context);
+				if (current && current !== owner) return;
+				owners.delete(context);
+				context.setImageLoadingStatus('idle');
+			};
 		},
 		() => [context.setImageLoadingStatus],
 	);

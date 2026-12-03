@@ -422,10 +422,9 @@ describe('<Menu.Positioner />', () => {
 			expect(screen.getAllByRole('menuitem')).toHaveLength(2);
 		});
 
-		// DIVERGENCE: `open` is bindable, so the change is written back to the unbound prop and the
-		// popup takes it. Base UI keeps the prop until the parent updates it.
-		// oxlint-disable-next-line vitest/no-disabled-tests
-		it.skip('should react to the anchor changing from a ref to undefined and back', async () => {
+		// `open` is bindable, so a press on the buttons outside would close the menu that Base UI
+		// keeps open until the parent updates the prop: the root cancels the close instead.
+		it('should react to the anchor changing from a ref to undefined and back', async () => {
 			await render(svelte`
 				<script lang="ts">
 					const anchorRef: { current: HTMLDivElement | null } = { current: null };
@@ -440,7 +439,7 @@ describe('<Menu.Positioner />', () => {
 				<div style="margin: 50px">
 					<button type="button" onclick={() => (currentAnchor = undefined)}>undefined</button>
 					<button type="button" onclick={() => (currentAnchor = anchorRef)}>ref</button>
-					<Menu.Root open>
+					<Menu.Root open onOpenChange={(_open, details) => details.cancel()}>
 						<Menu.Trigger>trigger</Menu.Trigger>
 						<Menu.Portal>
 							<Menu.Positioner
