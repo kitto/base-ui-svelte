@@ -1,69 +1,62 @@
-import Root from './select-root.svelte';
-import Label from './select-label.svelte';
-import Trigger from './select-trigger.svelte';
-import Value from './select-value.svelte';
-import Icon from './select-icon.svelte';
-import Portal from './select-portal.svelte';
-import Backdrop from './select-backdrop.svelte';
-import Positioner from './select-positioner.svelte';
-import Popup from './select-popup.svelte';
-import Arrow from './select-arrow.svelte';
-import List from './select-list.svelte';
-import Item from './select-item.svelte';
-import ItemText from './select-item-text.svelte';
-import ItemIndicator from './select-item-indicator.svelte';
-import Separator from './select-separator.svelte';
-import Group from './select-group.svelte';
-import GroupLabel from './select-group-label.svelte';
-import ScrollUpArrow from './select-scroll-up-arrow.svelte';
-import ScrollDownArrow from './select-scroll-down-arrow.svelte';
-
-export const Select = {
-	Root,
-	Label,
-	Trigger,
-	Value,
-	Icon,
-	Portal,
-	Backdrop,
-	Positioner,
-	Popup,
-	Arrow,
-	List,
-	Item,
-	ItemText,
-	ItemIndicator,
-	Separator,
-	Group,
-	GroupLabel,
-	ScrollUpArrow,
-	ScrollDownArrow,
-};
+// Ported from mui/base-ui packages/react/src/select/index.ts @ v1.9.0
+export * as Select from './index.parts.js';
 
 export type {
 	SelectRootProps,
+	SelectRootState,
+	SelectRootActions,
+	SelectRootChangeEventReason,
+	SelectRootOpenChangeEventDetails,
+	SelectRootChangeEventDetails,
+	SelectLabelState,
 	SelectLabelProps,
+	SelectTriggerState,
 	SelectTriggerProps,
+	SelectValueState,
 	SelectValueProps,
+	SelectIconState,
 	SelectIconProps,
+	SelectPortalState,
 	SelectPortalProps,
+	SelectBackdropState,
 	SelectBackdropProps,
+	SelectPositionerState,
 	SelectPositionerProps,
+	SelectPopupState,
 	SelectPopupProps,
-	SelectArrowProps,
+	SelectListState,
 	SelectListProps,
+	SelectItemState,
 	SelectItemProps,
-	SelectItemTextProps,
+	SelectItemIndicatorState,
 	SelectItemIndicatorProps,
-	SelectSeparatorProps,
-	SelectGroupProps,
-	SelectGroupLabelProps,
+	SelectItemTextState,
+	SelectItemTextProps,
+	SelectArrowState,
+	SelectArrowProps,
+	SelectScrollUpArrowState,
 	SelectScrollUpArrowProps,
+	SelectScrollDownArrowState,
 	SelectScrollDownArrowProps,
+	SelectGroupState,
+	SelectGroupProps,
+	SelectGroupLabelState,
+	SelectGroupLabelProps,
+	SelectSeparatorState,
+	SelectSeparatorProps,
 	SelectContext,
-	SelectItemContext,
-	SelectGroupContext,
-	SelectValue,
-	SelectItemsProp,
-	SelectCollectionItem,
 } from './types.js';
+
+export * as SelectTriggerDataAttributes from '../base/react/select/trigger/SelectTriggerDataAttributes.js';
+export * as SelectValueDataAttributes from '../base/react/select/value/SelectValueDataAttributes.js';
+export * as SelectIconDataAttributes from '../base/react/select/icon/SelectIconDataAttributes.js';
+export * as SelectBackdropDataAttributes from '../base/react/select/backdrop/SelectBackdropDataAttributes.js';
+export * as SelectPositionerCssVariables from '../base/react/select/positioner/SelectPositionerCssVars.js';
+export * as SelectPositionerDataAttributes from '../base/react/select/positioner/SelectPositionerDataAttributes.js';
+export * as SelectPopupDataAttributes from '../base/react/select/popup/SelectPopupDataAttributes.js';
+export * as SelectItemDataAttributes from '../base/react/select/item/SelectItemDataAttributes.js';
+export * as SelectItemIndicatorDataAttributes from '../base/react/select/item-indicator/SelectItemIndicatorDataAttributes.js';
+export * as SelectArrowDataAttributes from '../base/react/select/arrow/SelectArrowDataAttributes.js';
+export * as SelectScrollDownArrowDataAttributes from '../base/react/select/scroll-down-arrow/SelectScrollDownArrowDataAttributes.js';
+export * as SelectScrollUpArrowDataAttributes from '../base/react/select/scroll-up-arrow/SelectScrollUpArrowDataAttributes.js';
+export * as SelectSeparatorDataAttributes from '../base/react/separator/SeparatorDataAttributes.js';

@@ -39,6 +39,7 @@ export { describeConformance } from '../conformance/describeConformance.js';
 export { popupFocusPropsTests } from '../conformance/popupFocusPropsTests.js';
 export { dialogRootSharedTests } from '../conformance/dialogRootSharedTests.js';
 export { popupConformanceTests } from '../conformance/popupConformanceTests.js';
+export { popupListConformanceTests } from '../conformance/popupListConformanceTests.js';
 export { detachedTriggersConformanceTests } from '../conformance/detachedTriggersConformanceTests.js';
 export { viewportConformanceTests } from '../conformance/viewportConformanceTests.js';
 export { positionerConformanceTests } from '../conformance/positionerConformanceTests.js';
@@ -46,7 +47,7 @@ export { waitForPositioned } from './waitForPositioned.js';
 export { resetBrowserPointer } from './resetBrowserPointer.js';
 export { isScrollLocked } from './scrollLock.js';
 export { createFormDataSpy } from './formData.js';
-export { enterWithMouse, moveMouse } from './pointer.js';
+export { enterWithMouse, moveMouse, pressWithTouch } from './pointer.js';
 export { expectEmptyDOMElement } from './emptyDOMElement.js';
 export { pasteText } from './clipboard.js';
 
@@ -82,10 +83,16 @@ export async function flushMicrotasks(): Promise<void> {
 }
 
 /** Runs `callback`, then lets Svelte settle. Mirrors React's `act`. */
-export async function act<T>(callback: () => T | Promise<T>): Promise<T> {
-	const result = await callback();
-	await flushMicrotasks();
-	return result;
+export function act<T>(callback: () => T | Promise<T>): Promise<T> {
+	const result = callback();
+	// React's `act` commits a synchronous callback's updates before it returns, so a test that
+	// doesn't await it (timers advanced inside `act`) still reads the updated DOM.
+	if (!(result instanceof Promise)) flushSync();
+	return (async () => {
+		const value = await result;
+		await flushMicrotasks();
+		return value;
+	})();
 }
 
 export function wait(ms: number): Promise<void> {
@@ -115,7 +122,11 @@ export const fireEvent = new Proxy(baseFireEvent, {
 	get(target, key: string) {
 		const value = Reflect.get(target, key);
 		if (typeof value !== 'function') return value;
+		// As React Testing Library's fireEvent (which Base UI's tests use): `focus` and `blur` also
+		// fire `focusin` and `focusout` first, so native focusin/focusout listeners see them.
+		const paired = key === 'focus' ? target.focusIn : key === 'blur' ? target.focusOut : undefined;
 		return (...args: unknown[]) => {
+			if (paired) (paired as (...a: unknown[]) => unknown)(...args);
 			const result = (value as (...a: unknown[]) => unknown)(...args);
 			flushSync();
 			return result;
@@ -136,12 +147,18 @@ export interface Clock {
 	restore(): void;
 }
 
+// Whether the installed fake clock follows real time. A renderer from another `createRenderer`
+// in the same file can render under that clock (Base UI's tests mix them), and its user-event
+// pauses then need real time as well.
+let fakeClockAdvancesTime = false;
+
 function createClock(
 	defaultMode: 'fake' | 'real',
 	clockOptions: { shouldAdvanceTime?: boolean } = {},
 ): Clock {
 	let mode = defaultMode;
-	const install = () =>
+	const install = () => {
+		fakeClockAdvancesTime = clockOptions.shouldAdvanceTime ?? false;
 		vi.useFakeTimers({
 			shouldAdvanceTime: clockOptions.shouldAdvanceTime ?? false,
 			toFake: [
@@ -155,12 +172,14 @@ function createClock(
 				'performance',
 			],
 		});
+	};
 
 	beforeEach(() => {
 		if (mode === 'fake') install();
 	});
 	afterEach(() => {
 		vi.useRealTimers();
+		fakeClockAdvancesTime = false;
 		mode = defaultMode;
 	});
 
@@ -234,11 +253,14 @@ export function createRenderer(options: CreateRendererOptions = {}) {
 		// As in `@mui/internal-test-utils`, a clock that follows real time leaves user-event's pauses to
 		// real time, so animation frames scheduled during an interaction still run.
 		const user = userEvent.setup(
-			clock.isReal() || options.clockOptions?.shouldAdvanceTime
+			clock.isReal() || options.clockOptions?.shouldAdvanceTime || fakeClockAdvancesTime
 				? {}
 				: { advanceTimers: (ms) => vi.advanceTimersByTime(ms) },
 		);
 		async function rerender(nextProps: Partial<Props>) {
+			// Base UI rerenders inside an async `act`, which renders only after the microtasks already
+			// queued have run (a return focus queued by an unmount, say). `flushSync` would render first.
+			await flushMicrotasks();
 			flushSync(() => updateProps(nextProps));
 		}
 		return Object.assign(result, {

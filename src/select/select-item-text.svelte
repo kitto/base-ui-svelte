@@ -1,39 +1,59 @@
+<!-- Ported from mui/base-ui packages/react/src/select/item-text/SelectItemText.tsx @ v1.9.0 -->
 <script lang="ts">
-	import { getContext } from 'svelte';
-	import { SELECT_ITEM_CONTEXT } from '../internal/context-keys.js';
-	import { legacyMergeProps as mergeProps } from '../internal/legacy-merge-props.js';
-	import type { SelectItemContext, SelectItemTextProps } from './types.js';
+	import { useSelectItemContext } from '../base/react/select/item/SelectItemContext.js';
+	import { useSelectRootContext } from '../base/react/select/root/SelectRootContext.js';
+	import RenderElement from '../internal/render-element.svelte';
+	import type { SelectItemTextProps, SelectItemTextState } from './types.js';
 
-	let { class: className, style, children, ...rest }: SelectItemTextProps = $props();
+	/**
+	 * A text label of the select item.
+	 * Renders a `<div>` element.
+	 *
+	 * Documentation: [Base UI Select](https://base-ui.com/react/components/select)
+	 */
+	let {
+		render,
+		class: className,
+		style,
+		ref = $bindable(null),
+		children,
+		...elementProps
+	}: SelectItemTextProps = $props();
 
-	const item = getContext<SelectItemContext>(SELECT_ITEM_CONTEXT);
+	const itemContext = useSelectItemContext();
+	const store = useSelectRootContext();
 
-	const mergedProps: Record<string, unknown> = $derived(
-		mergeProps(rest, {
-			class: className,
-			style,
-			'data-select-item-text': '',
-			'data-selected': item.selected ? '' : undefined,
-			'data-highlighted': item.highlighted ? '' : undefined,
-		}),
-	);
+	// Svelte: React re-runs this callback ref when `index` or `selectedByFocus` change; the
+	// effect below does the same.
+	let node = $state<HTMLElement | null>(null);
+	function localRef(element: HTMLElement | null) {
+		node = element;
+	}
+
+	$effect.pre(() => {
+		if (!node) {
+			return;
+		}
+
+		if (itemContext.index === 0) {
+			store.context.firstItemTextRef.current = node;
+		}
+		if (itemContext.selectedByFocus) {
+			store.context.selectedItemTextRef.current = node;
+		}
+	});
+
+	const textState: SelectItemTextState = {};
 </script>
 
-<span
-	{...mergedProps}
-	{@attach (element) => {
-		const sync = () => {
-			const label = element.textContent?.trim() ?? '';
-			if (label) item.setLabel(label);
-		};
-		sync();
-		const observer = new MutationObserver(sync);
-		observer.observe(element, { characterData: true, childList: true, subtree: true });
-		return () => observer.disconnect();
-	}}
-	style={typeof mergedProps.style === 'string' ? mergedProps.style : undefined}
->
-	{#if children}
-		{@render children()}
-	{/if}
-</span>
+<RenderElement
+	tag="div"
+	{render}
+	class={className}
+	{style}
+	state={textState}
+	bind:ref
+	refs={[localRef, itemContext.textRef]}
+	props={elementProps}
+	{children}
+/>

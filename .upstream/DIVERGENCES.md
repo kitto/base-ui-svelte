@@ -58,6 +58,20 @@ The API parity script reads this file.
 
 - `Button` `children` snippet receives the button state. Kept for base-ui-svelte compatibility; Base UI's children take no arguments.
 
+## Select
+
+- `Select.Root` `value` is bindable (PORTING.md). On change the new value is also written to the prop unless `onValueChange` cancels it; Base UI leaves the prop to the parent. A parent that passes `value` without binding it and never mirrors `onValueChange` sees the selection stick where Base UI snaps back to the prop.
+- `Select.Root` `inputRef` is a bindable element, not a React ref.
+- `Select.Root` `items` labels are text or a snippet, in place of a React node.
+- `Select.Value` `children` is a snippet that receives the value, in place of Base UI's render function. `placeholder` is text or a snippet.
+- The types `SelectItemContext`, `SelectGroupContext`, `SelectValue`, `SelectItemsProp` and `SelectCollectionItem` from base-ui-svelte are no longer exported. `SelectContext` is kept and is now the root store type.
+- base-ui-svelte's behaviour changed to Base UI 1.9's: `Select.Value` shows the raw value unless Root gets `items` or `itemToStringLabel`, `onValueChange`'s second argument is change event details (not the DOM event), `Select.Separator` renders `role="presentation"`, and the closed popup stays mounted (hidden) after its first open.
+- `disableStyleElements` from the CSP provider is not read yet: the scrollbar style element always renders. PENDING(csp-provider).
+- Popup content portals into a separate Svelte root, which updates after the Root's effects. List navigation retries its first highlight once more than Base UI to wait for the portaled items to register.
+- A press on content that a nested portal (not a Base UI popup) moves out of `Select.Popup`'s DOM counts as an outside press. React portals keep their React parent, so Base UI treats it as inside.
+- A `disabled` change reaches items before their next click is handled. React runs descendant ref callbacks before the Root syncs `disabled` into its store, so one click can still commit in Base UI.
+- A controlled reopen in the same tick as `actions.unmount()` can be closed again by the unmount's queued focus return (TODO(needs-human), see the skipped SelectRoot test). React runs that focus return before the popup remounts.
+
 ## Separator
 
 - `SeparatorOrientation` is also exported, as an alias of `Orientation`. Kept for base-ui-svelte compatibility.

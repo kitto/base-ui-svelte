@@ -1,20 +1,15 @@
+<!-- Ported from mui/base-ui packages/react/src/select/separator/SelectSeparator.tsx @ v1.9.0 -->
 <script lang="ts">
-	import { legacyMergeProps as mergeProps } from '../internal/legacy-merge-props.js';
+	import ListboxSeparator from '../base/react/utils/ListboxSeparator.svelte';
 	import type { SelectSeparatorProps } from './types.js';
 
-	let { class: className, style, ...rest }: SelectSeparatorProps = $props();
-
-	const mergedProps: Record<string, unknown> = $derived(
-		mergeProps(rest, {
-			role: 'separator',
-			class: className,
-			style,
-			'aria-orientation': 'horizontal',
-		}),
-	);
+	/**
+	 * A visual separator between items or groups.
+	 * Renders a `<div>` element.
+	 *
+	 * Documentation: [Base UI Select](https://base-ui.com/react/components/select)
+	 */
+	let { ref = $bindable(null), ...props }: SelectSeparatorProps = $props();
 </script>
 
-<div
-	{...mergedProps}
-	style={typeof mergedProps.style === 'string' ? mergedProps.style : undefined}
-></div>
+<ListboxSeparator {...props} bind:ref />

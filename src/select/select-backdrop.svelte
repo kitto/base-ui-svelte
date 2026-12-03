@@ -1,39 +1,56 @@
+<!-- Ported from mui/base-ui packages/react/src/select/backdrop/SelectBackdrop.tsx @ v1.9.0 -->
 <script lang="ts">
-	import { getContext } from 'svelte';
-	import { SELECT_CONTEXT } from '../internal/context-keys.js';
-	import { legacyMergeProps as mergeProps } from '../internal/legacy-merge-props.js';
-	import type { SelectBackdropProps, SelectContext } from './types.js';
+	import { useSelectRootContext } from '../base/react/select/root/SelectRootContext.js';
+	import { popupTransitionStateMapping } from '../base/react/utils/popupStateMapping.js';
+	import { mergeProps } from '../internal/merge-props.js';
+	import RenderElement from '../internal/render-element.svelte';
+	import type { SelectBackdropProps, SelectBackdropState } from './types.js';
 
+	/**
+	 * An overlay displayed beneath the menu popup.
+	 * Renders a `<div>` element.
+	 *
+	 * Documentation: [Base UI Select](https://base-ui.com/react/components/select)
+	 */
 	let {
-		render = 'div',
+		render,
 		class: className,
 		style,
+		ref = $bindable(null),
 		children,
-		...rest
+		...elementProps
 	}: SelectBackdropProps = $props();
 
-	const ctx = getContext<SelectContext>(SELECT_CONTEXT);
+	const store = useSelectRootContext();
 
-	const mergedProps: Record<string, unknown> = $derived(
-		mergeProps(rest, {
-			class: className,
-			style: ['position:fixed;inset:0;', typeof style === 'string' ? style : undefined]
-				.filter(Boolean)
-				.join(';'),
-			'data-open': ctx.open ? '' : undefined,
-			'data-closed': !ctx.open ? '' : undefined,
-		}),
-	);
+	const open = $derived(store.useState('open'));
+	const mounted = $derived(store.useState('mounted'));
+	const transitionStatus = $derived(store.useState('transitionStatus'));
+
+	const backdropState: SelectBackdropState = $derived({
+		open,
+		transitionStatus,
+	});
 </script>
 
-{#if ctx.presence.isPresent}
-	<svelte:element
-		this={render}
-		{...mergedProps}
-		style={typeof mergedProps.style === 'string' ? mergedProps.style : undefined}
-	>
-		{#if children}
-			{@render children()}
-		{/if}
-	</svelte:element>
-{/if}
+<RenderElement
+	tag="div"
+	{render}
+	class={className}
+	{style}
+	state={backdropState}
+	bind:ref
+	stateAttributesMapping={popupTransitionStateMapping}
+	props={mergeProps(
+		{
+			role: 'presentation',
+			hidden: !mounted,
+			style: {
+				userSelect: 'none',
+				WebkitUserSelect: 'none',
+			},
+		},
+		elementProps,
+	)}
+	{children}
+/>

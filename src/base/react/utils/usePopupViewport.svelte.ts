@@ -7,6 +7,7 @@
 // rendered content when the trigger changes. Here the clone is taken in a pre-update effect that
 // runs when the active trigger, payload or open state changes, which is before the new content is
 // drawn. That is the same snapshot without cloning on every update.
+import { usePreviousValue } from '../../utils/usePreviousValue.svelte.js';
 import { flushSync, untrack } from 'svelte';
 import { useAnimationFrame } from '../../utils/useAnimationFrame.js';
 import { useIsoLayoutEffect } from '../../utils/useIsoLayoutEffect.svelte.js';
@@ -348,22 +349,6 @@ export function calculateRelativePosition(from: Element, to: Element): Offset {
 		horizontal: toCenter.x - fromCenter.x,
 		vertical: toCenter.y - fromCenter.y,
 	};
-}
-
-/** Svelte port of packages/utils/src/usePreviousValue.ts: the value before the latest change. */
-function usePreviousValue<T>(getValue: () => T): () => T | null {
-	let record: { current: T; previous: T | null } = {
-		current: untrack(getValue),
-		previous: null,
-	};
-	const previous = $derived.by(() => {
-		const value = getValue();
-		if (!Object.is(value, record.current)) {
-			record = { current: value, previous: record.current };
-		}
-		return record.previous;
-	});
-	return () => previous;
 }
 
 /**

@@ -503,10 +503,7 @@ describe('<Toolbar.Button />', () => {
 				expect(trigger).toHaveAttribute('aria-haspopup', 'listbox');
 			});
 
-			// PENDING(select): needs Select at Base UI 1.9, which forwards Toolbar.Button's props through
-			// its trigger.
-			// oxlint-disable-next-line vitest/no-disabled-tests
-			it.skip('handles interactions', async () => {
+			it('handles interactions', async () => {
 				const handleValueChange = vi.fn();
 				const { user } = await render(
 					svelte`
@@ -566,34 +563,33 @@ describe('<Toolbar.Button />', () => {
 				expect(handleValueChange).toHaveBeenCalledWith('b', expect.anything());
 			});
 
-			// PENDING(select): needs Select at Base UI 1.9, which forwards Toolbar.Button's props through
-			// its trigger.
-			// oxlint-disable-next-line vitest/no-disabled-tests
-			it.skip('disabled state', async () => {
-				await expect(async () => {
+			it('disabled state', async () => {
+				// Stands in for `toErrorDev`.
+				const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+				try {
 					const onValueChange = vi.fn();
 					const onOpenChange = vi.fn();
 					const { user } = await render(
 						svelte`
-								<script lang="ts">let { onValueChange, onOpenChange } = $props();</script>
-								<Toolbar.Root>
-									<Select.Root defaultValue="a" {onValueChange} {onOpenChange}>
-										<Toolbar.Button disabled>
-											{#snippet render(props)}
-												<Select.Trigger {...props} nativeButton={false} />
-											{/snippet}
-										</Toolbar.Button>
-										<Select.Portal>
-											<Select.Positioner>
-												<Select.Popup>
-													<Select.Item value="a" />
-													<Select.Item value="b" />
-												</Select.Popup>
-											</Select.Positioner>
-										</Select.Portal>
-									</Select.Root>
-								</Toolbar.Root>
-						`,
+							<script lang="ts">let { onValueChange, onOpenChange } = $props();</script>
+							<Toolbar.Root>
+								<Select.Root defaultValue="a" {onValueChange} {onOpenChange}>
+									<Toolbar.Button disabled>
+										{#snippet render(props)}
+											<Select.Trigger {...props} nativeButton={false} />
+										{/snippet}
+									</Toolbar.Button>
+									<Select.Portal>
+										<Select.Positioner>
+											<Select.Popup>
+												<Select.Item value="a" />
+												<Select.Item value="b" />
+											</Select.Popup>
+										</Select.Positioner>
+									</Select.Portal>
+								</Select.Root>
+							</Toolbar.Root>
+					`,
 						{ props: { onValueChange, onOpenChange } },
 					);
 
@@ -617,13 +613,18 @@ describe('<Toolbar.Button />', () => {
 
 					expect(onOpenChange).toHaveBeenCalledTimes(0);
 					expect(onValueChange).toHaveBeenCalledTimes(0);
-				}).toErrorDev([
-					'Base UI: A component that acts as a button expected a non-<button> because ' +
-						'the `nativeButton` prop is false. Rendering a <button> keeps native behavior while Base UI ' +
-						'applies non-native attributes and handlers, which can add unintended extra attributes ' +
-						'(such as `role` or `aria-disabled`). Use a non-<button> in the `render` prop, or set ' +
-						'`nativeButton` to `true`.',
-				]);
+					expect(errorSpy).toHaveBeenCalledWith(
+						expect.stringContaining(
+							'Base UI: A component that acts as a button expected a non-<button> because ' +
+								'the `nativeButton` prop is false. Rendering a <button> keeps native behavior while Base UI ' +
+								'applies non-native attributes and handlers, which can add unintended extra attributes ' +
+								'(such as `role` or `aria-disabled`). Use a non-<button> in the `render` prop, or set ' +
+								'`nativeButton` to `true`.',
+						),
+					);
+				} finally {
+					errorSpy.mockRestore();
+				}
 			});
 		});
 

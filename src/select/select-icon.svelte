@@ -1,48 +1,50 @@
+<!-- Ported from mui/base-ui packages/react/src/select/icon/SelectIcon.tsx @ v1.9.0 -->
 <script lang="ts">
-	import { getContext } from 'svelte';
-	import { SELECT_CONTEXT } from '../internal/context-keys.js';
-	import { legacyMergeProps as mergeProps } from '../internal/legacy-merge-props.js';
-	import type { SelectContext, SelectIconProps } from './types.js';
+	import { useSelectRootContext } from '../base/react/select/root/SelectRootContext.js';
+	import { triggerOpenStateMapping } from '../base/react/utils/popupStateMapping.js';
+	import { mergeProps } from '../internal/merge-props.js';
+	import RenderElement from '../internal/render-element.svelte';
+	import type { SelectIconProps, SelectIconState } from './types.js';
 
-	let { class: className, style, children, ...rest }: SelectIconProps = $props();
+	/**
+	 * An icon that indicates that the trigger button opens a select popup.
+	 * Renders a `<span>` element.
+	 *
+	 * Documentation: [Base UI Select](https://base-ui.com/react/components/select)
+	 */
+	let {
+		render,
+		class: className,
+		style,
+		ref = $bindable(null),
+		children,
+		...elementProps
+	}: SelectIconProps = $props();
 
-	const ctx = getContext<SelectContext>(SELECT_CONTEXT);
+	const store = useSelectRootContext();
+	const open = $derived(store.useState('open'));
 
-	const mergedProps: Record<string, unknown> = $derived(
-		mergeProps(rest, {
-			class: className,
-			style,
-			'aria-hidden': 'true',
-			'data-open': ctx.open ? '' : undefined,
-			'data-closed': !ctx.open ? '' : undefined,
-		}),
-	);
+	const iconState: SelectIconState = $derived({
+		open,
+	});
 </script>
 
-<span
-	{...mergedProps}
-	style={typeof mergedProps.style === 'string' ? mergedProps.style : undefined}
->
+{#snippet content()}
 	{#if children}
 		{@render children()}
 	{:else}
-		<svg
-			width="16"
-			height="16"
-			viewBox="0 0 16 16"
-			fill="none"
-			stroke="currentColor"
-			aria-hidden="true"
-			style="display: block;"
-		>
-			<path
-				d="M3.5 6.5 8 11l4.5-4.5"
-				fill="none"
-				stroke="currentColor"
-				stroke-width="1.75"
-				stroke-linecap="round"
-				stroke-linejoin="round"
-			/>
-		</svg>
+		▼
 	{/if}
-</span>
+{/snippet}
+
+<RenderElement
+	tag="span"
+	{render}
+	class={className}
+	{style}
+	state={iconState}
+	bind:ref
+	stateAttributesMapping={triggerOpenStateMapping}
+	props={mergeProps({ 'aria-hidden': true }, elementProps)}
+	children={content}
+/>

@@ -1,38 +1,55 @@
+<!-- Ported from mui/base-ui packages/react/src/select/group-label/SelectGroupLabel.tsx @ v1.9.0 -->
 <script lang="ts">
-	import { getContext } from 'svelte';
-	import { useId } from '../internal/controllable.svelte.js';
-	import { SELECT_GROUP_CONTEXT } from '../internal/context-keys.js';
-	import { legacyMergeProps as mergeProps } from '../internal/legacy-merge-props.js';
-	import type { SelectGroupContext, SelectGroupLabelProps } from './types.js';
+	import { useIsoLayoutEffect } from '../base/utils/useIsoLayoutEffect.svelte.js';
+	import { useSelectGroupContext } from '../base/react/select/group/SelectGroupContext.js';
+	import { useBaseUiId } from '../base/react/internals/useBaseUiId.js';
+	import { mergeProps } from '../internal/merge-props.js';
+	import RenderElement from '../internal/render-element.svelte';
+	import type { SelectGroupLabelProps, SelectGroupLabelState } from './types.js';
 
-	let { class: className, style, id: idProp, children, ...rest }: SelectGroupLabelProps = $props();
+	/**
+	 * A text label of the select group.
+	 * Renders a `<div>` element.
+	 *
+	 * Documentation: [Base UI Select](https://base-ui.com/react/components/select)
+	 */
+	let {
+		render,
+		class: className,
+		style,
+		id: idProp,
+		ref = $bindable(null),
+		children,
+		...elementProps
+	}: SelectGroupLabelProps = $props();
 
-	const fallbackId = useId('select-group-label');
-	const id = $derived(idProp ?? fallbackId);
+	const uid = $props.id();
 
-	const group = getContext<SelectGroupContext>(SELECT_GROUP_CONTEXT);
+	const { setLabelId } = useSelectGroupContext();
 
-	$effect(() => {
-		group.setLabelId(id);
-		return () => {
-			if (group.labelId === id) {
-				group.setLabelId(undefined);
-			}
-		};
-	});
+	const id = $derived(useBaseUiId(idProp ?? undefined, uid));
 
-	const mergedProps: Record<string, unknown> = $derived(
-		mergeProps(rest, {
-			id,
-			class: className,
-			style,
-			'aria-hidden': 'true',
-		}),
+	useIsoLayoutEffect(
+		() => {
+			const currentId = id;
+			setLabelId(currentId);
+			return () => {
+				setLabelId((labelId) => (labelId === currentId ? undefined : labelId));
+			};
+		},
+		() => [id, setLabelId],
 	);
+
+	const labelState: SelectGroupLabelState = {};
 </script>
 
-<div {...mergedProps} style={typeof mergedProps.style === 'string' ? mergedProps.style : undefined}>
-	{#if children}
-		{@render children()}
-	{/if}
-</div>
+<RenderElement
+	tag="div"
+	{render}
+	class={className}
+	{style}
+	state={labelState}
+	bind:ref
+	props={mergeProps({ id, 'aria-hidden': true }, elementProps)}
+	{children}
+/>

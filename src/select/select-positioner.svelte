@@ -1,117 +1,261 @@
+<!-- Ported from mui/base-ui packages/react/src/select/positioner/SelectPositioner.tsx @ v1.9.0 -->
 <script lang="ts">
-	import { getContext } from 'svelte';
-	import { SELECT_CONTEXT } from '../internal/context-keys.js';
-	import { createPositioner } from '../internal/floating.svelte.js';
-	import { legacyMergeProps as mergeProps } from '../internal/legacy-merge-props.js';
+	import { untrack } from 'svelte';
+	import { inertValue } from '../base/utils/inertValue.js';
+	import { useIsoLayoutEffect } from '../base/utils/useIsoLayoutEffect.svelte.js';
 	import {
-		createAnchoredPopupScrollLock,
-		isCoarsePointer,
-	} from '../internal/scroll-lock.svelte.js';
-	import type { SelectContext, SelectPositionerProps } from './types.js';
+		useSelectFloatingContext,
+		useSelectRootContext,
+	} from '../base/react/select/root/SelectRootContext.js';
+	import CompositeList from '../base/react/internals/composite/list/CompositeList.svelte';
+	import { useAnchorPositioning } from '../base/react/internals/useAnchorPositioning.svelte.js';
+	import {
+		setSelectPositionerContext,
+		type SelectPositionerContext,
+	} from '../base/react/select/positioner/SelectPositionerContext.js';
+	import InternalBackdrop from '../base/react/utils/InternalBackdrop.svelte';
+	import { DROPDOWN_COLLISION_AVOIDANCE } from '../base/react/internals/constants.js';
+	import { clearStyles } from '../base/react/select/popup/utils.js';
+	import { createChangeEventDetails } from '../base/react/internals/createBaseUIEventDetails.js';
+	import { REASONS } from '../base/react/internals/reasons.js';
+	import { findItemIndex } from '../base/react/internals/itemEquality.js';
+	import { getPositionerProps } from '../base/react/utils/usePositioner.js';
+	import { popupStateMapping } from '../base/react/utils/popupStateMapping.js';
+	import { useAnchoredPopupScrollLock } from '../base/react/utils/useAnchoredPopupScrollLock.svelte.js';
+	import { mergeProps } from '../internal/merge-props.js';
+	import RenderElement from '../internal/render-element.svelte';
+	import type { SelectPositionerProps, SelectPositionerState } from './types.js';
 
+	const FIXED = { position: 'fixed' } as const;
+
+	/**
+	 * Positions the select popup.
+	 * Renders a `<div>` element.
+	 *
+	 * Documentation: [Base UI Select](https://base-ui.com/react/components/select)
+	 */
 	let {
-		side = 'bottom',
-		align = 'start',
-		sideOffset = 4,
-		alignOffset = 0,
-		collisionPadding = 8,
-		collisionBoundary = null,
-		collisionAvoidance,
-		arrowPadding = 4,
-		sticky = false,
-		positionMethod,
-		anchor = null,
-		disableAnchorTracking = false,
+		anchor,
 		class: className,
+		render,
+		// `useAnchorPositioning` applies the same defaults to the undefined values; the names
+		// remain destructured to exclude the props from `elementProps`.
+		positionMethod,
+		side,
+		align,
+		sideOffset,
+		alignOffset,
+		collisionBoundary = 'clipping-ancestors',
+		collisionPadding,
+		arrowPadding,
+		sticky,
+		disableAnchorTracking,
+		alignItemWithTrigger = true,
+		collisionAvoidance = DROPDOWN_COLLISION_AVOIDANCE,
 		style,
+		ref = $bindable(null),
 		children,
-		...rest
+		...elementProps
 	}: SelectPositionerProps = $props();
 
-	const ctx = getContext<SelectContext>(SELECT_CONTEXT);
+	const store = useSelectRootContext();
+	const floatingRootContext = useSelectFloatingContext();
 
-	let positionerEl = $state<HTMLElement | null>(null);
+	const open = $derived(store.useState('open'));
+	const mounted = $derived(store.useState('mounted'));
+	const modal = $derived(store.useState('modal'));
+	const openMethod = $derived(store.useState('openMethod'));
+	const positionerElement = $derived(store.useState('positionerElement'));
+	const triggerElement = $derived(store.useState('triggerElement'));
+	const isItemEqualToValue = $derived(store.useState('isItemEqualToValue'));
+	const transitionStatus = $derived(store.useState('transitionStatus'));
 
-	$effect(() => {
-		ctx.refs.positioner = positionerEl;
-		return () => {
-			if (ctx.refs.positioner === positionerEl) {
-				ctx.refs.positioner = null;
-			}
-		};
-	});
+	const scrollUpArrowRef: { current: HTMLDivElement | null } = { current: null };
+	const scrollDownArrowRef: { current: HTMLDivElement | null } = { current: null };
 
-	createPositioner({
-		get open() {
-			return ctx.open;
-		},
-		anchor: () => anchor ?? ctx.refs.trigger,
-		floating: () => ctx.refs.positioner,
-		arrowEl: () => ctx.refs.arrow,
-		get side() {
-			return side;
-		},
-		get align() {
-			return align;
-		},
-		get sideOffset() {
-			return sideOffset;
-		},
-		get alignOffset() {
-			return alignOffset;
-		},
-		get collisionPadding() {
-			return collisionPadding;
-		},
-		get collisionBoundary() {
-			return collisionBoundary;
-		},
-		get collisionAvoidance() {
-			return collisionAvoidance;
-		},
-		get arrowPadding() {
-			return arrowPadding;
-		},
-		get sticky() {
-			return sticky;
-		},
-		get positionMethod() {
-			return positionMethod;
-		},
-		get disableAnchorTracking() {
-			return disableAnchorTracking;
-		},
-	});
-
-	createAnchoredPopupScrollLock({
-		get enabled() {
-			return ctx.open && ctx.modal;
-		},
-		get touchOpen() {
-			return isCoarsePointer();
-		},
-		positioner: () => positionerEl,
-		reference: () => ctx.refs.trigger,
-	});
-
-	const mergedProps: Record<string, unknown> = $derived(
-		mergeProps(rest, {
-			class: className,
-			style,
-			'data-open': ctx.open ? '' : undefined,
-			'data-closed': !ctx.open ? '' : undefined,
-		}),
+	let controlledAlignItemWithTriggerState = $state(untrack(() => alignItemWithTrigger));
+	// React resets the state during render while unmounted; derive the same value here.
+	const controlledAlignItemWithTrigger = $derived(
+		!mounted ? alignItemWithTrigger : controlledAlignItemWithTriggerState,
 	);
+	$effect.pre(() => {
+		if (!mounted && controlledAlignItemWithTriggerState !== alignItemWithTrigger) {
+			controlledAlignItemWithTriggerState = alignItemWithTrigger;
+		}
+	});
+	const alignItemWithTriggerActive = $derived(
+		mounted && controlledAlignItemWithTrigger && openMethod !== 'touch',
+	);
+
+	// `useImperativeHandle(store.context.alignItemWithTriggerActiveRef, …)`
+	useIsoLayoutEffect(() => {
+		store.context.alignItemWithTriggerActiveRef.current = alignItemWithTriggerActive;
+	});
+
+	useAnchoredPopupScrollLock(
+		() => (alignItemWithTriggerActive || modal) && open,
+		() => openMethod === 'touch',
+		() => positionerElement,
+		() => triggerElement,
+	);
+
+	const positioning = useAnchorPositioning(() => ({
+		anchor,
+		floatingRootContext,
+		positionMethod,
+		mounted,
+		side,
+		sideOffset,
+		align,
+		alignOffset,
+		arrowPadding,
+		collisionBoundary,
+		collisionPadding,
+		sticky,
+		disableAnchorTracking: disableAnchorTracking ?? alignItemWithTriggerActive,
+		collisionAvoidance,
+		keepMounted: true,
+	}));
+
+	const renderedSide = $derived(alignItemWithTriggerActive ? 'none' : positioning.side);
+	const positionerStyles = $derived(
+		alignItemWithTriggerActive ? FIXED : positioning.positionerStyles,
+	);
+
+	const positionerState: SelectPositionerState = $derived({
+		open,
+		side: renderedSide,
+		align: positioning.align,
+		anchorHidden: positioning.anchorHidden,
+	});
+
+	useIsoLayoutEffect(
+		() => {
+			store.set('popupSide', positioning.side);
+		},
+		() => [store, positioning.side],
+	);
+
+	const setPositionerElement = store.useStateSetter('positionerElement');
+
+	let prevMapSize = 0;
+
+	function onMapChange(map: Map<Element, { index?: number | null | undefined } | null>) {
+		if (store.context.valuesRef.current.length === 0) {
+			return;
+		}
+
+		const prevSize = prevMapSize;
+		prevMapSize = map.size;
+
+		const eventDetails = createChangeEventDetails(REASONS.none);
+		const currentValue = store.state.value;
+
+		if (prevSize !== 0 && !store.state.multiple && currentValue !== null) {
+			const selectedValueIndex = findItemIndex(
+				store.context.valuesRef.current,
+				currentValue,
+				isItemEqualToValue,
+			);
+			if (selectedValueIndex === -1) {
+				const initialSelectedValue = store.context.initialValueRef.current;
+				const hasInitial =
+					initialSelectedValue != null &&
+					findItemIndex(
+						store.context.valuesRef.current,
+						initialSelectedValue,
+						isItemEqualToValue,
+					) !== -1;
+				const nextValue = hasInitial ? initialSelectedValue : null;
+				store.context.setValue(nextValue, eventDetails);
+
+				if (nextValue === null) {
+					store.set('selectedIndex', null);
+					store.context.selectedItemTextRef.current = null;
+				}
+			}
+		}
+
+		if (prevSize !== 0 && store.state.multiple && Array.isArray(currentValue)) {
+			const nextValue = currentValue.filter(
+				(selectedItemValue) =>
+					findItemIndex(store.context.valuesRef.current, selectedItemValue, isItemEqualToValue) !==
+					-1,
+			);
+			if (nextValue.length !== currentValue.length) {
+				store.context.setValue(nextValue, eventDetails);
+
+				if (nextValue.length === 0) {
+					store.set('selectedIndex', null);
+					store.context.selectedItemTextRef.current = null;
+				}
+			}
+		}
+
+		if (store.state.open && alignItemWithTriggerActive) {
+			store.update({
+				scrollUpArrowVisible: false,
+				scrollDownArrowVisible: false,
+			});
+
+			const stylesToClear = { height: '' };
+			clearStyles(store.state.positionerElement, stylesToClear);
+			clearStyles(store.context.popupRef.current, stylesToClear);
+		}
+	}
+
+	// Svelte: React spreads `positioning` into the context value; here the context reads through it.
+	const positionerContext = Object.defineProperties(
+		{} as SelectPositionerContext,
+		Object.getOwnPropertyDescriptors(positioning),
+	);
+	Object.defineProperties(positionerContext, {
+		side: {
+			get: () => renderedSide,
+			enumerable: true,
+		},
+		alignItemWithTriggerActive: {
+			get: () => alignItemWithTriggerActive,
+			enumerable: true,
+		},
+		setControlledAlignItemWithTrigger: {
+			value: (next: boolean) => {
+				controlledAlignItemWithTriggerState = next;
+			},
+			enumerable: true,
+		},
+		scrollUpArrowRef: { value: scrollUpArrowRef, enumerable: true },
+		scrollDownArrowRef: { value: scrollDownArrowRef, enumerable: true },
+	});
+	setSelectPositionerContext(positionerContext);
 </script>
 
-{#if ctx.presence.isPresent}
-	<div
-		{...mergedProps}
-		bind:this={positionerEl}
-		style={typeof mergedProps.style === 'string' ? mergedProps.style : undefined}
-	>
-		{#if children}
-			{@render children()}
-		{/if}
-	</div>
-{/if}
+<CompositeList
+	elementsRef={store.context.listRef}
+	labelsRef={store.context.labelsRef}
+	{onMapChange}
+>
+	{#if mounted && modal}
+		<InternalBackdrop inert={inertValue(!open)} cutout={triggerElement} />
+	{/if}
+	<RenderElement
+		tag="div"
+		{render}
+		class={className}
+		{style}
+		state={positionerState}
+		bind:ref
+		refs={[setPositionerElement]}
+		stateAttributesMapping={popupStateMapping}
+		props={mergeProps(
+			...getPositionerProps({
+				styles: positionerStyles,
+				transitionStatus,
+				hidden: !mounted,
+				inert: !open,
+			}),
+			elementProps,
+		)}
+		{children}
+	/>
+</CompositeList>

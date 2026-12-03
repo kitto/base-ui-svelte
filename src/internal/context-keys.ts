@@ -26,7 +26,6 @@ export const CONTEXT_MENU_RADIO_GROUP_CONTEXT = Symbol('base-ui-svelte.context-m
 export const CONTEXT_MENU_RADIO_ITEM_CONTEXT = Symbol('base-ui-svelte.context-menu-radio-item');
 export const NAVIGATION_MENU_CONTEXT = Symbol('base-ui-svelte.navigation-menu');
 export const NAVIGATION_MENU_ITEM_CONTEXT = Symbol('base-ui-svelte.navigation-menu-item');
-export const SELECT_CONTEXT = Symbol('base-ui-svelte.select');
 export const SELECT_ITEM_CONTEXT = Symbol('base-ui-svelte.select-item');
 export const SELECT_GROUP_CONTEXT = Symbol('base-ui-svelte.select-group');
 export const COMBOBOX_CONTEXT = Symbol('base-ui-svelte.combobox');
