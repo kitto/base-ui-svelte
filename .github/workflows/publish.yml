@@ -7,8 +7,10 @@ on:
     tags: ['v*']
   workflow_dispatch:
 
+# One run per ref at a time. A shared group keeps only one pending run, so a third tag pushed
+# while two wait would replace the second; each tag gets its own group instead.
 concurrency:
-  group: publish
+  group: publish-${{ github.ref }}
   cancel-in-progress: false
 
 permissions:

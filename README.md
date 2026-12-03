@@ -43,4 +43,6 @@ It needs an `NPM_TOKEN` repository secret: a granular access token with read and
 answer a 2FA prompt. Trusted publishing can replace the token only once the package exists on
 npm, so the first release needs the token (or a first publish by hand: `dist/` isn't tracked, so
 run `pnpm install && pnpm build` before `npm publish`). After that, set up
-trusted publishing for this repository and `publish.yml` on npmjs.com and delete the secret.
+trusted publishing for this repository and `publish.yml` on npmjs.com and delete the secret. The
+workflow runs `npm publish` directly, so where npmjs.com offers staged publishing as the
+default, allow direct publishing for this trusted publisher too.
