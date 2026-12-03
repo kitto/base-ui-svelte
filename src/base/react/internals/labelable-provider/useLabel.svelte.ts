@@ -6,7 +6,7 @@ import type { Dispatch, SetStateAction } from '../../../shims/react.js';
 import { ownerDocument } from '../../../utils/owner.js';
 import { closest, getTarget } from '../../floating-ui-react/utils.js';
 import { useRegisteredLabelId } from '../../utils/useRegisteredLabelId.svelte.js';
-import { useLabelableContext } from './LabelableContext.js';
+import { DEFAULT_LABELABLE_CONTEXT, useLabelableContext } from './LabelableContext.js';
 
 export function useLabel(
 	params: () => UseLabelParameters = () => ({}),
@@ -19,7 +19,13 @@ export function useLabel(
 		params().setLabelId?.(nextLabelId);
 	};
 
-	const id = useRegisteredLabelId(() => params().id, syncLabelId, generatedId);
+	const id = useRegisteredLabelId(
+		() => params().id,
+		syncLabelId,
+		generatedId,
+		// Labels outside a provider share the default context, so each is its own target.
+		context === DEFAULT_LABELABLE_CONTEXT ? syncLabelId : context,
+	);
 
 	const resolvedControlId = $derived(context.controlId ?? params().fallbackControlId);
 	const native = $derived(params().native ?? false);
