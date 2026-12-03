@@ -18,7 +18,7 @@
 	const derivedItems = useComboboxDerivedItemsContext();
 	const groupContext = useGroupCollectionContext();
 
-	const itemsToRender = $derived(groupContext ? groupContext.items : derivedItems.filteredItems);
+	const itemsToRender = $derived(groupContext?.items ?? derivedItems.filteredItems);
 	// Svelte: React's function child sets each item's `key`, usually the item itself. Key by the
 	// item so filtering keeps each item's element, and by index when the list repeats an item.
 	const keyByItem = $derived(new Set(itemsToRender).size === itemsToRender.length);
