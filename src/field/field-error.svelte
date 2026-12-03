@@ -7,6 +7,7 @@
 	import { useIsoLayoutEffect } from '../base/utils/useIsoLayoutEffect.svelte.js';
 	import { useFieldRootContext } from '../base/react/internals/field-root-context/FieldRootContext.svelte.js';
 	import { useLabelableContext } from '../base/react/internals/labelable-provider/LabelableContext.js';
+	import { registerMessageId } from '../base/react/internals/labelable-provider/registerMessageId.js';
 	import { fieldValidityMapping } from '../base/react/internals/field-constants/constants.js';
 	import { useFormContext } from '../base/react/internals/form-context/FormContext.js';
 	import { useBaseUiId } from '../base/react/internals/useBaseUiId.js';
@@ -69,11 +70,8 @@
 				return undefined;
 			}
 
-			setMessageIds((v) => v.concat(current));
-
-			return () => {
-				setMessageIds((v) => v.filter((item) => item !== current));
-			};
+			// Svelte: see registerMessageId for why this is not a plain concat and filter.
+			return registerMessageId(setMessageIds, current);
 		},
 		() => [rendered, id, setMessageIds],
 	);
