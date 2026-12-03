@@ -235,6 +235,7 @@ The API parity script reads this file.
 ## Combobox
 
 - `Combobox.Root` `value` and `inputValue` are bindable (PORTING.md). On change the new value is also written to the prop unless the change callback cancels it or updates the parent's state itself (accepting, remapping or reverting the change); Base UI leaves the prop to the parent. A parent that passes `value` without binding it and never updates it in `onValueChange` sees the change stick where Base UI snaps back to the prop, so a controlled value that refuses a change or survives clearing the input needs `onValueChange` to write the kept value.
+- A `value` or `inputValue` binding that starts `undefined` leaves `Combobox.Root` uncontrolled for that prop, as `value={undefined}` does in Base UI, so changes are not written to it (the same rule as `Field.Control`). Start the bound variable at `null` (`value`, single), `[]` (`value`, multiple) or `''` (`inputValue`).
 - `Combobox.Root` `inputRef` is a bindable element, not a React ref.
 - `Combobox.List` takes an `item` snippet, which receives each filtered item and its index, in place of Base UI's function child. Plain `children` still render as given. `Combobox.Collection` `children` is the same kind of snippet.
 - `Combobox.List` and `Combobox.Collection` key each item by the item itself (by index when the list repeats an item), standing in for the `key` a React function child sets.
