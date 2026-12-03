@@ -52,13 +52,16 @@ export type {
 	AutocompleteGroupContext,
 } from './autocomplete/index.js';
 
-export { Avatar } from './avatar/index.js';
+export { Avatar, AvatarImageDataAttributes } from './avatar/index.js';
 export type {
-	AvatarRootProps,
-	AvatarImageProps,
-	AvatarFallbackProps,
-	AvatarContext,
 	ImageLoadingStatus,
+	AvatarRootProps,
+	AvatarRootState,
+	AvatarImageProps,
+	AvatarImageState,
+	AvatarFallbackProps,
+	AvatarFallbackState,
+	AvatarContext,
 } from './avatar/index.js';
 
 export { Button, ButtonDataAttributes } from './button/index.js';
@@ -279,12 +282,16 @@ export { mergeProps } from './merge-props/index.js';
 export { Meter } from './meter/index.js';
 export type {
 	MeterRootProps,
-	MeterLabelProps,
+	MeterRootState,
 	MeterTrackProps,
+	MeterTrackState,
 	MeterIndicatorProps,
+	MeterIndicatorState,
 	MeterValueProps,
+	MeterValueState,
+	MeterLabelProps,
+	MeterLabelState,
 	MeterContext,
-	MeterStatus,
 } from './meter/index.js';
 
 export { NavigationMenu } from './navigation-menu/index.js';
@@ -354,15 +361,27 @@ export type {
 	PreviewCardContext,
 } from './preview-card/index.js';
 
-export { Progress } from './progress/index.js';
+export {
+	Progress,
+	ProgressRootDataAttributes,
+	ProgressTrackDataAttributes,
+	ProgressIndicatorDataAttributes,
+	ProgressValueDataAttributes,
+	ProgressLabelDataAttributes,
+} from './progress/index.js';
 export type {
-	ProgressRootProps,
-	ProgressLabelProps,
-	ProgressTrackProps,
-	ProgressIndicatorProps,
-	ProgressValueProps,
-	ProgressContext,
 	ProgressStatus,
+	ProgressRootProps,
+	ProgressRootState,
+	ProgressTrackProps,
+	ProgressTrackState,
+	ProgressIndicatorProps,
+	ProgressIndicatorState,
+	ProgressValueProps,
+	ProgressValueState,
+	ProgressLabelProps,
+	ProgressLabelState,
+	ProgressContext,
 } from './progress/index.js';
 
 export { Radio, RadioRootDataAttributes, RadioIndicatorDataAttributes } from './radio/index.js';

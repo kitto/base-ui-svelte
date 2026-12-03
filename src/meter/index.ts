@@ -1,23 +1,16 @@
-import Root from './meter-root.svelte';
-import Label from './meter-label.svelte';
-import Track from './meter-track.svelte';
-import Indicator from './meter-indicator.svelte';
-import Value from './meter-value.svelte';
-
-export const Meter = {
-	Root,
-	Label,
-	Track,
-	Indicator,
-	Value,
-};
+// Ported from mui/base-ui packages/react/src/meter/index.ts @ v1.9.0
+export * as Meter from './index.parts.js';
 
 export type {
 	MeterRootProps,
-	MeterLabelProps,
+	MeterRootState,
 	MeterTrackProps,
+	MeterTrackState,
 	MeterIndicatorProps,
+	MeterIndicatorState,
 	MeterValueProps,
+	MeterValueState,
+	MeterLabelProps,
+	MeterLabelState,
 	MeterContext,
-	MeterStatus,
 } from './types.js';

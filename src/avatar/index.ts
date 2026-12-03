@@ -1,17 +1,15 @@
-import Root from './avatar-root.svelte';
-import Image from './avatar-image.svelte';
-import Fallback from './avatar-fallback.svelte';
-
-export const Avatar = {
-	Root,
-	Image,
-	Fallback,
-};
+// Ported from mui/base-ui packages/react/src/avatar/index.ts @ v1.9.0
+export * as Avatar from './index.parts.js';
 
 export type {
-	AvatarRootProps,
-	AvatarImageProps,
-	AvatarFallbackProps,
-	AvatarContext,
 	ImageLoadingStatus,
+	AvatarRootProps,
+	AvatarRootState,
+	AvatarImageProps,
+	AvatarImageState,
+	AvatarFallbackProps,
+	AvatarFallbackState,
+	AvatarContext,
 } from './types.js';
+
+export * as AvatarImageDataAttributes from '../base/react/avatar/image/AvatarImageDataAttributes.js';

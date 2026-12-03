@@ -1,72 +1,103 @@
+<!-- Ported from mui/base-ui packages/react/src/meter/root/MeterRoot.tsx @ v1.9.0 -->
 <script lang="ts">
-	import { setContext } from 'svelte';
-	import { useId } from '../internal/controllable.svelte.js';
-	import { METER_CONTEXT } from '../internal/context-keys.js';
-	import { legacyMergeProps as mergeProps } from '../internal/legacy-merge-props.js';
-	import type { MeterContext, MeterRootProps, MeterStatus } from './types.js';
+	import { EMPTY_OBJECT } from '../base/utils/empty.js';
+	import { visuallyHidden } from '../base/utils/visuallyHidden.js';
+	import { clamp } from '../base/utils/clamp.js';
+	import { valueToPercent } from '../base/react/utils/valueToPercent.js';
+	import { setMeterRootContext } from '../base/react/meter/root/MeterRootContext.js';
+	import type { SetStateAction } from '../base/shims/react.js';
+	import { formatNumber } from '../internal/format-number.js';
+	import { mergeProps, styleToString } from '../internal/merge-props.js';
+	import RenderElement from '../internal/render-element.svelte';
+	import type { MeterRootProps, MeterRootState } from './types.js';
 
+	/**
+	 * Groups all parts of the meter and provides the value for screen readers.
+	 * Renders a `<div>` element.
+	 *
+	 * Documentation: [Base UI Meter](https://base-ui.com/react/components/meter)
+	 */
 	let {
-		value,
-		min = 0,
-		max = 100,
 		format,
 		getAriaValueText,
 		locale,
+		max = 100,
+		min = 0,
+		value: valueProp,
+		render,
 		class: className,
-		style,
-		id,
 		children,
-		...rest
+		style,
+		ref = $bindable(null),
+		...elementProps
 	}: MeterRootProps = $props();
 
-	const labelId = useId('meter-label');
+	// Not `state`: a local of that name makes `$state` read as a store.
+	const rootState: MeterRootState = EMPTY_OBJECT;
 
-	const status: MeterStatus = $derived(value >= max ? 'complete' : 'progressing');
+	let labelId = $state<string | undefined>();
 
-	const formattedValue = $derived(new Intl.NumberFormat(locale, format).format(value));
+	function setLabelId(action: SetStateAction<string | undefined>) {
+		labelId = typeof action === 'function' ? action(labelId) : action;
+	}
 
-	const ariaValueText = $derived(getAriaValueText?.(formattedValue, value) ?? formattedValue);
+	// `clamp` handles infinity, but NaN needs an explicit fallback before normalizing range outputs.
+	const percentageValue = $derived.by(() => {
+		const rawPercentage = valueToPercent(valueProp, min, max);
+		return clamp(Number.isNaN(rawPercentage) ? 0 : rawPercentage, 0, 100);
+	});
+	const clampedValue = $derived(clamp(Number.isNaN(valueProp) ? min : valueProp, min, max));
 
-	setContext(METER_CONTEXT, {
-		get value() {
-			return value;
-		},
-		get min() {
-			return min;
-		},
-		get max() {
-			return max;
-		},
-		get status() {
-			return status;
-		},
+	// Format the clamped value so visible and accessible text stay in sync with `aria-valuenow` and
+	// the indicator fill. The raw value remains available as the second `getAriaValueText` argument.
+	const formattedValue = $derived(
+		format
+			? formatNumber(clampedValue, locale, format)
+			: formatNumber(percentageValue / 100, locale, { style: 'percent' }),
+	);
+
+	const ariaValuetext = $derived(
+		getAriaValueText ? getAriaValueText(formattedValue, valueProp) : formattedValue,
+	);
+
+	setMeterRootContext({
 		get formattedValue() {
 			return formattedValue;
 		},
-		get labelId() {
-			return labelId;
+		get percentageValue() {
+			return percentageValue;
 		},
-	} satisfies MeterContext);
+		setLabelId,
+		get value() {
+			return valueProp;
+		},
+	});
 
-	const rootProps: Record<string, unknown> = $derived(
-		mergeProps(rest, {
-			id,
-			role: 'meter',
-			class: className,
-			style,
-			'aria-valuemin': min,
-			'aria-valuemax': max,
-			'aria-valuenow': value,
-			'aria-valuetext': ariaValueText,
-			'aria-labelledby': labelId,
-			'data-complete': status === 'complete' ? '' : undefined,
-			'data-progressing': status === 'progressing' ? '' : undefined,
-		}),
-	);
+	const defaultProps = $derived({
+		'aria-labelledby': labelId,
+		'aria-valuemax': max,
+		'aria-valuemin': min,
+		'aria-valuenow': clampedValue,
+		'aria-valuetext': ariaValuetext,
+		role: 'meter',
+	});
+
+	const hiddenStyle = styleToString(visuallyHidden);
 </script>
 
-<div {...rootProps}>
-	{#if children}
-		{@render children()}
-	{/if}
-</div>
+{#snippet content()}
+	{@render children?.()}
+	<!-- force NVDA to read the label https://github.com/mui/base-ui/issues/4184 -->
+	<span role="presentation" style={hiddenStyle}>x</span>
+{/snippet}
+
+<RenderElement
+	tag="div"
+	{render}
+	class={className}
+	{style}
+	state={rootState}
+	bind:ref
+	props={mergeProps(defaultProps, elementProps)}
+	children={content}
+/>

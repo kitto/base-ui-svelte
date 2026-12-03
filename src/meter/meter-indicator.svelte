@@ -1,41 +1,47 @@
+<!-- Ported from mui/base-ui packages/react/src/meter/indicator/MeterIndicator.tsx @ v1.9.0 -->
 <script lang="ts">
-	import { getContext } from 'svelte';
-	import { METER_CONTEXT } from '../internal/context-keys.js';
-	import { legacyMergeProps as mergeProps } from '../internal/legacy-merge-props.js';
-	import type { MeterContext, MeterIndicatorProps } from './types.js';
+	import { EMPTY_OBJECT } from '../base/utils/empty.js';
+	import { useMeterRootContext } from '../base/react/meter/root/MeterRootContext.js';
+	import { mergeProps } from '../internal/merge-props.js';
+	import RenderElement from '../internal/render-element.svelte';
+	import type { MeterIndicatorProps, MeterIndicatorState } from './types.js';
 
-	let { class: className, style, children, ...rest }: MeterIndicatorProps = $props();
+	/**
+	 * Visualizes the position of the value along the range.
+	 * Renders a `<div>` element.
+	 *
+	 * Documentation: [Base UI Meter](https://base-ui.com/react/components/meter)
+	 */
+	let {
+		render,
+		class: className,
+		style,
+		ref = $bindable(null),
+		children,
+		...elementProps
+	}: MeterIndicatorProps = $props();
 
-	const ctx = getContext<MeterContext>(METER_CONTEXT);
+	const context = useMeterRootContext();
 
-	const percentage = $derived(((ctx.value - ctx.min) / (ctx.max - ctx.min)) * 100);
-
-	const indicatorStyle = $derived.by(() => {
-		const parts = ['height:100%', `width:${percentage}%`];
-		if (typeof style === 'string' && style.length > 0) {
-			parts.push(style);
-		} else if (typeof style === 'object' && style !== null) {
-			for (const [key, value] of Object.entries(style)) {
-				if (value != null && value !== '') {
-					parts.push(`${key}:${value}`);
-				}
-			}
-		}
-		return parts.join(';');
-	});
-
-	const indicatorProps: Record<string, unknown> = $derived(
-		mergeProps(rest, {
-			class: className,
-			style: indicatorStyle,
-			'data-complete': ctx.status === 'complete' ? '' : undefined,
-			'data-progressing': ctx.status === 'progressing' ? '' : undefined,
-		}),
-	);
+	const state: MeterIndicatorState = EMPTY_OBJECT;
 </script>
 
-<div {...indicatorProps}>
-	{#if children}
-		{@render children()}
-	{/if}
-</div>
+<RenderElement
+	tag="div"
+	{render}
+	class={className}
+	{style}
+	{state}
+	bind:ref
+	props={mergeProps(
+		{
+			style: {
+				insetInlineStart: 0,
+				height: 'inherit',
+				width: `${context.percentageValue}%`,
+			},
+		},
+		elementProps,
+	)}
+	{children}
+/>

@@ -1,79 +1,115 @@
+<!-- Ported from mui/base-ui packages/react/src/progress/root/ProgressRoot.tsx @ v1.9.0 -->
 <script lang="ts">
-	import { setContext } from 'svelte';
-	import { useId } from '../internal/controllable.svelte.js';
-	import { PROGRESS_CONTEXT } from '../internal/context-keys.js';
-	import { legacyMergeProps as mergeProps } from '../internal/legacy-merge-props.js';
-	import type { ProgressContext, ProgressRootProps, ProgressStatus } from './types.js';
+	import { visuallyHidden } from '../base/utils/visuallyHidden.js';
+	import { clamp } from '../base/utils/clamp.js';
+	import { valueToPercent } from '../base/react/utils/valueToPercent.js';
+	import { setProgressRootContext } from '../base/react/progress/root/ProgressRootContext.js';
+	import { progressStateAttributesMapping } from '../base/react/progress/root/stateAttributesMapping.js';
+	import type { SetStateAction } from '../base/shims/react.js';
+	import { formatNumber } from '../internal/format-number.js';
+	import { mergeProps, styleToString } from '../internal/merge-props.js';
+	import RenderElement from '../internal/render-element.svelte';
+	import type { ProgressRootProps, ProgressRootState, ProgressStatus } from './types.js';
 
+	/**
+	 * Groups all parts of the progress bar and provides the task completion status to screen readers.
+	 * Renders a `<div>` element.
+	 *
+	 * Documentation: [Base UI Progress](https://base-ui.com/react/components/progress)
+	 */
 	let {
-		value = null,
-		min = 0,
-		max = 100,
 		format,
 		getAriaValueText,
 		locale,
+		max = 100,
+		min = 0,
+		value,
+		render,
 		class: className,
-		style,
-		id,
 		children,
-		...rest
+		style,
+		ref = $bindable(null),
+		...elementProps
 	}: ProgressRootProps = $props();
 
-	const labelId = useId('progress-label');
+	let labelId = $state<string | undefined>();
 
-	const status: ProgressStatus = $derived(
-		value === null ? 'indeterminate' : value >= max ? 'complete' : 'progressing',
-	);
+	function setLabelId(action: SetStateAction<string | undefined>) {
+		labelId = typeof action === 'function' ? action(labelId) : action;
+	}
 
-	const formattedValue = $derived(
-		value === null ? null : new Intl.NumberFormat(locale, format).format(value),
-	);
+	// `value === null` (or any non-finite value) keeps Progress indeterminate. Otherwise compute a
+	// single clamped value and normalized percentage so completion status, `aria-valuenow`, the
+	// formatted text, the default `aria-valuetext`, and the indicator width all stay in sync for any
+	// `min`/`max` (not just the default 0–100).
+	const computed = $derived.by(() => {
+		let status: ProgressStatus = 'indeterminate';
+		let percentageValue: number | null = null;
+		let clampedValue: number | null = null;
+		let formattedValue = '';
+		let defaultAriaValueText = 'indeterminate progress';
 
-	const ariaValueText = $derived(
-		getAriaValueText?.(formattedValue, value) ?? formattedValue ?? undefined,
-	);
+		if (value != null && Number.isFinite(value)) {
+			const rawPercentage = valueToPercent(value, min, max);
+			percentageValue = clamp(Number.isNaN(rawPercentage) ? 0 : rawPercentage, 0, 100);
+			clampedValue = clamp(value, min, max);
+			status = clampedValue === max ? 'complete' : 'progressing';
+			formattedValue = format
+				? formatNumber(clampedValue, locale, format)
+				: formatNumber(percentageValue / 100, locale, { style: 'percent' });
+			defaultAriaValueText = formattedValue;
+		}
 
-	setContext(PROGRESS_CONTEXT, {
+		return { status, percentageValue, clampedValue, formattedValue, defaultAriaValueText };
+	});
+
+	// Not `state`: a local of that name makes `$state` read as a store.
+	const rootState: ProgressRootState = $derived({ status: computed.status });
+
+	setProgressRootContext({
+		get formattedValue() {
+			return computed.formattedValue;
+		},
+		get percentageValue() {
+			return computed.percentageValue;
+		},
+		setLabelId,
+		get state() {
+			return rootState;
+		},
 		get value() {
 			return value;
 		},
-		get min() {
-			return min;
-		},
-		get max() {
-			return max;
-		},
-		get status() {
-			return status;
-		},
-		get formattedValue() {
-			return formattedValue;
-		},
-		get labelId() {
-			return labelId;
-		},
-	} satisfies ProgressContext);
+	});
 
-	const rootProps: Record<string, unknown> = $derived(
-		mergeProps(rest, {
-			id,
-			role: 'progressbar',
-			class: className,
-			style,
-			'aria-valuemin': min,
-			'aria-valuemax': max,
-			'aria-valuenow': value === null ? undefined : value,
-			'aria-valuetext': ariaValueText,
-			'aria-labelledby': labelId,
-			'data-complete': status === 'complete' ? '' : undefined,
-			'data-indeterminate': status === 'indeterminate' ? '' : undefined,
-			'data-progressing': status === 'progressing' ? '' : undefined,
-		}),
-	);
+	const defaultProps = $derived({
+		'aria-labelledby': labelId,
+		'aria-valuemax': max,
+		'aria-valuemin': min,
+		'aria-valuenow': computed.clampedValue ?? undefined,
+		'aria-valuetext': getAriaValueText
+			? getAriaValueText(computed.formattedValue, value)
+			: computed.defaultAriaValueText,
+		role: 'progressbar',
+	});
+
+	const hiddenStyle = styleToString(visuallyHidden);
 </script>
 
-<div {...rootProps}>
-	{#if children}
-		{@render children()}
-	{/if}
-</div>
+{#snippet content()}
+	{@render children?.()}
+	<!-- force NVDA to read the label https://github.com/mui/base-ui/issues/4184 -->
+	<span role="presentation" style={hiddenStyle}>x</span>
+{/snippet}
+
+<RenderElement
+	tag="div"
+	{render}
+	class={className}
+	{style}
+	state={rootState}
+	bind:ref
+	stateAttributesMapping={progressStateAttributesMapping}
+	props={mergeProps(defaultProps, elementProps)}
+	children={content}
+/>

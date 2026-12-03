@@ -1,27 +1,43 @@
+<!-- Ported from mui/base-ui packages/react/src/progress/label/ProgressLabel.tsx @ v1.9.0 -->
 <script lang="ts">
-	import { getContext } from 'svelte';
-	import { PROGRESS_CONTEXT } from '../internal/context-keys.js';
-	import { legacyMergeProps as mergeProps } from '../internal/legacy-merge-props.js';
-	import type { ProgressContext, ProgressLabelProps } from './types.js';
+	import { useRegisteredLabelId } from '../base/react/utils/useRegisteredLabelId.svelte.js';
+	import { useProgressRootContext } from '../base/react/progress/root/ProgressRootContext.js';
+	import { progressStateAttributesMapping } from '../base/react/progress/root/stateAttributesMapping.js';
+	import { mergeProps } from '../internal/merge-props.js';
+	import RenderElement from '../internal/render-element.svelte';
+	import type { ProgressLabelProps } from './types.js';
 
-	let { class: className, style, id, children, ...rest }: ProgressLabelProps = $props();
+	/**
+	 * An accessible label for the progress bar.
+	 * Renders a `<span>` element.
+	 *
+	 * Documentation: [Base UI Progress](https://base-ui.com/react/components/progress)
+	 */
+	let {
+		render,
+		class: className,
+		style,
+		id: idProp,
+		ref = $bindable(null),
+		children,
+		...elementProps
+	}: ProgressLabelProps = $props();
 
-	const ctx = getContext<ProgressContext>(PROGRESS_CONTEXT);
+	const uid = $props.id();
 
-	const labelProps: Record<string, unknown> = $derived(
-		mergeProps(rest, {
-			id: id ?? ctx.labelId,
-			class: className,
-			style,
-			'data-complete': ctx.status === 'complete' ? '' : undefined,
-			'data-indeterminate': ctx.status === 'indeterminate' ? '' : undefined,
-			'data-progressing': ctx.status === 'progressing' ? '' : undefined,
-		}),
-	);
+	const context = useProgressRootContext();
+
+	const id = useRegisteredLabelId(() => idProp ?? undefined, context.setLabelId, uid);
 </script>
 
-<span {...labelProps}>
-	{#if children}
-		{@render children()}
-	{/if}
-</span>
+<RenderElement
+	tag="span"
+	{render}
+	class={className}
+	{style}
+	state={context.state}
+	bind:ref
+	stateAttributesMapping={progressStateAttributesMapping}
+	props={mergeProps({ id: id(), role: 'presentation' }, elementProps)}
+	{children}
+/>

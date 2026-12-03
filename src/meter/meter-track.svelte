@@ -1,25 +1,34 @@
+<!-- Ported from mui/base-ui packages/react/src/meter/track/MeterTrack.tsx @ v1.9.0 -->
 <script lang="ts">
-	import { getContext } from 'svelte';
-	import { METER_CONTEXT } from '../internal/context-keys.js';
-	import { legacyMergeProps as mergeProps } from '../internal/legacy-merge-props.js';
-	import type { MeterContext, MeterTrackProps } from './types.js';
+	import { EMPTY_OBJECT } from '../base/utils/empty.js';
+	import RenderElement from '../internal/render-element.svelte';
+	import type { MeterTrackProps, MeterTrackState } from './types.js';
 
-	let { class: className, style, children, ...rest }: MeterTrackProps = $props();
+	/**
+	 * Contains the meter indicator and represents the entire range of the meter.
+	 * Renders a `<div>` element.
+	 *
+	 * Documentation: [Base UI Meter](https://base-ui.com/react/components/meter)
+	 */
+	let {
+		render,
+		class: className,
+		style,
+		ref = $bindable(null),
+		children,
+		...elementProps
+	}: MeterTrackProps = $props();
 
-	const ctx = getContext<MeterContext>(METER_CONTEXT);
-
-	const trackProps: Record<string, unknown> = $derived(
-		mergeProps(rest, {
-			class: className,
-			style,
-			'data-complete': ctx.status === 'complete' ? '' : undefined,
-			'data-progressing': ctx.status === 'progressing' ? '' : undefined,
-		}),
-	);
+	const state: MeterTrackState = EMPTY_OBJECT;
 </script>
 
-<div {...trackProps}>
-	{#if children}
-		{@render children()}
-	{/if}
-</div>
+<RenderElement
+	tag="div"
+	{render}
+	class={className}
+	{style}
+	{state}
+	bind:ref
+	props={elementProps}
+	{children}
+/>
