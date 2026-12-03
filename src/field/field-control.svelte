@@ -106,6 +106,10 @@
 			// value back to the parent's binding unless the change was canceled.
 			if (!details.isCanceled) {
 				value = inputValue;
+			} else {
+				// Svelte: the value did not change, so Svelte leaves the typed text in the input.
+				// Put it back to the controlled value, as React's controlled input does.
+				input.value = value == null ? '' : String(value);
 			}
 			return;
 		}
