@@ -80,6 +80,11 @@ for root, _, files in os.walk(os.path.join(ROOT, 'src')):
             continue
         group = sources[0].split('/')[0]
         ported[group][0].update(sources)
+        # A React-port file can also port a utils file further down (usePopupViewport carries
+        # usePreviousValue): it counts with this file's group, whose Svelte lines include it.
+        ported[group][0].update(
+            'utils:' + u for u in re.findall(r'packages/utils/src/([\w\-/.]+\.tsx?)', text)
+        )
         ported[group][1] += lines(path)
 
 print(f"{'ported':22} {'react':>7} {'svelte':>7} ratio")
