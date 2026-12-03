@@ -1,515 +1,257 @@
+<!--
+	Ported from mui/base-ui packages/react/src/field/root/FieldRoot.tsx @ v1.9.0
+	(`FieldRoot` and `FieldRootInner` in one part: the labelable provider is a hook here).
+-->
 <script lang="ts">
-	import { getContext, hasContext, setContext, untrack } from 'svelte';
-	import { useId } from '../internal/controllable.svelte.js';
-	import { FIELD_CONTEXT, FORM_CONTEXT } from '../internal/context-keys.js';
-	import { legacyMergeProps as mergeProps } from '../internal/legacy-merge-props.js';
-	import type { FormContext } from '../form/types.js';
+	import { untrack } from 'svelte';
+	import type { SetStateAction } from '../base/shims/react.js';
+	import { useIsoLayoutEffect } from '../base/utils/useIsoLayoutEffect.svelte.js';
+	import { setFieldRootContext } from '../base/react/internals/field-root-context/FieldRootContext.svelte.js';
 	import {
-		DEFAULT_VALIDITY_FLAGS,
-		type FieldContext,
-		type FieldRootProps,
-		type FieldValidityFlags,
-	} from './types.js';
+		DEFAULT_VALIDITY_STATE,
+		fieldValidityMapping,
+	} from '../base/react/internals/field-constants/constants.js';
+	import { useFieldsetRootContext } from '../base/react/fieldset/root/FieldsetRootContext.js';
+	import { useFormContext } from '../base/react/internals/form-context/FormContext.js';
+	import { useLabelableProvider } from '../base/react/internals/labelable-provider/LabelableProvider.svelte.js';
+	import { useFieldValidation } from '../base/react/field/root/useFieldValidation.svelte.js';
+	import { useFieldControlRegistration } from '../base/react/internals/field-register-control/useFieldControlRegistration.svelte.js';
+	import type { FieldValidityData } from '../base/react/field/root/FieldRoot.js';
+	import RenderElement from '../internal/render-element.svelte';
+	import type { FieldRootProps, FieldRootState } from './types.js';
 
 	let {
-		name,
-		disabled = false,
-		invalid,
-		validate,
-		validationMode = 'onSubmit',
-		validationDebounceTime = 0,
-		dirty: dirtyProp = $bindable(undefined),
-		defaultDirty = false,
-		onDirtyChange,
-		touched: touchedProp = $bindable(undefined),
-		defaultTouched = false,
-		onTouchedChange,
+		render,
 		class: className,
 		style,
-		id = useId('field'),
+		ref = $bindable(null),
+		validate: validateProp,
+		validationDebounceTime = 0,
+		validationMode: validationModeProp,
+		name,
+		disabled: disabledProp = false,
+		invalid: invalidProp,
+		dirty: dirtyProp,
+		touched: touchedProp,
+		actionsRef,
 		children,
-		...rest
+		...elementProps
 	}: FieldRootProps = $props();
 
-	const form = hasContext(FORM_CONTEXT) ? getContext<FormContext>(FORM_CONTEXT) : undefined;
+	const uid = $props.id();
 
-	const controlId = useId('field-control');
-	const labelId = useId('field-label');
-	const descriptionId = useId('field-description');
-	const errorId = useId('field-error');
+	useLabelableProvider(uid);
 
-	let value = $state('');
-	let initialValue = $state<unknown>('');
-	let initialized = $state(false);
-	let touchedUncontrolled = $state(untrack(() => defaultTouched));
-	let dirtyUncontrolled = $state(untrack(() => defaultDirty));
-	const touched = $derived(touchedProp !== undefined ? touchedProp : touchedUncontrolled);
-	const dirty = $derived(dirtyProp !== undefined ? dirtyProp : dirtyUncontrolled);
+	const form = useFormContext();
+	const { submitCountRef } = form;
+
+	const validationMode = $derived(validationModeProp ?? form.validationMode);
+
+	const fieldset = useFieldsetRootContext(true);
+
+	const validate = (value: unknown, formValues: Record<string, unknown>) =>
+		(validateProp || (() => null))(value, formValues);
+
+	const disabled = $derived(fieldset?.disabled || disabledProp);
+
+	let touchedState = $state(false);
+	let dirtyState = $state(false);
+	let filled = $state(false);
 	let focused = $state(false);
-	let validationErrors = $state<string[]>([]);
-	let hasValidated = $state(false);
-	let hasDescription = $state(false);
-	let controlEl = $state<HTMLInputElement | null>(null);
-	let nativeFlags = $state<FieldValidityFlags>({ ...DEFAULT_VALIDITY_FLAGS });
-	/** True while an async `validate` is in flight and we published neutral validity. */
-	let validating = $state(false);
-	let validationCommitId = 0;
-	let validateTimer: ReturnType<typeof setTimeout> | undefined;
+	const focusOwnerRef: { current: unknown } = { current: undefined };
 
-	/** Tracks the message installed by Field and any foreign message it displaced. */
-	let ownedCustomValidity: {
-		el: HTMLInputElement;
-		owned: string;
-		displaced: string;
-	} | null = null;
+	const dirty = $derived(dirtyProp ?? dirtyState);
+	const touched = $derived(touchedProp ?? touchedState);
 
-	const formError = $derived(name && form ? form.getFieldError(name) : undefined);
+	const markedDirtyRef = { current: untrack(() => dirty) };
+	const registeredFieldIdRef: { current: string | undefined } = { current: undefined };
+	let registeredFieldName = $state<string>();
+	const effectiveName = $derived(name ?? registeredFieldName);
 
-	const errors = $derived.by(() => {
-		const list = [...validationErrors];
-		if (formError && !list.includes(formError)) {
-			list.push(formError);
-		}
-		return list;
-	});
-
-	const filled = $derived(value.length > 0);
-
-	const validity = $derived.by((): FieldValidityFlags => {
-		const hasExternalInvalid = invalid === true || Boolean(formError);
-
-		if (validating && !hasExternalInvalid) {
-			// Keep synchronous native failures; otherwise publish neutral while async runs.
-			if (nativeFlags.valid === false && !nativeFlags.customError) {
-				return { ...nativeFlags };
+	useIsoLayoutEffect(
+		() => {
+			if (dirtyProp !== undefined) {
+				markedDirtyRef.current = dirtyProp;
 			}
-			// Keep a prior custom error outside onSubmit mode (blocks UX flicker).
-			if (validationMode !== 'onSubmit' && nativeFlags.customError && nativeFlags.valid === false) {
-				return { ...nativeFlags };
-			}
-			return {
-				...nativeFlags,
-				valid: null,
-			};
-		}
+		},
+		() => [dirtyProp],
+	);
 
-		if (!hasValidated && !hasExternalInvalid) {
-			return {
-				...DEFAULT_VALIDITY_FLAGS,
-				valid: invalid === false ? true : null,
-			};
-		}
-
-		const flags: FieldValidityFlags = { ...nativeFlags };
-		if (hasExternalInvalid) {
-			flags.valid = false;
-		} else if (invalid === false && flags.valid !== false) {
-			flags.valid = true;
-		} else if (!hasValidated) {
-			flags.valid = false;
-		}
-		return flags;
-	});
-
-	const valid = $derived(validity.valid);
-
-	function readNativeFlags(element: HTMLInputElement): FieldValidityFlags {
-		const { validity: v } = element;
-		return {
-			badInput: v.badInput,
-			customError: v.customError,
-			patternMismatch: v.patternMismatch,
-			rangeOverflow: v.rangeOverflow,
-			rangeUnderflow: v.rangeUnderflow,
-			stepMismatch: v.stepMismatch,
-			tooLong: v.tooLong,
-			tooShort: v.tooShort,
-			typeMismatch: v.typeMismatch,
-			valueMissing: v.valueMissing,
-			valid: v.valid,
-		};
+	function apply<T>(action: SetStateAction<T>, prev: T): T {
+		return typeof action === 'function' ? (action as (prev: T) => T)(prev) : action;
 	}
 
-	function setOwnedCustomValidity(element: HTMLInputElement, message: string): void {
-		const displaced = element.validity.customError ? element.validationMessage : '';
-		const owned = message.replace(/\r\n?/g, '\n');
-		element.setCustomValidity(owned);
-		ownedCustomValidity = { el: element, owned, displaced };
-		nativeFlags = readNativeFlags(element);
-	}
-
-	function clearOwnedCustomValidity(): void {
-		const record = ownedCustomValidity;
-		ownedCustomValidity = null;
-		if (!record) return;
-		// Only clear if still Field-owned (or barred so message is unreadable).
-		if (!record.el.willValidate || record.el.validationMessage === record.owned) {
-			record.el.setCustomValidity(record.displaced);
-		}
-	}
-
-	function syncNativeValidity(element: HTMLInputElement): void {
-		nativeFlags = readNativeFlags(element);
-	}
-
-	function setCustomValidity(message: string): void {
-		if (!controlEl) return;
-		if (message) {
-			setOwnedCustomValidity(controlEl, message);
-		} else {
-			clearOwnedCustomValidity();
-			if (controlEl) {
-				nativeFlags = readNativeFlags(controlEl);
-			}
-		}
-	}
-
-	function registerControl(element: HTMLInputElement | null): void {
-		if (controlEl && controlEl !== element) {
-			clearOwnedCustomValidity();
-		}
-		controlEl = element;
-		if (element) {
-			syncNativeValidity(element);
-		} else {
-			nativeFlags = { ...DEFAULT_VALIDITY_FLAGS };
-			// Cancel any in-flight validation when the control unregisters.
-			validationCommitId += 1;
-			validating = false;
-		}
-	}
-
-	function normalizeValidateResult(result: string | string[] | null | undefined): string[] {
-		if (result === null || result === undefined) return [];
-		return Array.isArray(result) ? result.filter(Boolean) : result ? [result] : [];
-	}
-
-	async function runValidate(): Promise<boolean> {
-		validationCommitId += 1;
-		const commitId = validationCommitId;
-		hasValidated = true;
-		const nextErrors: string[] = [];
-
-		// Capture prior custom-error publish before clearing owned messages.
-		const hadPriorCustomError = nativeFlags.customError && nativeFlags.valid === false;
-
-		// Do not read Field's previous message back as a native constraint.
-		clearOwnedCustomValidity();
-
-		if (controlEl) {
-			controlEl.checkValidity();
-			const flags = readNativeFlags(controlEl);
-			nativeFlags = flags;
-			if (!flags.valid) {
-				const message = controlEl.validationMessage;
-				if (message) {
-					nextErrors.push(message);
-				}
-			}
-		} else {
-			nativeFlags = { ...DEFAULT_VALIDITY_FLAGS, valid: true };
-		}
-
-		const nativeInvalid = nativeFlags.valid === false;
-
-		if (validate && !nativeInvalid) {
-			const resultOrPromise = validate(value);
-			const isThenable =
-				typeof resultOrPromise === 'object' &&
-				resultOrPromise !== null &&
-				'then' in resultOrPromise;
-
-			if (isThenable) {
-				const priorErrors = [...validationErrors];
-				const priorFlags = { ...nativeFlags };
-
-				// Publish neutral while awaiting, but keep prior custom error outside onSubmit.
-				if (nativeFlags.valid === false) {
-					validationErrors = nextErrors;
-				} else if (validationMode === 'onSubmit' || !hadPriorCustomError) {
-					validating = true;
-					validationErrors = [];
-				} else {
-					// Restore published custom-error flags for the pending window.
-					nativeFlags = {
-						...priorFlags,
-						customError: true,
-						valid: false,
-					};
-					validationErrors = priorErrors;
-				}
-
-				let result: string | string[] | null;
-				try {
-					result = await resultOrPromise;
-				} catch {
-					validating = false;
-					return false;
-				}
-
-				if (commitId !== validationCommitId) {
-					return false;
-				}
-				validating = false;
-
-				if (controlEl) {
-					controlEl.checkValidity();
-					nativeFlags = readNativeFlags(controlEl);
-				}
-
-				const customMessages = normalizeValidateResult(result);
-				if (customMessages.length > 0) {
-					nextErrors.length = 0;
-					nextErrors.push(...customMessages);
-					const message = customMessages.join('\n');
-					if (controlEl?.willValidate) {
-						setOwnedCustomValidity(controlEl, message);
-						nativeFlags = {
-							...readNativeFlags(controlEl),
-							customError: true,
-							valid: false,
-						};
-					} else {
-						nativeFlags = {
-							...DEFAULT_VALIDITY_FLAGS,
-							customError: true,
-							valid: false,
-						};
-					}
-				} else if (controlEl) {
-					nativeFlags = readNativeFlags(controlEl);
-				}
-			} else {
-				const customMessages = normalizeValidateResult(resultOrPromise);
-				if (customMessages.length > 0) {
-					nextErrors.push(...customMessages);
-					const message = customMessages.join('\n');
-					if (controlEl?.willValidate) {
-						setOwnedCustomValidity(controlEl, message);
-						nativeFlags = {
-							...readNativeFlags(controlEl),
-							customError: true,
-							valid: false,
-						};
-					} else {
-						nativeFlags = {
-							...DEFAULT_VALIDITY_FLAGS,
-							customError: true,
-							valid: false,
-						};
-					}
-				} else if (controlEl) {
-					nativeFlags = readNativeFlags(controlEl);
-				}
-			}
-		} else {
-			validating = false;
-		}
-
-		if (commitId !== validationCommitId) {
-			return false;
-		}
-
-		validationErrors = nextErrors;
-
-		const ok =
-			validationErrors.length === 0 &&
-			!formError &&
-			invalid !== true &&
-			nativeFlags.valid !== false;
-		return ok;
-	}
-
-	function cancelPendingValidation(): void {
-		if (validateTimer) {
-			clearTimeout(validateTimer);
-			validateTimer = undefined;
-		}
-		validationCommitId += 1;
-		validating = false;
-	}
-
-	function scheduleValidate(): void {
-		if (validationDebounceTime > 0) {
-			if (validateTimer) clearTimeout(validateTimer);
-			validationCommitId += 1;
-			validateTimer = setTimeout(() => {
-				void runValidate();
-			}, validationDebounceTime);
-			return;
-		}
-		void runValidate();
-	}
-
-	function setValue(next: string, event?: Event): void {
-		if (!initialized) {
-			initialized = true;
-			initialValue = next;
-			value = next;
-			setDirty(false);
-			return;
-		}
-		value = next;
-		setDirty(next !== initialValue);
-		if (name) form?.clearFieldError(name);
-		if (validationMode === 'onChange' || (validationMode === 'onSubmit' && hasValidated)) {
-			scheduleValidate();
-		}
-		void event;
-	}
-
-	/**
-	 * Sync field state when a controlled control's value prop changes
-	 * (programmatic clears, parent rewrites). Skips the initial mount path
-	 * which goes through setValue via onMount.
-	 */
-	function syncControlledValue(next: string): void {
-		if (!initialized) {
-			initialized = true;
-			initialValue = next;
-			value = next;
-			setDirty(false);
-			return;
-		}
-		if (value === next) return;
-		value = next;
-		setDirty(next !== initialValue);
-		if (name) form?.clearFieldError(name);
-		if (validationMode === 'onChange' || (validationMode === 'onSubmit' && hasValidated)) {
-			scheduleValidate();
-		}
-	}
-
-	function setTouched(next: boolean): void {
-		if (touchedProp !== undefined) {
-			touchedProp = next;
-		} else {
-			touchedUncontrolled = next;
-		}
-		onTouchedChange?.(next);
-		if (next && validationMode === 'onBlur') {
-			void runValidate();
-		}
-	}
-
-	function setFocused(next: boolean): void {
-		focused = next;
-	}
-
-	function setDirty(next: boolean): void {
+	function setDirty(value: SetStateAction<boolean>) {
 		if (dirtyProp !== undefined) {
-			dirtyProp = next;
-		} else {
-			dirtyUncontrolled = next;
+			return;
 		}
-		onDirtyChange?.(next);
+
+		const next = apply(
+			value,
+			untrack(() => dirtyState),
+		);
+		if (next) {
+			markedDirtyRef.current = true;
+		}
+		dirtyState = next;
 	}
 
-	function getDescribedBy(): string | undefined {
-		const ids: string[] = [];
-		if (hasDescription) ids.push(descriptionId);
-		if (valid === false) ids.push(errorId);
-		return ids.length > 0 ? ids.join(' ') : undefined;
+	function setTouched(value: SetStateAction<boolean>) {
+		if (touchedProp !== undefined) {
+			return;
+		}
+		touchedState = apply(
+			value,
+			untrack(() => touchedState),
+		);
 	}
 
-	$effect(() => {
-		if (!form || !name) return;
-		form.registerField(name, { validate: runValidate });
-		return () => {
-			form.unregisterField(name);
-			cancelPendingValidation();
-		};
+	const shouldValidateOnChange = () =>
+		validationMode === 'onChange' || (validationMode === 'onSubmit' && submitCountRef.current > 0);
+
+	const formError = $derived(
+		effectiveName && Object.hasOwn(form.errors, effectiveName) ? form.errors[effectiveName] : null,
+	);
+	const hasFormError = $derived(!!(Array.isArray(formError) ? formError.length : formError));
+	const invalid = $derived(invalidProp === true || hasFormError);
+
+	let validityData = $state.raw<FieldValidityData>({
+		state: DEFAULT_VALIDITY_STATE,
+		error: '',
+		errors: [],
+		value: null,
+		initialValue: null,
 	});
 
-	setContext(FIELD_CONTEXT, {
-		get name() {
-			return name;
+	function setValidityData(value: SetStateAction<FieldValidityData>) {
+		validityData = apply(
+			value,
+			untrack(() => validityData),
+		);
+	}
+
+	// App-controlled invalidity (the `invalid` prop and `<Form>` errors) keeps the field marked
+	// invalid even while disabled. Only computed validity (native constraints and `validate`)
+	// is suppressed when disabled, matching `:disabled` not participating in constraint validation.
+	const valid = $derived(!invalid && (disabled ? null : validityData.state.valid));
+
+	const rootState: FieldRootState = $derived({
+		disabled,
+		touched,
+		dirty,
+		valid,
+		filled,
+		focused,
+	});
+
+	const validation = useFieldValidation({
+		setValidityData,
+		validate,
+		get validityData() {
+			return validityData;
 		},
-		get controlId() {
-			return controlId;
+		get validationDebounceTime() {
+			return validationDebounceTime;
 		},
-		get labelId() {
-			return labelId;
+		get invalid() {
+			return invalid;
 		},
-		get descriptionId() {
-			return descriptionId;
+		markedDirtyRef,
+		get state() {
+			return rootState;
 		},
-		get errorId() {
-			return errorId;
-		},
-		get disabled() {
-			return disabled;
-		},
-		get value() {
-			return value;
-		},
-		get initialValue() {
-			return initialValue;
-		},
-		get touched() {
-			return touched;
-		},
-		get dirty() {
-			return dirty;
-		},
-		get focused() {
-			return focused;
-		},
-		get filled() {
-			return filled;
-		},
-		get valid() {
-			return valid;
-		},
-		get errors() {
-			return errors;
-		},
-		get validity() {
-			return validity;
-		},
+		shouldValidateOnChange,
 		get validationMode() {
 			return validationMode;
 		},
-		setValue,
-		syncControlledValue,
-		setTouched,
-		setFocused,
-		setDirty,
-		registerControl,
-		syncNativeValidity,
-		setCustomValidity,
-		validate: runValidate,
-		getDescribedBy,
-		setHasDescription: (next: boolean) => {
-			hasDescription = next;
-		},
-	} satisfies FieldContext);
+		registeredFieldIdRef,
+	});
 
-	const rootProps: Record<string, unknown> = $derived(
-		mergeProps(rest, {
-			id,
-			class: className,
-			style,
-			'data-disabled': disabled ? '' : undefined,
-			'data-valid': valid === true ? '' : undefined,
-			'data-invalid': valid === false ? '' : undefined,
-			'data-dirty': dirty ? '' : undefined,
-			'data-touched': touched ? '' : undefined,
-			'data-filled': filled ? '' : undefined,
-			'data-focused': focused ? '' : undefined,
-		}),
-	);
+	const [validateFieldControl, registerFieldControl] = useFieldControlRegistration({
+		change: validation.change,
+		commit: validation.commit,
+		get invalid() {
+			return invalid;
+		},
+		markedDirtyRef,
+		get name() {
+			return name;
+		},
+		setRegisteredFieldName(next) {
+			registeredFieldName = next;
+		},
+		registeredFieldIdRef,
+		setValidityData,
+		get validityData() {
+			return validityData;
+		},
+	});
+
+	// `useImperativeHandle(actionsRef, …)`, which also clears the ref on unmount.
+	$effect.pre(() => {
+		const ref = actionsRef;
+		if (!ref) {
+			return undefined;
+		}
+		const actions = { validate: validateFieldControl };
+		ref.current = actions;
+		return () => {
+			// A keyed replacement with an outro installs its actions before this cleanup runs.
+			if (ref.current === actions) {
+				ref.current = null;
+			}
+		};
+	});
+
+	setFieldRootContext({
+		get invalid() {
+			return invalid;
+		},
+		get name() {
+			return effectiveName;
+		},
+		get validityData() {
+			return validityData;
+		},
+		setValidityData,
+		get disabled() {
+			return disabled;
+		},
+		setTouched,
+		setDirty,
+		setFilled(value) {
+			filled = apply(
+				value,
+				untrack(() => filled),
+			);
+		},
+		setFocused(value) {
+			focused = apply(
+				value,
+				untrack(() => focused),
+			);
+		},
+		focusOwnerRef,
+		get validationMode() {
+			return validationMode;
+		},
+		shouldValidateOnChange,
+		get state() {
+			return rootState;
+		},
+		registerFieldControl,
+		validation,
+	});
 </script>
 
-<div {...rootProps} style={typeof rootProps.style === 'string' ? rootProps.style : undefined}>
-	{#if children}
-		{@render children({
-			disabled,
-			touched,
-			dirty,
-			focused,
-			filled,
-			valid,
-		})}
-	{/if}
-</div>
+<RenderElement
+	tag="div"
+	{render}
+	class={className}
+	{style}
+	state={rootState}
+	bind:ref
+	stateAttributesMapping={fieldValidityMapping}
+	props={elementProps}
+	{children}
+/>

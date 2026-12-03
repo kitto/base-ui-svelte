@@ -1,49 +1,49 @@
+<!--
+	Ported from mui/base-ui packages/react/src/field/item/FieldItem.tsx @ v1.9.0
+	Svelte: the labelable provider is a hook, called first so the item's control and label share it.
+-->
 <script lang="ts">
-	import { getContext, hasContext, setContext } from 'svelte';
-	import { FIELD_CONTEXT, FIELD_ITEM_CONTEXT } from '../internal/context-keys.js';
-	import { legacyMergeProps as mergeProps } from '../internal/legacy-merge-props.js';
-	import type { FieldContext, FieldItemContext, FieldItemProps } from './types.js';
+	import { useFieldRootContext } from '../base/react/internals/field-root-context/FieldRootContext.svelte.js';
+	import { fieldValidityMapping } from '../base/react/internals/field-constants/constants.js';
+	import { setFieldItemContext } from '../base/react/field/item/FieldItemContext.js';
+	import { useLabelableProvider } from '../base/react/internals/labelable-provider/LabelableProvider.svelte.js';
+	import RenderElement from '../internal/render-element.svelte';
+	import type { FieldItemProps, FieldItemState } from './types.js';
 
 	let {
-		render = 'div',
-		disabled: disabledProp = false,
+		render,
 		class: className,
 		style,
+		ref = $bindable(null),
+		disabled: disabledProp = false,
 		children,
-		...rest
+		...elementProps
 	}: FieldItemProps = $props();
 
-	const ctx = hasContext(FIELD_CONTEXT) ? getContext<FieldContext>(FIELD_CONTEXT) : undefined;
+	const uid = $props.id();
 
-	const disabled = $derived((ctx?.disabled ?? false) || disabledProp);
+	useLabelableProvider(uid);
 
-	setContext(FIELD_ITEM_CONTEXT, {
+	const field = useFieldRootContext(false);
+
+	const disabled = $derived(Boolean(field.disabled || disabledProp));
+	const state: FieldItemState = $derived({ ...field.state, disabled });
+
+	setFieldItemContext({
 		get disabled() {
 			return disabled;
 		},
-	} satisfies FieldItemContext);
-
-	const mergedProps: Record<string, unknown> = $derived(
-		mergeProps(rest, {
-			class: className,
-			style,
-			'data-disabled': disabled ? '' : undefined,
-			'data-valid': ctx?.valid === true ? '' : undefined,
-			'data-invalid': ctx?.valid === false ? '' : undefined,
-			'data-dirty': ctx?.dirty ? '' : undefined,
-			'data-touched': ctx?.touched ? '' : undefined,
-			'data-filled': ctx?.filled ? '' : undefined,
-			'data-focused': ctx?.focused ? '' : undefined,
-		}),
-	);
+	});
 </script>
 
-<svelte:element
-	this={render}
-	{...mergedProps}
-	style={typeof mergedProps.style === 'string' ? mergedProps.style : undefined}
->
-	{#if children}
-		{@render children()}
-	{/if}
-</svelte:element>
+<RenderElement
+	tag="div"
+	{render}
+	class={className}
+	{style}
+	{state}
+	bind:ref
+	stateAttributesMapping={fieldValidityMapping}
+	props={elementProps}
+	{children}
+/>

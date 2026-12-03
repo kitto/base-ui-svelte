@@ -1,36 +1,61 @@
+<!--
+	Ported from mui/base-ui packages/react/src/field/description/FieldDescription.tsx @ v1.9.0
+-->
 <script lang="ts">
-	import { getContext, onDestroy } from 'svelte';
-	import { FIELD_CONTEXT } from '../internal/context-keys.js';
-	import { legacyMergeProps as mergeProps } from '../internal/legacy-merge-props.js';
-	import type { FieldContext, FieldDescriptionProps } from './types.js';
+	import { useIsoLayoutEffect } from '../base/utils/useIsoLayoutEffect.svelte.js';
+	import { useFieldRootContext } from '../base/react/internals/field-root-context/FieldRootContext.svelte.js';
+	import { useLabelableContext } from '../base/react/internals/labelable-provider/LabelableContext.js';
+	import { registerMessageId } from '../base/react/internals/labelable-provider/registerMessageId.js';
+	import { fieldValidityMapping } from '../base/react/internals/field-constants/constants.js';
+	import { useBaseUiId } from '../base/react/internals/useBaseUiId.js';
+	import { useFieldItemContext } from '../base/react/field/item/FieldItemContext.js';
+	import RenderElement from '../internal/render-element.svelte';
+	import type { FieldDescriptionProps, FieldDescriptionState } from './types.js';
 
-	let { class: className, style, children, ...rest }: FieldDescriptionProps = $props();
+	let {
+		render,
+		class: className,
+		style,
+		ref = $bindable(null),
+		id: idProp,
+		children,
+		...elementProps
+	}: FieldDescriptionProps = $props();
 
-	const ctx = getContext<FieldContext>(FIELD_CONTEXT);
+	const uid = $props.id();
+	const id = $derived(useBaseUiId(idProp ?? undefined, uid));
 
-	ctx.setHasDescription(true);
-	onDestroy(() => {
-		ctx.setHasDescription(false);
+	const fieldRootContext = useFieldRootContext(false);
+	const fieldItemContext = useFieldItemContext();
+	const { setMessageIds } = useLabelableContext();
+
+	const state: FieldDescriptionState = $derived({
+		...fieldRootContext.state,
+		disabled: Boolean(fieldRootContext.disabled || fieldItemContext.disabled),
 	});
 
-	const mergedProps: Record<string, unknown> = $derived(
-		mergeProps(rest, {
-			id: ctx.descriptionId,
-			class: className,
-			style,
-			'data-disabled': ctx.disabled ? '' : undefined,
-			'data-valid': ctx.valid === true ? '' : undefined,
-			'data-invalid': ctx.valid === false ? '' : undefined,
-			'data-dirty': ctx.dirty ? '' : undefined,
-			'data-touched': ctx.touched ? '' : undefined,
-			'data-filled': ctx.filled ? '' : undefined,
-			'data-focused': ctx.focused ? '' : undefined,
-		}),
+	useIsoLayoutEffect(
+		() => {
+			const current = id;
+			if (!current) {
+				return undefined;
+			}
+
+			// Svelte: see registerMessageId for why this is not a plain concat and filter.
+			return registerMessageId(setMessageIds, current);
+		},
+		() => [id, setMessageIds],
 	);
 </script>
 
-<p {...mergedProps} style={typeof mergedProps.style === 'string' ? mergedProps.style : undefined}>
-	{#if children}
-		{@render children()}
-	{/if}
-</p>
+<RenderElement
+	tag="p"
+	{render}
+	class={className}
+	{style}
+	{state}
+	bind:ref
+	stateAttributesMapping={fieldValidityMapping}
+	props={{ id, ...elementProps }}
+	{children}
+/>

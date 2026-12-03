@@ -24,3 +24,13 @@ The API parity script reads this file.
 - `Menu.Root` `children` is a snippet that receives `{ payload }`, in place of Base UI's payload render function.
 - `createHandle` is also exported at the module root as an alias of `createMenuHandle`. `Menu.createHandle` is unchanged.
 - Not exported yet: `Menu.FilterProvider`, `Menu.Input`, `Menu.List`, `Menu.Clear`, `Menu.Empty`, `Menu.useFilter`. Pending the filter port.
+
+## Field
+
+- `Field.Control` `value` is bindable (PORTING.md). A controlled control writes the typed value back to the prop unless `onValueChange` cancels the change; Base UI leaves the prop to the parent. A binding that starts `undefined` leaves the control uncontrolled, as `value={undefined}` does in Base UI, so typing does not write to it; start the bound variable at `''`.
+- `Field.Error` `children` is a snippet that replaces the message. Without it the part renders the message, or a `<ul>` when there are several, as Base UI's default children do.
+- `Field.Validity` `children` is a snippet that receives the validity state, in place of Base UI's render function child.
+
+## Form
+
+- `onSubmit` is the DOM `onsubmit` prop and `noValidate` is `novalidate`. Svelte's event and attribute names. `onFormSubmit` keeps Base UI's name and signature.

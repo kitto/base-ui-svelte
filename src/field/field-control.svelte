@@ -1,135 +1,209 @@
+<!--
+	Ported from mui/base-ui packages/react/src/field/control/FieldControl.tsx @ v1.9.0
+-->
 <script lang="ts">
-	import { getContext, onMount } from 'svelte';
-	import { FIELD_CONTEXT } from '../internal/context-keys.js';
-	import { legacyMergeProps as mergeProps } from '../internal/legacy-merge-props.js';
-	import type { FieldContext, FieldControlProps } from './types.js';
+	import { useIsoLayoutEffect } from '../base/utils/useIsoLayoutEffect.svelte.js';
+	import { useTimeout } from '../base/utils/useTimeout.js';
+	import { useFieldRootContext } from '../base/react/internals/field-root-context/FieldRootContext.svelte.js';
+	import { useSetFieldFocused } from '../base/react/internals/field-root-context/useSetFieldFocused.svelte.js';
+	import { useRegisterFieldControl } from '../base/react/internals/field-register-control/useRegisterFieldControl.svelte.js';
+	import { useFormContext } from '../base/react/internals/form-context/FormContext.js';
+	import { useLabelableContext } from '../base/react/internals/labelable-provider/LabelableContext.js';
+	import { useLabelableId } from '../base/react/internals/labelable-provider/useLabelableId.svelte.js';
+	import { fieldValidityMapping } from '../base/react/internals/field-constants/constants.js';
+	import { useValueChanged } from '../base/react/internals/useValueChanged.svelte.js';
+	import { createChangeEventDetails } from '../base/react/internals/createBaseUIEventDetails.js';
+	import { REASONS } from '../base/react/internals/reasons.js';
+	import { mergeProps } from '../internal/merge-props.js';
+	import RenderElement from '../internal/render-element.svelte';
+	import type { FieldControlProps, FieldControlState } from './types.js';
 
 	let {
-		disabled,
-		value = $bindable(undefined),
-		defaultValue = '',
-		onValueChange,
+		render,
 		class: className,
 		style,
-		...rest
+		ref = $bindable(null),
+		id: idProp,
+		name: nameProp,
+		value = $bindable(),
+		disabled: disabledProp = false,
+		onValueChange,
+		defaultValue,
+		children,
+		...elementProps
 	}: FieldControlProps = $props();
 
-	const ctx = getContext<FieldContext>(FIELD_CONTEXT);
+	const uid = $props.id();
 
-	let inputEl = $state<HTMLInputElement | undefined>(undefined);
-	let uncontrolled = $state<string | undefined>(undefined);
+	const field = useFieldRootContext();
+	const { setTouched, setDirty, setFilled, validation } = field;
+	const { clearErrors, elementRef: formElementRef, submitCountRef } = useFormContext();
+
+	const disabled = $derived(Boolean(field.disabled || disabledProp));
+	const name = $derived(field.name ?? nameProp ?? undefined);
+
+	const state: FieldControlState = $derived({
+		...field.state,
+		disabled,
+	});
+
+	const labelable = useLabelableContext();
+
+	const id = useLabelableId(() => ({ id: idProp }), uid);
+
 	const isControlled = $derived(value !== undefined);
-	const currentValue = $derived(
-		isControlled ? String(value ?? '') : (uncontrolled ?? defaultValue),
+	// The DOM value is always a string, so dirty comparisons must serialize the controlled value.
+	const serializedValue = $derived(value == null ? undefined : String(value));
+
+	const getValueFromInput = () => validation.inputRef.current?.value;
+
+	useRegisterFieldControl(validation.inputRef, () => ({
+		id: id(),
+		value: serializedValue,
+		getFormValueOverride: getValueFromInput,
+		enabled: !disabled,
+		name: nameProp ?? undefined,
+	}));
+
+	useIsoLayoutEffect(
+		() => {
+			const currentValue = serializedValue ?? validation.inputRef.current?.value;
+			if (currentValue !== undefined) {
+				setFilled(currentValue !== '');
+			}
+		},
+		() => [serializedValue, defaultValue],
 	);
-	const isDisabled = $derived(Boolean(disabled || ctx.disabled));
 
-	/** Tracks previous controlled value to detect prop-driven changes. */
-	let previousControlled: string | undefined = undefined;
-	let mounted = $state(false);
+	useValueChanged(
+		() => serializedValue,
+		() => {
+			if (serializedValue === undefined) {
+				return;
+			}
 
-	onMount(() => {
-		ctx.setValue(currentValue);
-		if (inputEl) {
-			ctx.registerControl(inputEl);
-			ctx.syncNativeValidity(inputEl);
-		}
+			clearErrors(name);
+			setDirty(serializedValue !== (field.validityData.initialValue ?? ''));
+
+			validation.change(serializedValue);
+		},
+	);
+
+	const inputRef: { current: HTMLElement | null } = { current: null };
+	const setFocused = useSetFieldFocused(() => disabled, inputRef);
+	const enterValidationTimeout = useTimeout();
+
+	function handleInput(event: Event) {
+		const input = event.currentTarget as HTMLInputElement;
+		const inputValue = input.value;
+		const details = createChangeEventDetails(REASONS.none, event);
+		onValueChange?.(inputValue, details);
+
+		// Controlled values sync from the `value` prop instead, so that a value the consumer
+		// rejects or rewrites never reaches the field state.
 		if (isControlled) {
-			previousControlled = currentValue;
-		}
-		mounted = true;
-		return () => {
-			ctx.registerControl(null);
-		};
-	});
-
-	// Sync field state when the controlled value prop changes (programmatic clears, etc.).
-	$effect(() => {
-		if (!mounted || !isControlled) return;
-		const next = currentValue;
-		if (previousControlled === undefined) {
-			previousControlled = next;
+			// DIVERGENCE: `value` is bindable (PORTING.md), so a controlled control writes the new
+			// value back to the parent's binding unless the change was canceled.
+			if (!details.isCanceled) {
+				value = inputValue;
+			} else {
+				// Svelte: the value did not change, so Svelte leaves the typed text in the input.
+				// Put it back to the controlled value, as React's controlled input does.
+				input.value = value == null ? '' : String(value);
+			}
 			return;
 		}
-		if (previousControlled === next) return;
-		previousControlled = next;
-		ctx.syncControlledValue(next);
-	});
 
-	function commit(next: string, event: Event): void {
-		if (isControlled) {
-			value = next;
-			// Controlled: wait for the prop to settle via syncControlledValue.
-			// Still notify the consumer immediately.
-			onValueChange?.(next, event);
-			return;
+		// `validation.change` reads `markedDirtyRef`, so update dirty before validating.
+		setDirty(inputValue !== (field.validityData.initialValue ?? ''));
+		setFilled(inputValue !== '');
+
+		// Workaround for https://github.com/react/react/issues/9023
+		if (!event.defaultPrevented && !details.isCanceled) {
+			clearErrors(name);
+			validation.change(inputValue);
 		}
-		uncontrolled = next;
-		ctx.setValue(next, event);
-		onValueChange?.(next, event);
 	}
 
-	function syncFromEvent(event: Event): void {
+	function handleBlur(event: FocusEvent) {
+		setTouched(true);
+		setFocused(false);
+
+		if (field.validationMode === 'onBlur') {
+			const inputValue = (event.currentTarget as HTMLInputElement).value;
+			validation.commit(inputValue);
+
+			if (isControlled) {
+				const initialValue = field.validityData.initialValue;
+				// Controlled blur handlers can normalize the value before this microtask runs.
+				// A rewrite back to the initial value is a programmatic reset: the field looks
+				// pristine, so committing it would only surface `valueMissing` noise.
+				queueMicrotask(() => {
+					const nextValue = validation.inputRef.current?.value;
+					if (
+						nextValue !== undefined &&
+						nextValue !== inputValue &&
+						nextValue !== (initialValue ?? '')
+					) {
+						validation.commit(nextValue);
+					}
+				});
+			}
+		}
+	}
+
+	function handleKeyDown(event: KeyboardEvent) {
 		const target = event.currentTarget as HTMLInputElement;
-		ctx.syncNativeValidity(target);
-	}
+		if (target.tagName === 'INPUT' && event.key === 'Enter') {
+			setTouched(true);
+			const currentValue = target.value;
+			const form = target.form;
+			if (form && form === formElementRef.current && !event.defaultPrevented) {
+				const input = target;
+				const submitCount = submitCountRef.current;
 
-	function onBlur(event: FocusEvent): void {
-		ctx.setFocused(false);
-		ctx.setTouched(true);
-		syncFromEvent(event);
-
-		// After blur validation, if controlled consumer normalized the value,
-		// re-sync from the DOM when it differs from the blur-time value and
-		// is not a reset back to the initial value.
-		if (isControlled && inputEl) {
-			const blurValue = inputEl.value;
-			queueMicrotask(() => {
-				if (!inputEl) return;
-				const domValue = inputEl.value;
-				if (domValue === blurValue) return;
-				if (domValue === String(ctx.initialValue ?? '')) return;
-				ctx.syncControlledValue(domValue);
-			});
+				// Implicit submission runs after keydown. Fall back unless Form handles it first.
+				enterValidationTimeout.start(0, () => {
+					if (submitCountRef.current === submitCount) {
+						validation.commit(input.value);
+					}
+				});
+			} else {
+				validation.commit(currentValue);
+			}
 		}
 	}
 
-	const mergedProps: Record<string, unknown> = $derived(
-		mergeProps(rest, {
-			id: ctx.controlId,
-			name: ctx.name,
-			class: className,
-			style,
-			value: currentValue,
-			disabled: isDisabled || undefined,
-			'aria-invalid': ctx.valid === false ? true : undefined,
-			'aria-describedby': ctx.getDescribedBy(),
-			'data-disabled': isDisabled ? '' : undefined,
-			'data-valid': ctx.valid === true ? '' : undefined,
-			'data-invalid': ctx.valid === false ? '' : undefined,
-			'data-dirty': ctx.dirty ? '' : undefined,
-			'data-touched': ctx.touched ? '' : undefined,
-			'data-filled': ctx.filled ? '' : undefined,
-			'data-focused': ctx.focused ? '' : undefined,
-			oninput: (event: Event) => {
-				if (isDisabled) return;
-				const target = event.currentTarget as HTMLInputElement;
-				commit(target.value, event);
-				ctx.syncNativeValidity(target);
+	const controlProps = $derived(
+		mergeProps(
+			{
+				id: id(),
+				disabled,
+				name,
+				'aria-labelledby': labelable.labelId,
+				...(isControlled ? { value } : { defaultValue }),
+				oninput: handleInput,
+				onfocus() {
+					setFocused(true);
+				},
+				onblur: handleBlur,
+				onkeydown: handleKeyDown,
 			},
-			onchange: (event: Event) => {
-				syncFromEvent(event);
-			},
-			onfocus: () => {
-				ctx.setFocused(true);
-			},
-			onblur: onBlur,
-		}),
+			elementProps,
+			(merged: Record<string | symbol, unknown>) => validation.getValidationProps(disabled, merged),
+		),
 	);
 </script>
 
-<input
-	bind:this={inputEl}
-	{...mergedProps}
-	style={typeof mergedProps.style === 'string' ? mergedProps.style : undefined}
+<RenderElement
+	tag="input"
+	{render}
+	class={className}
+	{style}
+	{state}
+	bind:ref
+	refs={[inputRef, validation.inputRef]}
+	stateAttributesMapping={fieldValidityMapping}
+	props={controlProps}
+	{children}
 />

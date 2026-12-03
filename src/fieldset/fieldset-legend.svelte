@@ -1,29 +1,40 @@
+<!--
+	Ported from mui/base-ui packages/react/src/fieldset/legend/FieldsetLegend.tsx @ v1.9.0
+-->
 <script lang="ts">
-	import { getContext, hasContext } from 'svelte';
-	import { FIELDSET_CONTEXT } from '../internal/context-keys.js';
-	import { legacyMergeProps as mergeProps } from '../internal/legacy-merge-props.js';
-	import type { FieldsetContext, FieldsetLegendProps } from './types.js';
+	import { useFieldsetRootContext } from '../base/react/fieldset/root/FieldsetRootContext.js';
+	import { useRegisteredLabelId } from '../base/react/utils/useRegisteredLabelId.svelte.js';
+	import RenderElement from '../internal/render-element.svelte';
+	import type { FieldsetLegendProps, FieldsetLegendState } from './types.js';
 
-	let { class: className, style, children, ...rest }: FieldsetLegendProps = $props();
+	let {
+		render,
+		class: className,
+		style,
+		ref = $bindable(null),
+		id: idProp,
+		children,
+		...elementProps
+	}: FieldsetLegendProps = $props();
 
-	const ctx = hasContext(FIELDSET_CONTEXT)
-		? getContext<FieldsetContext>(FIELDSET_CONTEXT)
-		: undefined;
+	const uid = $props.id();
 
-	const mergedProps: Record<string, unknown> = $derived(
-		mergeProps(rest, {
-			class: className,
-			style,
-			'data-disabled': ctx?.disabled ? '' : undefined,
-		}),
-	);
+	const fieldset = useFieldsetRootContext();
+
+	const id = useRegisteredLabelId(() => idProp ?? undefined, fieldset.setLegendId, uid);
+
+	const state: FieldsetLegendState = $derived({
+		disabled: fieldset.disabled,
+	});
 </script>
 
-<legend
-	{...mergedProps}
-	style={typeof mergedProps.style === 'string' ? mergedProps.style : undefined}
->
-	{#if children}
-		{@render children()}
-	{/if}
-</legend>
+<RenderElement
+	tag="div"
+	{render}
+	class={className}
+	{style}
+	{state}
+	bind:ref
+	props={{ id: id(), ...elementProps }}
+	{children}
+/>

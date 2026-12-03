@@ -1,152 +1,117 @@
+// Public types for Field, following Base UI 1.9's `Field.*.Props` and `Field.*.State`.
+// Svelte differences are listed in .upstream/DIVERGENCES.md.
 import type { Snippet } from 'svelte';
 import type { HTMLAttributes, HTMLInputAttributes, HTMLLabelAttributes } from 'svelte/elements';
+import type { BaseUIComponentProps } from '../internal/render.js';
+import type {
+	FieldRootActions,
+	FieldRootOwnProps,
+	FieldRootState,
+	FieldValidityData,
+} from '../base/react/field/root/FieldRoot.js';
+import type { BaseUIChangeEventDetails } from '../base/react/internals/createBaseUIEventDetails.js';
+import type { REASONS } from '../base/react/internals/reasons.js';
+import type { TransitionStatus } from '../base/react/internals/useTransitionStatus.svelte.js';
 
-export type FieldValidationMode = 'onSubmit' | 'onBlur' | 'onChange';
+export type { FieldRootActions, FieldRootState, FieldValidityData };
 
-/** Mirrors `ValidityState` flags plus nullable `valid` before first validation. */
-export type FieldValidityFlags = {
-	badInput: boolean;
-	customError: boolean;
-	patternMismatch: boolean;
-	rangeOverflow: boolean;
-	rangeUnderflow: boolean;
-	stepMismatch: boolean;
-	tooLong: boolean;
-	tooShort: boolean;
-	typeMismatch: boolean;
-	valueMissing: boolean;
-	valid: boolean | null;
-};
+type ElementAttributes<El extends HTMLElement, Attrs = HTMLAttributes<El>> = Omit<
+	Attrs,
+	'class' | 'style' | 'children'
+>;
 
-export type FieldTransitionStatus = 'starting' | 'ending' | 'idle' | undefined;
+export interface FieldRootProps
+	extends
+		Omit<ElementAttributes<HTMLDivElement>, keyof FieldRootOwnProps>,
+		FieldRootOwnProps,
+		BaseUIComponentProps<FieldRootState, HTMLDivElement> {
+	children?: Snippet | undefined;
+}
 
-/** Base UI `Field.Validity` state shape. */
-export type FieldValidityState = {
-	readonly validity: FieldValidityFlags;
-	readonly transitionStatus: FieldTransitionStatus;
-	readonly errors: string[];
-	readonly value: unknown;
-	readonly error: string;
-	readonly initialValue: unknown;
-};
+export interface FieldLabelState extends FieldRootState {}
 
-export type FieldErrorMatch = boolean | keyof ValidityState;
-
-export type FieldItemContext = {
-	readonly disabled: boolean;
-};
-
-export type FieldContext = {
-	readonly name: string | undefined;
-	readonly controlId: string;
-	readonly labelId: string;
-	readonly descriptionId: string;
-	readonly errorId: string;
-	readonly disabled: boolean;
-	readonly value: string;
-	readonly initialValue: unknown;
-	readonly touched: boolean;
-	readonly dirty: boolean;
-	readonly focused: boolean;
-	readonly filled: boolean;
-	readonly valid: boolean | null;
-	readonly errors: string[];
-	readonly validity: FieldValidityFlags;
-	readonly validationMode: FieldValidationMode;
-	setValue: (value: string, event?: Event) => void;
-	/** Sync field state when a controlled control's value prop changes. */
-	syncControlledValue: (value: string) => void;
-	setTouched: (touched: boolean) => void;
-	setFocused: (focused: boolean) => void;
-	setDirty: (dirty: boolean) => void;
-	registerControl: (element: HTMLInputElement | null) => void;
-	syncNativeValidity: (element: HTMLInputElement) => void;
-	setCustomValidity: (message: string) => void;
-	validate: () => Promise<boolean>;
-	getDescribedBy: () => string | undefined;
-	setHasDescription: (next: boolean) => void;
-};
-
-export type FieldRootProps = Omit<HTMLAttributes<HTMLDivElement>, 'children'> & {
-	name?: string | undefined;
-	disabled?: boolean;
-	invalid?: boolean | undefined;
-	validate?:
-		| ((value: string) => string | string[] | null | Promise<string | string[] | null>)
-		| undefined;
-	validationMode?: FieldValidationMode;
-	/** Debounce (ms) before running `validate` on change. @default 0 */
-	validationDebounceTime?: number;
-	dirty?: boolean | undefined;
-	defaultDirty?: boolean;
-	onDirtyChange?: ((dirty: boolean) => void) | undefined;
-	touched?: boolean | undefined;
-	defaultTouched?: boolean;
-	onTouchedChange?: ((touched: boolean) => void) | undefined;
-	children?: Snippet<
-		[
-			{
-				disabled: boolean;
-				touched: boolean;
-				dirty: boolean;
-				focused: boolean;
-				filled: boolean;
-				valid: boolean | null;
-			},
-		]
-	>;
-};
-
-export type FieldLabelProps = Omit<HTMLLabelAttributes, 'children'> & {
-	/** When false, render a `span` instead of a native `label`. @default true */
-	nativeLabel?: boolean;
-	children?: Snippet;
-};
-
-export type FieldControlProps = Omit<
-	HTMLInputAttributes,
-	'children' | 'disabled' | 'value' | 'name'
-> & {
-	disabled?: boolean | undefined;
-	value?: string | undefined;
-	defaultValue?: string;
-	onValueChange?: ((value: string, event: Event) => void) | undefined;
-	children?: Snippet;
-};
-
-export type FieldDescriptionProps = Omit<HTMLAttributes<HTMLParagraphElement>, 'children'> & {
-	children?: Snippet;
-};
-
-export type FieldErrorProps = Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'match'> & {
+export interface FieldLabelProps
+	extends
+		ElementAttributes<HTMLLabelElement, HTMLLabelAttributes>,
+		BaseUIComponentProps<FieldLabelState, HTMLElement> {
+	children?: Snippet | undefined;
 	/**
-	 * When `true`, always show. When a `ValidityState` key, show when that flag is true.
-	 * When omitted, show when the field is invalid (or has a form error).
+	 * Whether the component renders a native `<label>` element when replacing it via the `render` prop.
+	 * Set to `false` if the rendered element is not a label (for example, `<div>`).
+	 *
+	 * This is useful to avoid inheriting label behaviors on `<button>` controls (such as `<Select.Trigger>` and `<Combobox.Trigger>`), including avoiding `:hover` on the button when hovering the label, and preventing clicks on the label from firing on the button.
+	 * @default true
 	 */
-	match?: FieldErrorMatch | undefined;
-	children?: Snippet<[{ error: string }]>;
-};
+	nativeLabel?: boolean | undefined;
+}
 
-export type FieldItemProps = Omit<HTMLAttributes<HTMLDivElement>, 'children'> & {
-	render?: string;
-	disabled?: boolean;
-	children?: Snippet;
-};
+export interface FieldControlState extends FieldRootState {}
 
-export type FieldValidityProps = {
-	children: Snippet<[FieldValidityState]>;
-};
+export type FieldControlChangeEventReason = typeof REASONS.none;
+export type FieldControlChangeEventDetails =
+	BaseUIChangeEventDetails<FieldControlChangeEventReason>;
 
-export const DEFAULT_VALIDITY_FLAGS: FieldValidityFlags = {
-	badInput: false,
-	customError: false,
-	patternMismatch: false,
-	rangeOverflow: false,
-	rangeUnderflow: false,
-	stepMismatch: false,
-	tooLong: false,
-	tooShort: false,
-	typeMismatch: false,
-	valueMissing: false,
-	valid: null,
-};
+export interface FieldControlProps
+	extends
+		Omit<ElementAttributes<HTMLInputElement, HTMLInputAttributes>, 'value' | 'defaultValue'>,
+		BaseUIComponentProps<FieldControlState, HTMLElement> {
+	children?: Snippet | undefined;
+	/**
+	 * Callback fired when the `value` changes. Use when controlled.
+	 */
+	onValueChange?:
+		| ((value: string, eventDetails: FieldControlChangeEventDetails) => void)
+		| undefined;
+	/** The value of the input. Use when controlled. Bindable. */
+	value?: string | number | readonly string[] | null | undefined;
+	/** The default value of the input. Use when uncontrolled. */
+	defaultValue?: string | number | readonly string[] | null | undefined;
+}
+
+export interface FieldDescriptionState extends FieldRootState {}
+
+export interface FieldDescriptionProps
+	extends
+		ElementAttributes<HTMLParagraphElement>,
+		BaseUIComponentProps<FieldDescriptionState, HTMLParagraphElement> {
+	children?: Snippet | undefined;
+}
+
+export interface FieldErrorState extends FieldRootState {
+	transitionStatus: TransitionStatus;
+}
+
+export interface FieldErrorProps
+	extends ElementAttributes<HTMLDivElement>, BaseUIComponentProps<FieldErrorState, HTMLDivElement> {
+	children?: Snippet | undefined;
+	/**
+	 * Determines whether to show the error message according to the field's
+	 * [ValidityState](https://developer.mozilla.org/en-US/docs/Web/API/ValidityState).
+	 * Specifying `true` will always show the error message, and lets external libraries
+	 * control the visibility.
+	 */
+	match?: boolean | keyof ValidityState | undefined;
+}
+
+export interface FieldItemState extends FieldRootState {}
+
+export interface FieldItemProps
+	extends ElementAttributes<HTMLDivElement>, BaseUIComponentProps<FieldItemState, HTMLDivElement> {
+	children?: Snippet | undefined;
+	/**
+	 * Whether the wrapped control should ignore user interaction.
+	 * The `disabled` prop on `<Field.Root>` takes precedence over this.
+	 * @default false
+	 */
+	disabled?: boolean | undefined;
+}
+
+export interface FieldValidityState extends Omit<FieldValidityData, 'state'> {
+	validity: FieldValidityData['state'];
+	transitionStatus: TransitionStatus;
+}
+
+export interface FieldValidityProps {
+	/** Receives the field's validity state. */
+	children: Snippet<[state: FieldValidityState]>;
+}
