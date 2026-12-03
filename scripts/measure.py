@@ -58,8 +58,13 @@ for root, _, files in os.walk(os.path.join(ROOT, 'src')):
             continue
         path = os.path.join(root, f)
         text = open(path, encoding='utf-8').read()
-        sources = COUNTERPARTS.get(os.path.relpath(path, ROOT)) or re.findall(
-            r'packages/react/src/([\w\-/.]+\.tsx?)', text[:600]
+        # The header names the file, and so does a `Ported from` line further down where a file
+        # ports a second one after its own code (render.ts and getStateAttributesProps).
+        sources = COUNTERPARTS.get(os.path.relpath(path, ROOT)) or list(
+            dict.fromkeys(
+                re.findall(r'packages/react/src/([\w\-/.]+\.tsx?)', text[:600])
+                + re.findall(r'Ported from mui/base-ui packages/react/src/([\w\-/.]+\.tsx?)', text)
+            )
         )
         if not sources:
             utils = re.findall(r'packages/utils/src/([\w\-/.]+\.tsx?)', text[:600])
