@@ -1,4 +1,4 @@
-# @kitto/base-ui-svelte
+# @mattpilott/base-ui-svelte
 
 Svelte 5 port of Base UI (`mui/base-ui`). Base UI's React source and tests at the version in
 `.upstream/state.json` (`targetBaseUiVersion` until the first sync) are the spec. Agents port,

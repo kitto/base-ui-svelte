@@ -1,0 +1,131 @@
+name: Publish
+
+# Publishes @mattpilott/base-ui-svelte to npm. Push a tag that matches package.json's version
+# (v0.1.0 for 0.1.0), or run it by hand from the Actions tab on main.
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+# One run per ref at a time. A shared group keeps only one pending run, so a third tag pushed
+# while two wait would replace the second; each tag gets its own group instead.
+concurrency:
+  group: publish-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  # npm provenance and trusted publishing sign with the workflow's OIDC token.
+  id-token: write
+
+jobs:
+  verify:
+    name: Verify
+    # A manual run publishes whatever ref it was started from, so only main may publish by hand.
+    if: github.event_name != 'workflow_dispatch' || github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      # Only what was merged is released: a tag on a branch that never reached main fails here.
+      - name: Commit is on main
+        run: git merge-base --is-ancestor "$GITHUB_SHA" origin/main
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: pnpm
+          # No registry-url: setup-node would write an auth entry that an empty token fills,
+          # and an empty token stops npm from trying trusted publishing (OIDC).
+      - run: pnpm install --frozen-lockfile
+      - name: Tag matches package.json
+        if: github.ref_type == 'tag'
+        run: test "v$(node -p "require('./package.json').version")" = "${GITHUB_REF_NAME}"
+      - run: pnpm check
+      - run: pnpm test
+      # What ships has to pass in real Chromium too, as CI's browser job checks.
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm test:browser
+      - run: pnpm build
+      - run: pnpm publint
+
+  publish:
+    name: Publish to npm
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # One publish at a time across all tags, so the `latest` check below can't race: with two tags
+    # pushed close together, an older version finishing second would otherwise become `latest`.
+    # A shared group keeps one pending job, so a third tag pushed while two wait cancels the middle
+    # one's publish; re-run that job from the Actions tab. Verification above stays per tag.
+    concurrency:
+      group: npm-publish
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: pnpm
+          # No registry-url, as above.
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      # Trusted publishing (OIDC, no token) needs npm 11.5.1 or later; Node 22 bundles npm 10.
+      - run: npm install -g npm@11.6.2
+      - name: npm publish
+        env:
+          # A granular npm token with write on @mattpilott and 2FA bypass (see the README).
+          # Not needed once trusted publishing is set up for this workflow on npmjs.com; with the
+          # secret deleted, no auth entry is written and npm uses OIDC.
+          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          if [ -n "$NPM_TOKEN" ]; then
+            printf '%s\n' '//registry.npmjs.org/:_authToken=${NPM_TOKEN}' > "$RUNNER_TEMP/.npmrc"
+            export NPM_CONFIG_USERCONFIG="$RUNNER_TEMP/.npmrc"
+          fi
+          # `latest` and `next` only move forward: a stable version above the current `latest`
+          # takes `latest`, a prerelease above the current `next` takes `next`, and anything else
+          # (a backport) goes out as `backport`. A lookup error other than the package not
+          # existing yet stops the publish rather than guessing.
+          version="$(node -p "require('./package.json').version")"
+          if ! tags="$(npm view @mattpilott/base-ui-svelte dist-tags --json 2>"$RUNNER_TEMP/view.err")"; then
+            if grep -q E404 "$RUNNER_TEMP/view.err"; then
+              tags='{}'
+            else
+              cat "$RUNNER_TEMP/view.err" >&2
+              exit 1
+            fi
+          fi
+          tag="$(VERSION="$version" TAGS="$tags" node -e '
+            const v = process.env.VERSION;
+            const tags = JSON.parse(process.env.TAGS || "{}");
+            const parse = (x) => {
+              const [core, pre] = x.split("+")[0].split(/-(.*)/s);
+              return { nums: core.split(".").map(Number), pre: pre ? pre.split(".") : [] };
+            };
+            // Semver precedence: core numbers, then a release above any prerelease of it, then
+            // prerelease identifiers left to right (numeric below alphanumeric).
+            const gt = (x, y) => {
+              const a = parse(x), b = parse(y);
+              for (let i = 0; i < 3; i++) if (a.nums[i] !== b.nums[i]) return a.nums[i] > b.nums[i];
+              if (!a.pre.length || !b.pre.length) return !a.pre.length && b.pre.length > 0;
+              for (let i = 0; i < Math.max(a.pre.length, b.pre.length); i++) {
+                const p = a.pre[i], q = b.pre[i];
+                if (p === undefined) return false;
+                if (q === undefined) return true;
+                if (p === q) continue;
+                const pn = /^\d+$/.test(p), qn = /^\d+$/.test(q);
+                if (pn && qn) return Number(p) > Number(q);
+                if (pn !== qn) return qn;
+                return p > q;
+              }
+              return false;
+            };
+            const name = parse(v).pre.length ? "next" : "latest";
+            console.log(!tags[name] || gt(v, tags[name]) ? name : "backport");
+          ')"
+          echo "Publishing $version (dist-tags: $tags) with tag $tag"
+          npm publish --access public --provenance --tag "$tag"
