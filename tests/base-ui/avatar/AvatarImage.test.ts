@@ -125,9 +125,11 @@ describe('<Avatar.Image />', () => {
 
 	// Ours: a Svelte outro keeps the replaced image mounted after its replacement has loaded.
 	// A real browser, for the outro's element.animate.
-	it.skipIf(isJSDOM)('keeps the root loaded when a replaced image leaves after its replacement', async () => {
-		const { setProps } = await render(
-			svelte`
+	it.skipIf(isJSDOM)(
+		'keeps the root loaded when a replaced image leaves after its replacement',
+		async () => {
+			const { setProps } = await render(
+				svelte`
 				<script lang="ts">
 					import { fly } from 'svelte/transition';
 					let { src } = $props();
@@ -139,13 +141,14 @@ describe('<Avatar.Image />', () => {
 					<Avatar.Fallback>AC</Avatar.Fallback>
 				</Avatar.Root>
 			`,
-			{ props: { src: 'a.png' } },
-		);
-		await waitFor(() => expect(screen.queryByText('AC')).toBe(null));
-		await setProps({ src: 'b.png' });
-		await new Promise((resolve) => setTimeout(resolve, 120));
-		expect(screen.queryByText('AC')).toBe(null);
-	});
+				{ props: { src: 'a.png' } },
+			);
+			await waitFor(() => expect(screen.queryByText('AC')).toBe(null));
+			await setProps({ src: 'b.png' });
+			await new Promise((resolve) => setTimeout(resolve, 120));
+			expect(screen.queryByText('AC')).toBe(null);
+		},
+	);
 
 	it.skipIf(!isJSDOM)('passes native image props to the rendered image', async () => {
 		await render(svelte`
