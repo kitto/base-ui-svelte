@@ -3,7 +3,7 @@
 	import { useId } from '../internal/controllable.svelte.js';
 	import { ACCORDION_CONTEXT, ACCORDION_ITEM_CONTEXT } from '../internal/context-keys.js';
 	import { createPresence } from '../internal/presence.svelte.js';
-	import { mergeProps } from '../internal/merge-props.js';
+	import { legacyMergeProps as mergeProps } from '../internal/legacy-merge-props.js';
 	import type { AccordionContext, AccordionItemContext, AccordionItemProps } from './types.js';
 
 	let {

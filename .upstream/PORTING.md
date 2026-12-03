@@ -73,11 +73,30 @@ A snippet that draws a component can spread everything, `children` included:
 
 - Helpers mirror `@mui/internal-test-utils` and Base UI's `#test-utils` names: `createRenderer`,
   `act`, `fireEvent`, `screen`, `waitFor`, `flushMicrotasks`, `isJSDOM`, `wait`,
-  `describeConformance`, `popupConformanceTests`.
+  `describeConformance`, `popupConformanceTests`, `popupFocusPropsTests`, `dialogRootSharedTests`.
+  Shared suites live in `tests/conformance/` and take components or prop bags, never JSX.
+- `waitFor` drains one 0ms macrotask after it passes, like the React Testing Library wrapper Base
+  UI runs under. A browser event that lands just after the awaited state (a `transitionend` after
+  an animation's `finished` promise) has fired by the time the next line runs.
+- A test fails on any `console.warn` or `console.error` it did not expect, as in Base UI. That
+  includes Svelte's runtime warnings. A test that expects one spies on the console method.
+- Fixture `children` in prop bags is a string or a snippet declared in the inline template
+  (`{#snippet children()}…{/snippet}` then `popupProps={{ children }}`). A React fixture prop that
+  wraps an element (`triggerWrapper={(trigger) => …}`) becomes a snippet that receives the inner
+  snippet and may pass it props.
 - A Base UI test about something React-only (React 17, Server Components, `StrictMode`,
   hydration warnings) is not ported. List it in the file's header comment with the reason.
 - Never weaken an assertion to get a pass. If behaviour differs on purpose, skip with
   `// DIVERGENCE:` and add the line to `DIVERGENCES.md`.
+- A test that needs a module not yet ported at the target version is ported in full and skipped
+  with `// PENDING(<module>):` and a `// oxlint-disable-next-line vitest/no-disabled-tests` line.
+  Porting that module includes unskipping its PENDING tests elsewhere (`grep -rn 'PENDING(menu'`).
+  `PENDING(ssr-harness)` waits on test infrastructure instead: a `renderToString`/`hydrate` helper.
+- Base UI's `*.spec.tsx` type tests go to `tests/types/`, checked by `pnpm check`. Cases that
+  type-check are markup in a `.spec.svelte`; `@ts-expect-error` cases call the component's function
+  type in a `.spec.ts` (`Dialog.Trigger(internals, { handle, payload })`), which infers generics as
+  JSX does. A part that Base UI re-types (`AlertDialog.Trigger`) needs a generic wrapper component:
+  markup only infers generics for components, not for casts.
 
 ## Svelte specifics
 
@@ -86,3 +105,29 @@ A snippet that draws a component can spread everything, `children` included:
 - Context through `setContext`/`getContext` with the symbols in `src/internal/context-keys.ts`;
   expose reactive values through getters.
 - Imports use `.js` extensions.
+
+## Porting hooks and effects
+
+- Hooks are plain functions called during component init. Inputs that change are getters
+  (`useOpenChangeComplete(() => ({ open, ref, onComplete }))`); refs are `{ current }` objects.
+- `useIsoLayoutEffect(effect, getDeps)` keeps Base UI's dependency list: `getDeps` returns the
+  array, the effect body runs untracked. Port the deps array as written.
+- Base UI's `useValueAsRef(x)` is `useValueAsRef(() => x)`. Its `useStableCallback` helpers read
+  such mirrors for the values they need.
+- A closure an effect defers (a microtask, a frame, a listener, a timeout) reads values captured
+  when the effect ran, as React's closures do. Capture them at the top of the effect body. Never
+  read a prop or `$derived` there: after unmount it warns `derived_inert` and can be stale.
+  `FloatingFocusManager.svelte` (`renderValues()`) is the worked example.
+- Effect teardowns see values as they were before the write that triggered them. A teardown that
+  does read-modify-write on shared state must read a plain mirror of the latest value, not the
+  reactive one. `ReactStore` keeps `#latest` for this.
+- A callback that writes `$state` (`version += 1`) can run inside another effect, which would then
+  depend on that state. Wrap the write in `untrack`.
+- Svelte runs a new `{#key}`/`{#if}` branch's effects before the old branch's teardowns, the
+  reverse of React. A cleanup that clears a shared value clears it only if it still holds its own
+  (`useSyncedValueWithCleanup`).
+- React synthetic events bubble through portals along the component tree; DOM events do not.
+  `reactTreeScope.ts` carries the component-tree ancestry through context so a press inside a
+  portaled child still counts as inside its parent popup.
+- `ReactDOM.flushSync` is Svelte's `flushSync`. React's synthetic `click` has no `pointerType`, so
+  code that reads the type uses the one recorded on `pointerdown`.

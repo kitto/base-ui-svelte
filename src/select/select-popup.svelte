@@ -2,7 +2,7 @@
 	import { getContext } from 'svelte';
 	import { SELECT_CONTEXT } from '../internal/context-keys.js';
 	import { createDismiss } from '../internal/dismiss.svelte.js';
-	import { mergeProps } from '../internal/merge-props.js';
+	import { legacyMergeProps as mergeProps } from '../internal/legacy-merge-props.js';
 	import type { SelectContext, SelectPopupProps } from './types.js';
 
 	let { render = 'div', class: className, style, children, ...rest }: SelectPopupProps = $props();

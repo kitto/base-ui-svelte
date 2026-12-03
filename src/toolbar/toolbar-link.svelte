@@ -2,7 +2,7 @@
 	import { getContext, hasContext } from 'svelte';
 	import { useId } from '../internal/controllable.svelte.js';
 	import { DIRECTION_CONTEXT, TOOLBAR_CONTEXT } from '../internal/context-keys.js';
-	import { mergeProps } from '../internal/merge-props.js';
+	import { legacyMergeProps as mergeProps } from '../internal/legacy-merge-props.js';
 	import type { DirectionContext } from '../direction-provider/types.js';
 	import type { ToolbarContext, ToolbarLinkProps } from './types.js';
 

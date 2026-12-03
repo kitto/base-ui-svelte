@@ -3,7 +3,7 @@
 	import { useId } from '../internal/controllable.svelte.js';
 	import { MENUBAR_CONTEXT } from '../internal/context-keys.js';
 	import { createHoverDelay } from '../internal/hover-delay.svelte.js';
-	import { mergeProps } from '../internal/merge-props.js';
+	import { legacyMergeProps as mergeProps } from '../internal/legacy-merge-props.js';
 	import type {
 		MenubarContext,
 		MenubarMenuEntry,

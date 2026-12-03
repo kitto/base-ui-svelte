@@ -2,7 +2,7 @@
 	import { getContext, hasContext, setContext, untrack } from 'svelte';
 	import { useId } from '../internal/controllable.svelte.js';
 	import { FIELD_CONTEXT, FORM_CONTEXT } from '../internal/context-keys.js';
-	import { mergeProps } from '../internal/merge-props.js';
+	import { legacyMergeProps as mergeProps } from '../internal/legacy-merge-props.js';
 	import type { FormContext } from '../form/types.js';
 	import {
 		DEFAULT_VALIDITY_FLAGS,

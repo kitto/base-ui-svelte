@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { getContext } from 'svelte';
 	import { MENU_RADIO_ITEM_CONTEXT } from '../internal/context-keys.js';
-	import { mergeProps } from '../internal/merge-props.js';
+	import { legacyMergeProps as mergeProps } from '../internal/legacy-merge-props.js';
 	import type { MenuRadioItemContext, MenuRadioItemIndicatorProps } from './types.js';
 
 	let { class: className, style, children, ...rest }: MenuRadioItemIndicatorProps = $props();

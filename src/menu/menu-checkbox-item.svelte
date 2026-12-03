@@ -2,7 +2,7 @@
 	import { getContext, setContext } from 'svelte';
 	import { createControllableChecked, useId } from '../internal/controllable.svelte.js';
 	import { MENU_CHECKBOX_ITEM_CONTEXT, MENU_CONTEXT } from '../internal/context-keys.js';
-	import { mergeProps } from '../internal/merge-props.js';
+	import { legacyMergeProps as mergeProps } from '../internal/legacy-merge-props.js';
 	import type { MenuCheckboxItemContext, MenuCheckboxItemProps, MenuContext } from './types.js';
 
 	let {

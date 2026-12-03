@@ -3,7 +3,7 @@
 	import { createControllableOpen, useId } from '../internal/controllable.svelte.js';
 	import { DRAWER_CONTEXT, DRAWER_PROVIDER_CONTEXT } from '../internal/context-keys.js';
 	import { createPresence } from '../internal/presence.svelte.js';
-	import { mergeProps } from '../internal/merge-props.js';
+	import { legacyMergeProps as mergeProps } from '../internal/legacy-merge-props.js';
 	import {
 		applySwipeResistance,
 		axisDelta,

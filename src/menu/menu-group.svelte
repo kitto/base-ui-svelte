@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { getContext, setContext } from 'svelte';
 	import { MENU_CONTEXT, MENU_GROUP_CONTEXT } from '../internal/context-keys.js';
-	import { mergeProps } from '../internal/merge-props.js';
+	import { legacyMergeProps as mergeProps } from '../internal/legacy-merge-props.js';
 	import type { MenuContext, MenuGroupContext, MenuGroupProps } from './types.js';
 
 	let { class: className, style, children, ...rest }: MenuGroupProps = $props();

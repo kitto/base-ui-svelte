@@ -44,9 +44,10 @@ In this cloud container Playwright's Chromium is at `/opt/pw-browsers`; set
 ## Hard rules
 
 - Never skip, loosen or delete a test to get a pass. A test that cannot pass is `it.skip` with a
-  `// DIVERGENCE:` or `// TODO(needs-human):` comment naming why, and is listed in the PR note.
+  `// DIVERGENCE:`, `// PENDING(<module>):` (needs a module not yet ported) or
+  `// TODO(needs-human):` comment naming why, and is listed in the PR note.
 - No API change without a line in `DIVERGENCES.md`.
-- No new runtime dependency without a stated reason in the PR. Runtime deps today: `@floating-ui/dom`.
+- No new runtime dependency without a stated reason in the PR. Runtime deps today: `@floating-ui/dom`, `@floating-ui/utils`, `reselect` (all three are Base UI's own).
 - Runes only. No `export let`, no `on:` directives, no stores for component state.
 - Read the Svelte docs section (Svelte MCP `get-documentation`) for a feature before using it. Where a
   best-practice suggestion conflicts with `PORTING.md`, `PORTING.md` wins: parity comes before idiom.

@@ -22,7 +22,6 @@ export type {
 	AlertDialogTitleProps,
 	AlertDialogDescriptionProps,
 	AlertDialogCloseProps,
-	AlertDialogContext,
 } from './alert-dialog/index.js';
 
 export { Autocomplete } from './autocomplete/index.js';
@@ -144,7 +143,6 @@ export type {
 	DialogTitleProps,
 	DialogDescriptionProps,
 	DialogCloseProps,
-	DialogContext,
 } from './dialog/index.js';
 
 export { DirectionProvider, useDirection } from './direction-provider/index.js';

@@ -3,7 +3,7 @@
 	import { useId } from '../internal/controllable.svelte.js';
 	import { NUMBER_FIELD_CONTEXT } from '../internal/context-keys.js';
 	import { formatNumber } from '../internal/format-number.js';
-	import { mergeProps } from '../internal/merge-props.js';
+	import { legacyMergeProps as mergeProps } from '../internal/legacy-merge-props.js';
 	import { parseNumber } from './utils/parse.js';
 	import type { NumberFieldContext, NumberFieldRootProps } from './types.js';
 

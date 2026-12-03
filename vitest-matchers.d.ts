@@ -4,9 +4,11 @@
 declare module 'vitest' {
 	interface Assertion<T> {
 		toHaveNoViolations(): T;
+		toBeInaccessible(): T;
 	}
 	interface AsymmetricMatchersContaining {
 		toHaveNoViolations(): void;
+		toBeInaccessible(): void;
 	}
 }
 

@@ -29,6 +29,22 @@
 			"plugins": ["vitest"],
 			"env": {
 				"vitest": true
+			},
+			"rules": {
+				"vitest/expect-expect": ["error", { "assertFunctionNames": ["expect", "expect*"] }]
+			}
+		},
+		{
+			"files": ["src/base/**"],
+			"rules": {
+				"no-unused-vars": [
+					"error",
+					{
+						"caughtErrors": "none",
+						"argsIgnorePattern": "^_",
+						"varsIgnorePattern": "^_"
+					}
+				]
 			}
 		}
 	]

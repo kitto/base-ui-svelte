@@ -2,7 +2,7 @@
 	import { setContext } from 'svelte';
 	import { createControllableChecked, useId } from '../internal/controllable.svelte.js';
 	import { SWITCH_CONTEXT } from '../internal/context-keys.js';
-	import { mergeProps } from '../internal/merge-props.js';
+	import { legacyMergeProps as mergeProps } from '../internal/legacy-merge-props.js';
 	import type { SwitchContext, SwitchRootProps } from './types.js';
 
 	let {

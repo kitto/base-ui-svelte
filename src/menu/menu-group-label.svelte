@@ -2,7 +2,7 @@
 	import { getContext } from 'svelte';
 	import { useId } from '../internal/controllable.svelte.js';
 	import { MENU_GROUP_CONTEXT } from '../internal/context-keys.js';
-	import { mergeProps } from '../internal/merge-props.js';
+	import { legacyMergeProps as mergeProps } from '../internal/legacy-merge-props.js';
 	import type { MenuGroupContext, MenuGroupLabelProps } from './types.js';
 
 	let { class: className, style, id: idProp, children, ...rest }: MenuGroupLabelProps = $props();

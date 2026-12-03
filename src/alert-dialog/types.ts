@@ -1,93 +1,74 @@
-import type { Snippet } from 'svelte';
-import type { HTMLAttributes, HTMLButtonAttributes } from 'svelte/elements';
-import type { OpenChangeReason } from '../internal/controllable.svelte.js';
-import type { FocusTarget } from '../internal/focus-trap.svelte.js';
-import type { PopupHandle } from '../internal/popup-handle.js';
-import type { createPresence } from '../internal/presence.svelte.js';
+// Public types for AlertDialog, following Base UI 1.9's `AlertDialog.*.Props` and
+// `AlertDialog.*.State`. Every part other than Root and Trigger is the Dialog part.
+import type { DialogRootProps, DialogRootActions, DialogTriggerProps } from '../dialog/types.js';
+import type { DialogRootChangeEventReason } from '../base/react/dialog/root/DialogRoot.js';
+import type { BaseUIChangeEventDetails } from '../base/react/internals/createBaseUIEventDetails.js';
+import type { AlertDialogHandle } from '../base/react/alert-dialog/handle.js';
 
-export type AlertDialogHandle<Payload = unknown> = PopupHandle<Payload>;
+export type { AlertDialogHandle };
 
-export type AlertDialogModal = boolean | 'trap-focus';
+export interface AlertDialogRootState {}
 
-export type AlertDialogRefs = {
-	trigger: HTMLElement | null;
-	popup: HTMLElement | null;
-};
-
-export type AlertDialogContext = {
-	readonly open: boolean;
-	setOpen(open: boolean, reason: OpenChangeReason): void;
-	readonly modal: AlertDialogModal;
-	readonly disablePointerDismissal: boolean;
-	readonly triggerId: string;
-	readonly titleId: string;
-	readonly descriptionId: string;
-	readonly popupId: string;
-	readonly refs: AlertDialogRefs;
-	readonly presence: ReturnType<typeof createPresence>;
-	readonly payload: unknown;
-};
-
-export type AlertDialogRootProps = Omit<HTMLAttributes<HTMLDivElement>, 'children'> & {
-	open?: boolean | undefined;
-	defaultOpen?: boolean;
-	onOpenChange?: ((open: boolean, eventDetails: { reason: OpenChangeReason }) => void) | undefined;
+export interface AlertDialogRootProps<Payload = unknown> extends Omit<
+	DialogRootProps<Payload>,
+	'modal' | 'disablePointerDismissal' | 'onOpenChange' | 'actionsRef' | 'handle'
+> {
 	/**
-	 * @default true
+	 * Event handler called when the alert dialog is opened or closed.
 	 */
-	modal?: AlertDialogModal;
-	/** @default false */
-	disablePointerDismissal?: boolean;
-	onOpenChangeComplete?: ((open: boolean) => void) | undefined;
-	/** Imperative handle from {@link createHandle}. */
-	handle?: AlertDialogHandle | undefined;
-	children?: Snippet<[{ open: boolean; payload: unknown }]>;
-};
+	onOpenChange?:
+		| ((open: boolean, eventDetails: AlertDialogRootChangeEventDetails) => void)
+		| undefined;
+	/**
+	 * A ref to imperative actions.
+	 * - `unmount`: Ends the closing phase of the alert dialog after an externally controlled closing animation finishes.
+	 * Call `preventUnmountOnClose()` in `onOpenChange` first, otherwise the alert dialog completes closing on its own.
+	 * Whether it leaves the DOM is decided by `keepMounted` on the portal.
+	 * - `close`: Closes the alert dialog imperatively when called.
+	 */
+	actionsRef?: { current: AlertDialogRootActions | null } | undefined;
+	/**
+	 * A handle to associate the alert dialog with a trigger.
+	 * If specified, allows external triggers to control the alert dialog's open state.
+	 * Can be created with the AlertDialog.createHandle() method.
+	 */
+	handle?: AlertDialogHandle<Payload> | undefined;
+}
 
-export type AlertDialogTriggerProps = Omit<HTMLButtonAttributes, 'children' | 'disabled' | 'id'> & {
-	render?: string;
-	disabled?: boolean;
-	id?: string | undefined;
-	/** Same handle as Root — enables triggers outside the Root tree. */
-	handle?: AlertDialogHandle | undefined;
-	/** Optional payload associated when opening via this trigger. */
-	payload?: unknown;
-	children?: Snippet;
-};
+export type AlertDialogRootActions = DialogRootActions;
 
-export type AlertDialogPortalProps = {
-	container?: HTMLElement | string | null;
-	keepMounted?: boolean;
-	children?: Snippet;
-};
+export type AlertDialogRootChangeEventReason = DialogRootChangeEventReason;
+export type AlertDialogRootChangeEventDetails =
+	BaseUIChangeEventDetails<AlertDialogRootChangeEventReason> & {
+		/** Prevents the popup from unmounting until the `unmount` action is called. */
+		preventUnmountOnClose: () => void;
+	};
 
-export type AlertDialogBackdropProps = Omit<HTMLAttributes<HTMLDivElement>, 'children'> & {
-	render?: string;
-	forceRender?: boolean;
-	children?: Snippet;
-};
+export interface AlertDialogTriggerProps<Payload = unknown> extends Omit<
+	DialogTriggerProps<Payload>,
+	'handle'
+> {
+	/**
+	 * A handle to associate the trigger with an alert dialog.
+	 * Can be created with the AlertDialog.createHandle() method.
+	 */
+	handle?: AlertDialogHandle<Payload> | undefined;
+}
 
-export type AlertDialogViewportProps = Omit<HTMLAttributes<HTMLDivElement>, 'children'> & {
-	render?: string;
-	children?: Snippet;
-};
-
-export type AlertDialogPopupProps = Omit<HTMLAttributes<HTMLDivElement>, 'children'> & {
-	render?: string;
-	initialFocus?: FocusTarget;
-	finalFocus?: FocusTarget;
-	children?: Snippet;
-};
-
-export type AlertDialogTitleProps = Omit<HTMLAttributes<HTMLHeadingElement>, 'children'> & {
-	children?: Snippet;
-};
-
-export type AlertDialogDescriptionProps = Omit<HTMLAttributes<HTMLParagraphElement>, 'children'> & {
-	children?: Snippet;
-};
-
-export type AlertDialogCloseProps = Omit<HTMLButtonAttributes, 'children'> & {
-	render?: string;
-	children?: Snippet;
-};
+export type {
+	DialogTriggerState as AlertDialogTriggerState,
+	DialogBackdropProps as AlertDialogBackdropProps,
+	DialogBackdropState as AlertDialogBackdropState,
+	DialogCloseProps as AlertDialogCloseProps,
+	DialogCloseState as AlertDialogCloseState,
+	DialogDescriptionProps as AlertDialogDescriptionProps,
+	DialogDescriptionState as AlertDialogDescriptionState,
+	DialogPopupProps as AlertDialogPopupProps,
+	DialogPopupState as AlertDialogPopupState,
+	DialogPortalProps as AlertDialogPortalProps,
+	DialogPortalState as AlertDialogPortalState,
+	DialogTitleProps as AlertDialogTitleProps,
+	DialogTitleState as AlertDialogTitleState,
+	DialogViewportProps as AlertDialogViewportProps,
+	DialogViewportState as AlertDialogViewportState,
+} from '../dialog/types.js';

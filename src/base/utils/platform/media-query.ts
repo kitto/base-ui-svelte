@@ -1,0 +1,5 @@
+// Ported from mui/base-ui packages/utils/src/platform/media-query.ts @ v1.9.0
+// Check support status at:
+// https://developer.apple.com/library/archive/documentation/AppleApplications/Reference/SafariCSSRef/Articles/StandardCSSProperties.html
+/** CSS `@supports` query matching iOS/iPadOS WebKit browsers. */
+export const iOS = '@supports (-webkit-touch-callout: none)';

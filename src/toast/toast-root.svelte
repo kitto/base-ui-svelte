@@ -2,7 +2,7 @@
 	import { getContext, setContext } from 'svelte';
 	import { TOAST_CONTEXT } from '../internal/context-keys.js';
 	import { createPresence } from '../internal/presence.svelte.js';
-	import { mergeProps } from '../internal/merge-props.js';
+	import { legacyMergeProps as mergeProps } from '../internal/legacy-merge-props.js';
 	import type { ToastContext, ToastRootProps, ToastSwipeDirection } from './types.js';
 
 	let {

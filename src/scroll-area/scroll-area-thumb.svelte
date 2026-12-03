@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { getContext } from 'svelte';
 	import { SCROLL_AREA_CONTEXT } from '../internal/context-keys.js';
-	import { mergeProps } from '../internal/merge-props.js';
+	import { legacyMergeProps as mergeProps } from '../internal/legacy-merge-props.js';
 	import { SCROLLBAR_CONTEXT } from './scrollbar-context.js';
 	import type { ScrollAreaContext, ScrollAreaThumbProps, ScrollbarContext } from './types.js';
 

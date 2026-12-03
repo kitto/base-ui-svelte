@@ -2,7 +2,7 @@
 	import { getContext } from 'svelte';
 	import { PREVIEW_CARD_CONTEXT } from '../internal/context-keys.js';
 	import { createPositioner } from '../internal/floating.svelte.js';
-	import { mergeProps } from '../internal/merge-props.js';
+	import { legacyMergeProps as mergeProps } from '../internal/legacy-merge-props.js';
 	import type { PreviewCardContext, PreviewCardPositionerProps } from './types.js';
 
 	let {

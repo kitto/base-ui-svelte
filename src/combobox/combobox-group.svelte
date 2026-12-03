@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { getContext, setContext } from 'svelte';
 	import { COMBOBOX_CONTEXT, COMBOBOX_GROUP_CONTEXT } from '../internal/context-keys.js';
-	import { mergeProps } from '../internal/merge-props.js';
+	import { legacyMergeProps as mergeProps } from '../internal/legacy-merge-props.js';
 	import type { ComboboxContext, ComboboxGroupContext, ComboboxGroupProps } from './types.js';
 
 	let { class: className, style, children, ...rest }: ComboboxGroupProps = $props();

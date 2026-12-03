@@ -2,7 +2,7 @@
 	import { getContext, setContext } from 'svelte';
 	import { useId } from '../internal/controllable.svelte.js';
 	import { RADIO_CONTEXT, RADIO_GROUP_CONTEXT } from '../internal/context-keys.js';
-	import { mergeProps } from '../internal/merge-props.js';
+	import { legacyMergeProps as mergeProps } from '../internal/legacy-merge-props.js';
 	import type { RadioGroupContext } from '../radio-group/types.js';
 	import type { RadioContext, RadioRootProps } from './types.js';
 

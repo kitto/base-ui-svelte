@@ -1,0 +1,14 @@
+// The `Dialog.*` namespace, as packages/react/src/dialog/index.parts.ts in Base UI.
+export { default as Root } from './dialog-root.svelte';
+export { default as Trigger } from './dialog-trigger.svelte';
+export { default as Portal } from './dialog-portal.svelte';
+export { default as Backdrop } from './dialog-backdrop.svelte';
+export { default as Viewport } from './dialog-viewport.svelte';
+export { default as Popup } from './dialog-popup.svelte';
+export { default as Title } from './dialog-title.svelte';
+export { default as Description } from './dialog-description.svelte';
+export { default as Close } from './dialog-close.svelte';
+export {
+	createDialogHandle as createHandle,
+	DialogHandle as Handle,
+} from '../base/react/dialog/store/DialogHandle.js';

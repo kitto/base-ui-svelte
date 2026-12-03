@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { getContext, hasContext } from 'svelte';
 	import { DRAWER_CONTEXT, DRAWER_VIRTUAL_KEYBOARD_CONTEXT } from '../internal/context-keys.js';
-	import { mergeProps } from '../internal/merge-props.js';
+	import { legacyMergeProps as mergeProps } from '../internal/legacy-merge-props.js';
 	import type {
 		DrawerContext,
 		DrawerViewportProps,

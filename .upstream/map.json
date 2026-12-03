@@ -12,8 +12,8 @@
 			"baseUi": "packages/react/src/alert-dialog",
 			"ours": "src/alert-dialog",
 			"group": "second-20",
-			"status": "snapshot",
-			"baseUiVersion": null
+			"status": "hardening",
+			"baseUiVersion": "1.9.0"
 		},
 		"autocomplete": {
 			"baseUi": "packages/react/src/autocomplete",
@@ -82,8 +82,8 @@
 			"baseUi": "packages/react/src/dialog",
 			"ours": "src/dialog",
 			"group": "first-20",
-			"status": "snapshot",
-			"baseUiVersion": null
+			"status": "hardening",
+			"baseUiVersion": "1.9.0"
 		},
 		"direction-provider": {
 			"baseUi": "packages/react/src/direction-provider",
@@ -145,8 +145,8 @@
 			"baseUi": "packages/react/src/merge-props",
 			"ours": "src/merge-props",
 			"group": "utility",
-			"status": "snapshot",
-			"baseUiVersion": null
+			"status": "proven",
+			"baseUiVersion": "1.9.0"
 		},
 		"meter": {
 			"baseUi": "packages/react/src/meter",

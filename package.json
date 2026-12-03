@@ -241,7 +241,7 @@
 	},
 	"scripts": {
 		"build": "svelte-package -i src -o dist",
-		"check": "svelte-check --tsconfig ./tsconfig.check.json --fail-on-warnings",
+		"check": "svelte-check --tsconfig ./tsconfig.check.json --fail-on-warnings && svelte-check --tsconfig ./tsconfig.spec.json --fail-on-warnings",
 		"test": "vitest run --project unit",
 		"test:browser": "vitest run --project browser",
 		"test:all": "vitest run",
@@ -253,7 +253,9 @@
 		"publint": "publint"
 	},
 	"dependencies": {
-		"@floating-ui/dom": "^1.8.0"
+		"@floating-ui/dom": "^1.8.0",
+		"@floating-ui/utils": "^0.2.12",
+		"reselect": "^5.3.0"
 	},
 	"devDependencies": {
 		"@sveltejs/mcp": "0.1.31",

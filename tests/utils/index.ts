@@ -1,0 +1,192 @@
+// Test helpers that mirror the names Base UI's tests import from `@mui/internal-test-utils`
+// and `#test-utils`, so ported tests read like their source.
+import {
+	fireEvent as baseFireEvent,
+	render as baseRender,
+	screen,
+	waitFor as baseWaitFor,
+	within,
+	type RenderResult,
+} from '@testing-library/svelte';
+import { userEvent } from '@testing-library/user-event';
+import { flushSync, tick, type Component } from 'svelte';
+import { afterEach, beforeEach, vi } from 'vitest';
+
+export { screen, within };
+
+/**
+ * `waitFor`, then a 0ms macrotask, like `@testing-library/react`'s async wrapper that Base UI's
+ * tests run under. Events the browser dispatches after the awaited state (a `transitionend` after
+ * the animation's `finished` promise, for one) have landed when it resolves.
+ */
+export async function waitFor<T>(...args: Parameters<typeof baseWaitFor<T>>): Promise<T> {
+	const result = await baseWaitFor(...args);
+	await new Promise<void>((resolve) => {
+		setTimeout(resolve, 0);
+		if (vi.isFakeTimers()) vi.advanceTimersByTime(0);
+	});
+	return result;
+}
+export { svelte } from './inline.js';
+export { axe, toHaveNoViolations } from './axe.js';
+export { describeConformance } from '../conformance/describeConformance.js';
+export { popupFocusPropsTests } from '../conformance/popupFocusPropsTests.js';
+export { dialogRootSharedTests } from '../conformance/dialogRootSharedTests.js';
+export { popupConformanceTests } from '../conformance/popupConformanceTests.js';
+export { detachedTriggersConformanceTests } from '../conformance/detachedTriggersConformanceTests.js';
+export { enterWithMouse, moveMouse } from './pointer.js';
+
+export const isJSDOM = typeof navigator !== 'undefined' && /jsdom/.test(navigator.userAgent);
+
+/** Settles Svelte: flushes pending effects, then microtasks. */
+export async function flushMicrotasks(): Promise<void> {
+	flushSync();
+	await tick();
+	await Promise.resolve();
+}
+
+/** Runs `callback`, then lets Svelte settle. Mirrors React's `act`. */
+export async function act<T>(callback: () => T | Promise<T>): Promise<T> {
+	const result = await callback();
+	await flushMicrotasks();
+	return result;
+}
+
+export function wait(ms: number): Promise<void> {
+	return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+/** Waits for a single animation frame. */
+export function waitSingleFrame(): Promise<void> {
+	return new Promise((resolve) => {
+		requestAnimationFrame(() => resolve());
+	});
+}
+
+type FireEvent = typeof baseFireEvent;
+
+/** testing-library's fireEvent, flushed so the DOM reflects the event when it returns. */
+export const fireEvent = new Proxy(baseFireEvent, {
+	apply(target, thisArg, args: Parameters<FireEvent>) {
+		const result = Reflect.apply(target, thisArg, args);
+		flushSync();
+		return result;
+	},
+	get(target, key: string) {
+		const value = Reflect.get(target, key);
+		if (typeof value !== 'function') return value;
+		return (...args: unknown[]) => {
+			const result = (value as (...a: unknown[]) => unknown)(...args);
+			flushSync();
+			return result;
+		};
+	},
+}) as unknown as {
+	[K in keyof FireEvent]: (...args: Parameters<FireEvent[K]>) => boolean;
+} & ((...args: Parameters<FireEvent>) => boolean);
+
+export interface Clock {
+	/** Advances fake time and flushes Svelte. */
+	tick(ms: number): Promise<void>;
+	runToLast(): Promise<void>;
+	runAll(): Promise<void>;
+	isReal(): boolean;
+	/** Runs the enclosing `describe` with fake timers. */
+	withFakeTimers(): void;
+	restore(): void;
+}
+
+function createClock(defaultMode: 'fake' | 'real'): Clock {
+	let mode = defaultMode;
+	const install = () =>
+		vi.useFakeTimers({
+			shouldAdvanceTime: false,
+			toFake: [
+				'setTimeout',
+				'clearTimeout',
+				'setInterval',
+				'clearInterval',
+				'Date',
+				'requestAnimationFrame',
+				'cancelAnimationFrame',
+				'performance',
+			],
+		});
+
+	beforeEach(() => {
+		if (mode === 'fake') install();
+	});
+	afterEach(() => {
+		vi.useRealTimers();
+		mode = defaultMode;
+	});
+
+	return {
+		async tick(ms) {
+			await vi.advanceTimersByTimeAsync(ms);
+			await flushMicrotasks();
+		},
+		async runToLast() {
+			await vi.runOnlyPendingTimersAsync();
+			await flushMicrotasks();
+		},
+		async runAll() {
+			await vi.runAllTimersAsync();
+			await flushMicrotasks();
+		},
+		isReal() {
+			return !vi.isFakeTimers();
+		},
+		withFakeTimers() {
+			beforeEach(() => {
+				mode = 'fake';
+				install();
+			});
+		},
+		restore() {
+			vi.useRealTimers();
+		},
+	};
+}
+
+export interface RenderOptions<Props> {
+	props?: Props;
+	container?: HTMLElement;
+}
+
+export type BaseUIRenderResult<Props> = RenderResult<Component<Props & Record<string, unknown>>> & {
+	user: ReturnType<typeof userEvent.setup>;
+	/** Replaces props on the rendered component and flushes. */
+	setProps(props: Partial<Props>): Promise<void>;
+};
+
+export interface CreateRendererOptions {
+	clock?: 'fake' | 'real';
+}
+
+export function createRenderer(options: CreateRendererOptions = {}) {
+	const clock = createClock(options.clock ?? 'real');
+
+	async function render<Props extends Record<string, unknown>>(
+		component: Component<Props>,
+		renderOptions: RenderOptions<Props> = {},
+	): Promise<BaseUIRenderResult<Props>> {
+		const result = baseRender(component as Component<Props & Record<string, unknown>>, {
+			props: (renderOptions.props ?? {}) as Props & Record<string, unknown>,
+			...(renderOptions.container ? { target: renderOptions.container } : {}),
+		});
+		await flushMicrotasks();
+		const user = userEvent.setup(
+			clock.isReal() ? {} : { advanceTimers: (ms) => vi.advanceTimersByTime(ms) },
+		);
+		return Object.assign(result, {
+			user,
+			async setProps(props: Partial<Props>) {
+				await result.rerender(props as Props & Record<string, unknown>);
+				await flushMicrotasks();
+			},
+		});
+	}
+
+	return { render, clock };
+}

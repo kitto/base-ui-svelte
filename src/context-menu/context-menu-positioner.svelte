@@ -2,7 +2,7 @@
 	import { getContext } from 'svelte';
 	import { CONTEXT_MENU_CONTEXT } from '../internal/context-keys.js';
 	import { createPositioner, type VirtualElement } from '../internal/floating.svelte.js';
-	import { mergeProps } from '../internal/merge-props.js';
+	import { legacyMergeProps as mergeProps } from '../internal/legacy-merge-props.js';
 	import type { ContextMenuContext, ContextMenuPositionerProps } from './types.js';
 
 	let {
