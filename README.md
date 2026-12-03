@@ -36,5 +36,10 @@ MIT. See [LICENSE](./LICENSE).
 
 `.github/workflows/publish.yml` runs the checks, builds and publishes with npm provenance. Bump
 `version` in `package.json`, merge, then push the matching tag (`git tag v0.1.0 && git push origin
-v0.1.0`). It needs an `NPM_TOKEN` repository secret with publish rights on the `@mattpilott`
-scope, or npm trusted publishing set up for this repository and workflow.
+v0.1.0`). The tag has to be on `main`; the workflow refuses one that isn't.
+
+It needs an `NPM_TOKEN` repository secret: a granular access token with read and write on the
+`@mattpilott` scope and **Bypass two-factor authentication** ticked, because the workflow can't
+answer a 2FA prompt. Trusted publishing can replace the token only once the package exists on
+npm, so the first release needs the token (or a first `npm publish` by hand). After that, set up
+trusted publishing for this repository and `publish.yml` on npmjs.com and delete the secret.
