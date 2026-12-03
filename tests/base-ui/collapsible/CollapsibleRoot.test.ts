@@ -204,13 +204,15 @@ describe('<Collapsible.Root />', () => {
 			expect(screen.queryByText(PANEL_CONTENT)).toBe(null);
 		});
 
+		// DIVERGENCE: `open` is bindable, so an unbound prop takes the root's own change. A function
+		// binding whose setter does nothing keeps the parent's value, as Base UI keeps a controlled prop.
 		it('does not change controlled open state without an external update', async () => {
 			const handleOpenChange = vi.fn();
 
 			const { user } = await render(
 				svelte`
 					<script lang="ts">let { panelContent, onOpenChange } = $props();</script>
-					<Collapsible.Root open={false} {onOpenChange}>
+					<Collapsible.Root bind:open={() => false, () => {}} {onOpenChange}>
 						<Collapsible.Trigger>trigger</Collapsible.Trigger>
 						<Collapsible.Panel>{panelContent}</Collapsible.Panel>
 					</Collapsible.Root>

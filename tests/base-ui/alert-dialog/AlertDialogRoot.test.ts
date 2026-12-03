@@ -221,6 +221,8 @@ describe('<AlertDialog.Root />', () => {
 			expect(screen.queryByRole('alertdialog')).not.toBe(null);
 		});
 
+		// DIVERGENCE: `open` is bindable, so an unbound prop takes the root's own change. A function
+		// binding whose setter does nothing keeps the parent's value, as Base UI keeps a controlled prop.
 		it('keeps the trigger data-popup-open attribute and handle.isOpen when a controlled close is vetoed', async () => {
 			const handle = AlertDialog.createHandle();
 
@@ -232,7 +234,7 @@ describe('<AlertDialog.Root />', () => {
 					</script>
 					<AlertDialog.Root
 						{handle}
-						{open}
+						bind:open={() => open, () => {}}
 						onOpenChange={(nextOpen: boolean) => {
 							if (nextOpen) {
 								open = true;

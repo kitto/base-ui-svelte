@@ -90,7 +90,12 @@ const callbackDataCases: Array<{
  * `useAnchorPositioning`. All cases need real layout, so they run in the browser only.
  */
 export function positionerConformanceTests(config: PositionerTestConfig) {
-	const { render, createComponent, viewport: hasViewport = false } = config;
+	const {
+		render,
+		createComponent,
+		viewport: hasViewport = false,
+		outsidePressCloses = false,
+	} = config;
 
 	function prepareProps(options: {
 		positioner?: Partial<PositionerTestProps>;
@@ -230,7 +235,17 @@ export function positionerConformanceTests(config: PositionerTestConfig) {
 			});
 
 			it('updates positioning when Viewport mounts and unmounts', async () => {
-				const { user } = await renderHost(prepareProps({}), { viewportToggle: true });
+				// Svelte: `open` is bindable, so the toggle's outside press would close the popup
+				// where Base UI keeps the prop until the parent updates it. Vetoing the close keeps
+				// it open, as Base UI's fixture stays.
+				const props = prepareProps({});
+				const root = outsidePressCloses
+					? {
+							...props.root,
+							onOpenChange: (_open: boolean, details: { cancel: () => void }) => details.cancel(),
+						}
+					: props.root;
+				const { user } = await renderHost({ ...props, root }, { viewportToggle: true });
 				const positioner = screen.getByTestId('positioner');
 				const toggle = screen.getByRole('button', { name: 'Toggle Viewport' });
 
@@ -267,7 +282,7 @@ export interface PositionerTestComponentProps {
 	/**
 	 * Props to spread on the Root part.
 	 */
-	root: { open: boolean };
+	root: { open: boolean; onOpenChange?: (open: boolean, details: { cancel: () => void }) => void };
 	/**
 	 * Props to spread on the element the positioner is anchored to.
 	 */
@@ -302,4 +317,10 @@ export interface PositionerTestConfig {
 	 * @default false
 	 */
 	viewport?: boolean;
+	/**
+	 * Svelte-only. Whether pressing outside the open popup closes it. With a bindable `open`, the
+	 * close is written back to the unbound prop, so a test that presses outside vetoes it.
+	 * @default false
+	 */
+	outsidePressCloses?: boolean;
 }

@@ -1545,13 +1545,15 @@ describe('<Combobox.Root />', () => {
 				expect(cherryOption).toHaveAttribute('data-selected', '');
 			});
 
+			// DIVERGENCE: `open` is bindable, so an unbound prop takes the root's own change. A function
+			// binding whose setter does nothing keeps the parent's value, as Base UI keeps a controlled prop.
 			it('should not auto-close popup when open state is controlled', async () => {
 				const items = ['apple', 'banana', 'cherry'];
 
 				const { user } = await render(
 					svelte`
           	<script lang="ts"> let { items } = $props(); </script>
-          	<Combobox.Root items={items} open>
+          	<Combobox.Root items={items} bind:open={() => true, () => {}}>
           		<Combobox.Input data-testid="input" />
           		<Combobox.Trigger data-testid="trigger">Open</Combobox.Trigger>
           		<Combobox.Portal>
@@ -2346,11 +2348,13 @@ describe('<Combobox.Root />', () => {
 				},
 			);
 
+			// DIVERGENCE: `open` is bindable, so an unbound prop takes the root's own change. A function
+			// binding whose setter does nothing keeps the parent's value, as Base UI keeps a controlled prop.
 			it('does not navigate kept-mounted items while controlled closed', async () => {
 				const { user } = await render(
 					svelte`
           	<script lang="ts"> let { ActiveIndexProbe } = $props(); </script>
-          	<Combobox.Root items={['apple', 'banana']} open={false} autoHighlight>
+          	<Combobox.Root items={['apple', 'banana']} bind:open={() => false, () => {}} autoHighlight>
           		<Combobox.Input data-testid="input" />
           		<ActiveIndexProbe />
           		<Combobox.Portal keepMounted>
@@ -6711,10 +6715,12 @@ describe('<Combobox.Root />', () => {
 			expect(onInputValueChange).not.toHaveBeenCalled();
 		});
 
+		// DIVERGENCE: `open` is bindable, so an unbound prop takes the root's own change. A function
+		// binding whose setter does nothing keeps the parent's value, as Base UI keeps a controlled prop.
 		it('unfreezes filtering when a controlled open ignores the close request (multiple, input outside popup)', async () => {
 			const { user } = await render(
 				svelte`
-        	<Combobox.Root multiple items={['apple', 'apricot', 'banana']} open onOpenChange={() => {}}>
+        	<Combobox.Root multiple items={['apple', 'apricot', 'banana']} bind:open={() => true, () => {}} onOpenChange={() => {}}>
         		<Combobox.Input data-testid="input" />
         		<Combobox.Portal>
         			<Combobox.Positioner>
@@ -9464,8 +9470,36 @@ describe('<Combobox.Root />', () => {
 				expect(screen.getByRole('option')).toHaveAttribute('data-highlighted');
 			});
 
+			// DIVERGENCE: `open` is bindable, so an unbound prop takes the root's own change: the
+			// input press that `user.type` starts with would open it. An accessor whose setter does
+			// nothing binds it, so the parent's value holds, as Base UI keeps a controlled prop.
+			// AsyncCombobox's rest props drop a setter, so this repeats its markup with the binding.
+			const HeldOpenCombobox = svelte`
+      	<script lang="ts">
+      		let { items = [], open, ...props } = $props();
+      	</script>
+      	<Combobox.Root {items} autoHighlight filter={null} {...props} bind:open={() => open, () => {}}>
+      		<Combobox.Input />
+      		<Combobox.Trigger data-testid="trigger" />
+      		<Combobox.Portal>
+      			<Combobox.Positioner>
+      				<Combobox.Popup>
+      					<Combobox.Empty>No matches</Combobox.Empty>
+      					<Combobox.List>
+      						{#snippet item(item: string)}
+      							<Combobox.Item value={item}>
+      								{item}
+      							</Combobox.Item>
+      						{/snippet}
+      					</Combobox.List>
+      				</Combobox.Popup>
+      			</Combobox.Positioner>
+      		</Combobox.Portal>
+      	</Combobox.Root>
+      `;
+
 			it('discards the request when a rejected typed open is followed by a controlled open', async () => {
-				const { user, setProps } = await render(AsyncCombobox, {
+				const { user, setProps } = await render(HeldOpenCombobox, {
 					props: {
 						items: ['32'],
 						open: false,
@@ -9554,9 +9588,10 @@ describe('<Combobox.Root />', () => {
 				expect(input).toHaveAttribute('aria-activedescendant', option.id);
 			});
 
+			// DIVERGENCE: `open` is bindable; the parent's value holds through `HeldOpenCombobox` above.
 			it('discards the request when an ignored typed open is followed by another open', async () => {
 				const onOpenChange = vi.fn();
-				const { user, setProps } = await render(AsyncCombobox, {
+				const { user, setProps } = await render(HeldOpenCombobox, {
 					props: { items: ['32'], open: false, onOpenChange: onOpenChange },
 				});
 				await user.type(screen.getByRole('combobox'), '32');
@@ -10844,11 +10879,13 @@ describe('<Combobox.Root />', () => {
 	});
 
 	describe('prop: open', () => {
+		// DIVERGENCE: `open` is bindable, so an unbound prop takes the root's own change. A function
+		// binding whose setter does nothing keeps the parent's value, as Base UI keeps a controlled prop.
 		it('controls the open state', async () => {
 			const { setProps, user } = await render(
 				svelte`
         	<script lang="ts">let { open } = $props();</script>
-        	<Combobox.Root {open}>
+        	<Combobox.Root bind:open={() => open, () => {}}>
         		<Combobox.Input />
         		<Combobox.Trigger>Open</Combobox.Trigger>
         		<Combobox.Portal>
@@ -10921,6 +10958,8 @@ describe('<Combobox.Root />', () => {
 			});
 		});
 
+		// DIVERGENCE: `open` is bindable, so an unbound prop takes the root's own change. A function
+		// binding whose setter does nothing keeps the parent's value, as Base UI keeps a controlled prop.
 		it('releases filtering when a controlled popup ignores a close request', async () => {
 			const items = ['Apple', 'Apricot', 'Banana', 'Grape', 'Orange'];
 			const onOpenChange = vi.fn();
@@ -10928,7 +10967,7 @@ describe('<Combobox.Root />', () => {
 			const { user } = await render(
 				svelte`
         	<script lang="ts"> let { items, onOpenChange } = $props(); </script>
-        	<Combobox.Root items={items} open onOpenChange={onOpenChange}>
+        	<Combobox.Root items={items} bind:open={() => true, () => {}} onOpenChange={onOpenChange}>
         		<Combobox.Trigger>Open</Combobox.Trigger>
         		<Combobox.Portal>
         			<Combobox.Positioner>

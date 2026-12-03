@@ -3055,6 +3055,8 @@ describe('<Menu.FilterProvider><Menu.Root/></Menu.FilterProvider>', () => {
 			expect(screen.getByLabelText('Clear filter')).toBeDisabled();
 		});
 
+		// DIVERGENCE: `open` is bindable, so the fixture vetoes the close that pressing the outside
+		// button asks for. Base UI keeps a controlled prop until the parent updates it.
 		it('uses an updated custom filter function', async () => {
 			const startsWith = (item: string, query: string) => item.toLowerCase().startsWith(query);
 			const endsWith = (item: string, query: string) => item.toLowerCase().endsWith(query);
@@ -3067,7 +3069,7 @@ describe('<Menu.FilterProvider><Menu.Root/></Menu.FilterProvider>', () => {
       	</script>
       	<button type="button" onclick={() => setFilter(() => endsWith)}>Change filter</button>
       	<Menu.FilterProvider filter={filter} defaultValue="a">
-      		<Menu.Root open modal={false}>
+      		<Menu.Root open modal={false} onOpenChange={(_open, details) => details.cancel()}>
       			<Menu.Trigger>Fruit</Menu.Trigger>
       			<Menu.Portal>
       				<Menu.Positioner>

@@ -4,6 +4,7 @@
 	DIVERGENCES.md).
 -->
 <script lang="ts" generics="Value, Multiple extends boolean | undefined = false, Item = Value">
+	import { shouldWriteOpen } from '../internal/bindable-open.js';
 	import AriaCombobox from '../base/react/combobox/root/AriaCombobox.svelte';
 	import type { ComboboxRootProps } from './types.js';
 
@@ -22,6 +23,9 @@
 		onInputValueChange,
 		autoComplete,
 		inputRef = $bindable(),
+		// Svelte: `open` is bindable (DIVERGENCES.md, "bind:open").
+		open = $bindable(),
+		onOpenChange,
 		...other
 	}: ComboboxRootProps<Value, Multiple, Item> = $props();
 
@@ -55,10 +59,19 @@
 			inputValue = nextValue;
 		}
 	}
+
+	function handleOpenChange(...args: Parameters<NonNullable<typeof onOpenChange>>) {
+		onOpenChange?.(...args);
+		if (shouldWriteOpen(open, args[1])) {
+			open = args[0];
+		}
+	}
 </script>
 
 <AriaCombobox
 	{...other as any}
+	{open}
+	onOpenChange={handleOpenChange}
 	selectionMode={multiple ? 'multiple' : 'single'}
 	selectedValue={value}
 	defaultSelectedValue={defaultValue}

@@ -1224,6 +1224,8 @@ describe('<Collapsible.Panel />', () => {
 			expect(heightWhenRevealed).not.toBe('0px');
 		});
 
+		// DIVERGENCE: `open` is bindable, so an unbound prop takes the root's own change. A function
+		// binding whose setter does nothing keeps the parent's value, as Base UI keeps a controlled prop.
 		it('re-collapses the panel when the open state never arrives', async () => {
 			const { user } = await render(
 				svelte`
@@ -1238,7 +1240,7 @@ describe('<Collapsible.Panel />', () => {
 					<button type="button" onclick={() => (renderCount += 1)}>Rerender</button>
 
 					<Collapsible.Root
-						{open}
+						bind:open={() => open, () => {}}
 						onOpenChange={(nextOpen, eventDetails) => {
 							// Opts out of find-in-page reveals while still honoring the trigger.
 							if (eventDetails.reason === REASONS.none) {
@@ -1294,6 +1296,8 @@ describe('<Collapsible.Panel />', () => {
 			expect(getComputedStyle(panel).transitionDuration).toBe('0.123s');
 		});
 
+		// DIVERGENCE: `open` is bindable, so an unbound prop takes the root's own change. A function
+		// binding whose setter does nothing keeps the parent's value, as Base UI keeps a controlled prop.
 		it('re-collapses a keyframe panel when the open state never arrives', async () => {
 			const { user } = await render(
 				svelte`
@@ -1305,7 +1309,7 @@ describe('<Collapsible.Panel />', () => {
 					{@html '<style>' + css + '</style>'}
 
 					<Collapsible.Root
-						{open}
+						bind:open={() => open, () => {}}
 						onOpenChange={(nextOpen, eventDetails) => {
 							// Opts out of find-in-page reveals while still honoring the trigger.
 							if (eventDetails.reason === REASONS.none) {

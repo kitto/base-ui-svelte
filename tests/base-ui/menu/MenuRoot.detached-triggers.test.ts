@@ -183,6 +183,8 @@ describe('<MenuRoot />', () => {
 			expect(instantsWhileEnding).not.toContain('trigger-change');
 		});
 
+		// DIVERGENCE: `open` is bindable, so an unbound prop takes the root's own change. A function
+		// binding whose setter does nothing keeps the parent's value, as Base UI keeps a controlled prop.
 		it('does not restore the trigger-change instant when a controlled close commits late', async () => {
 			// A controlled consumer can accept the close but commit `open={false}`
 			// later. That commit goes straight through the prop without passing back
@@ -220,7 +222,7 @@ describe('<MenuRoot />', () => {
 						{@html '<style>' + css + '</style>'}
 
 						<Menu.Root
-							{open}
+							bind:open={() => open, () => {}}
 							triggerId={activeTrigger}
 							onOpenChange={(nextOpen, details) => {
 								if (nextOpen) {

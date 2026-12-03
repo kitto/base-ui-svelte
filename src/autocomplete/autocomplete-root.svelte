@@ -3,6 +3,7 @@
 	Svelte: `value` is bindable and `inputRef` binds the hidden input (see DIVERGENCES.md).
 -->
 <script lang="ts" generics="ItemValue">
+	import { shouldWriteOpen } from '../internal/bindable-open.js';
 	import { untrack } from 'svelte';
 	import AriaCombobox from '../base/react/combobox/root/AriaCombobox.svelte';
 	import type { AriaCombobox as AriaComboboxNamespace } from '../base/react/combobox/root/AriaCombobox.types.js';
@@ -25,6 +26,9 @@
 		mode = 'list',
 		itemToStringValue,
 		inputRef = $bindable(),
+		// Svelte: `open` is bindable (DIVERGENCES.md, "bind:open").
+		open = $bindable(),
+		onOpenChange,
 		...other
 	}: AutocompleteRootProps<ItemValue> = $props();
 
@@ -101,10 +105,19 @@
 				? stringifyAsLabel(highlightedValue, itemToStringValue)
 				: '';
 	}
+
+	function handleOpenChange(...args: Parameters<NonNullable<typeof onOpenChange>>) {
+		onOpenChange?.(...args);
+		if (shouldWriteOpen(open, args[1])) {
+			open = args[0];
+		}
+	}
 </script>
 
 <AriaCombobox
 	{...other as any}
+	{open}
+	onOpenChange={handleOpenChange}
 	itemToStringLabel={itemToStringValue}
 	{openOnInputClick}
 	selectionMode="none"

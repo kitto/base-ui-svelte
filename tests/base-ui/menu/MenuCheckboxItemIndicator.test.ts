@@ -102,6 +102,8 @@ describe('<Menu.CheckboxItemIndicator />', () => {
 		});
 	});
 
+	// DIVERGENCE: `open` is bindable, so an unbound prop takes the root's own change. A function
+	// binding whose setter does nothing keeps the parent's value, as Base UI keeps a controlled prop.
 	it.skipIf(isJSDOM)('should remove the indicator when the animation finishes', async () => {
 		globalThis.BASE_UI_ANIMATIONS_DISABLED = false;
 
@@ -119,7 +121,7 @@ describe('<Menu.CheckboxItemIndicator />', () => {
 				<div>
 					{@html css}
 					<button onclick={() => (checked = false)}>Close</button>
-					<Menu.Root open modal={false}>
+					<Menu.Root bind:open={() => true, () => {}} modal={false}>
 						<Menu.Portal>
 							<Menu.Positioner>
 								<Menu.Popup>

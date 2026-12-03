@@ -62,6 +62,8 @@ describe('<Select.Item />', () => {
 		expect(handleValueChange).toHaveBeenCalledWith(['one'], expect.anything());
 	});
 
+	// DIVERGENCE: `open` is bindable, so the fixture vetoes the close on the outside press of
+	// Prepend and Reverse. Base UI keeps a controlled prop until the parent updates it.
 	it('keeps the selection while grouped items are reordered and inserted', async () => {
 		// `useCompositeListItem({ guess: true })` guesses each index from render order and lets the
 		// commit flush correct it. Grouping, reordering and late insertion all invalidate the guess,
@@ -81,7 +83,7 @@ describe('<Select.Item />', () => {
 					const ordered = $derived(reversed ? [...items].reverse() : items);
 				</script>
 				<div>
-					<Select.Root open defaultValue="b">
+					<Select.Root open defaultValue="b" onOpenChange={(_open, details) => details.cancel()}>
 						<Select.Trigger>
 							<Select.Value />
 						</Select.Trigger>

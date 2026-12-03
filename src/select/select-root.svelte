@@ -62,7 +62,8 @@
 		value: valueProp = $bindable(),
 		defaultValue = null,
 		onValueChange,
-		open: openProp,
+		// Svelte: `open` is bindable (DIVERGENCES.md, "bind:open").
+		open: openProp = $bindable(),
 		defaultOpen = false,
 		onOpenChange,
 		name: nameProp,
@@ -325,6 +326,10 @@
 
 		if (eventDetails.isCanceled) {
 			return;
+		}
+
+		if (openProp !== undefined) {
+			openProp = nextOpen;
 		}
 
 		if (!nextOpen) {

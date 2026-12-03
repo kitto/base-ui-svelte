@@ -422,6 +422,8 @@ describe('<Menu.Positioner />', () => {
 			expect(screen.getAllByRole('menuitem')).toHaveLength(2);
 		});
 
+		// `open` is bindable, so a press on the buttons outside would close the menu that Base UI
+		// keeps open until the parent updates the prop: the root cancels the close instead.
 		it('should react to the anchor changing from a ref to undefined and back', async () => {
 			await render(svelte`
 				<script lang="ts">
@@ -437,7 +439,7 @@ describe('<Menu.Positioner />', () => {
 				<div style="margin: 50px">
 					<button type="button" onclick={() => (currentAnchor = undefined)}>undefined</button>
 					<button type="button" onclick={() => (currentAnchor = anchorRef)}>ref</button>
-					<Menu.Root open>
+					<Menu.Root open onOpenChange={(_open, details) => details.cancel()}>
 						<Menu.Trigger>trigger</Menu.Trigger>
 						<Menu.Portal>
 							<Menu.Positioner
@@ -646,6 +648,7 @@ describe('<Menu.Positioner />', () => {
 	positionerConformanceTests({
 		render,
 		viewport: true,
+		outsidePressCloses: true,
 		createComponent: svelte`
 			<script lang="ts">let { root, trigger, positioner, popup, viewport } = $props();</script>
 			<Menu.Root {...root}>

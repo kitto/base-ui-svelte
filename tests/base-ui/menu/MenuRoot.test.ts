@@ -64,6 +64,8 @@ describe('<Menu.Root />', () => {
 
 	const { render } = createRenderer();
 
+	// DIVERGENCE: `open` is bindable, so an unbound prop takes the root's own change. A function
+	// binding whose setter does nothing keeps the parent's value, as Base UI keeps a controlled prop.
 	it('returns focus on Escape after a controlled root ignores a Shift+Tab close', async () => {
 		const { user } = await render(
 			svelte`
@@ -73,7 +75,7 @@ describe('<Menu.Root />', () => {
 				</script>
 				<Menu.Root
 					modal={false}
-					{open}
+					bind:open={() => open, () => {}}
 					onOpenChange={(nextOpen, details) => {
 						if (details.reason !== REASONS.focusOut) {
 							open = nextOpen;

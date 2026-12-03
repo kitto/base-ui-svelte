@@ -1,5 +1,6 @@
 <!-- Ported from mui/base-ui packages/react/src/context-menu/root/ContextMenuRoot.tsx @ v1.9.0 -->
 <script lang="ts">
+	import { withBindableOpen } from '../internal/bindable-open.js';
 	import MenuRootInternal from '../base/react/menu/root/MenuRootInternal.svelte';
 	import { setMenuRootContext } from '../base/react/menu/root/MenuRootContext.svelte.js';
 	import {
@@ -15,7 +16,17 @@
 	 *
 	 * Documentation: [Base UI Context Menu](https://base-ui.com/react/components/context-menu)
 	 */
-	let props: ContextMenuRootProps = $props();
+	// Svelte: `open` is bindable (DIVERGENCES.md, "bind:open").
+	let { open = $bindable(), ...rest }: ContextMenuRootProps = $props();
+	const rootProps = $derived(
+		withBindableOpen<ContextMenuRootProps>(
+			rest,
+			() => open,
+			(next) => {
+				open = next;
+			},
+		),
+	);
 
 	let anchor = $state.raw<ContextMenuRootContext['anchor']>({
 		getBoundingClientRect() {
@@ -53,4 +64,4 @@
 	setMenuRootContext(undefined);
 </script>
 
-<MenuRootInternal {props} />
+<MenuRootInternal props={rootProps} />

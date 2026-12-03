@@ -6017,6 +6017,8 @@ describe('<Select.Root />', () => {
 			expect(screen.getByRole('listbox')).not.toBe(null);
 		});
 
+		// DIVERGENCE: `open` is bindable, so an unbound prop takes the root's own change. A function
+		// binding whose setter does nothing keeps the parent's value, as Base UI keeps a controlled prop.
 		it('keeps the selection when items are added and none of the selected ones are removed', async () => {
 			const handleValueChange = vi.fn();
 
@@ -6028,7 +6030,7 @@ describe('<Select.Root />', () => {
 						function setItems(next: any) { items = typeof next === 'function' ? next(items) : next; }
 					</script>
 					<div>
-						<Select.Root multiple open defaultValue={['a']} onValueChange={handleValueChange}>
+						<Select.Root multiple bind:open={() => true, () => {}} defaultValue={['a']} onValueChange={handleValueChange}>
 							<Select.Trigger data-testid="trigger">
 								<Select.Value />
 							</Select.Trigger>

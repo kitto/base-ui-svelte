@@ -218,6 +218,8 @@ describe('<Menu.Trigger />', () => {
 			expect(trigger).toHaveAttribute('data-pressed');
 		});
 
+		// DIVERGENCE: `open` is bindable, so an unbound prop takes the root's own change. A function
+		// binding whose setter does nothing keeps the parent's value, as Base UI keeps a controlled prop.
 		it('keeps the data-popup-open attribute and handle.isOpen when a controlled close is vetoed', async () => {
 			const handle = Menu.createHandle();
 
@@ -229,7 +231,7 @@ describe('<Menu.Trigger />', () => {
 					</script>
 					<Menu.Root
 						{handle}
-						{open}
+						bind:open={() => open, () => {}}
 						onOpenChange={(nextOpen) => {
 							if (nextOpen) {
 								open = true;
