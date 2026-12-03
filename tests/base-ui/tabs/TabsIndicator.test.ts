@@ -442,6 +442,38 @@ describe('<Tabs.Indicator />', () => {
 			await waitForBubbleToOverlapActiveTab(bubble, activeTab);
 		});
 
+		// Svelte-only: a margin moves the tab without resizing anything, so only the attribute
+		// change can tell the indicator to measure again.
+		it('follows the active tab when its margin changes', async () => {
+			await render(
+				svelte`
+					<script lang="ts">let { css } = $props();</script>
+					{@html '<style>' + css + '</style>'}
+					<Tabs.Root value={3}>
+						<Tabs.List style={{ display: 'flex', position: 'relative', width: '400px' }}>
+							<Tabs.Tab value={1} style={{ width: '80px', height: '32px' }}>One</Tabs.Tab>
+							<Tabs.Tab value={2} style={{ width: '80px', height: '32px' }}>Two</Tabs.Tab>
+							<Tabs.Tab value={3} style={{ width: '80px', height: '32px' }}>Three</Tabs.Tab>
+							<Tabs.Indicator data-testid="bubble" />
+						</Tabs.List>
+					</Tabs.Root>
+				`,
+				{ props: { css: STYLED_INDICATOR_CSS } },
+			);
+
+			const bubble = screen.getByTestId('bubble');
+			const activeTab = screen.getAllByRole('tab')[2];
+			await waitForBubbleToOverlapActiveTab(bubble, activeTab);
+			const before = bubble.style.getPropertyValue('--active-tab-left');
+
+			activeTab.style.marginLeft = '24px';
+
+			await waitFor(() => {
+				expect(bubble.style.getPropertyValue('--active-tab-left')).not.toBe(before);
+			});
+			await waitForBubbleToOverlapActiveTab(bubble, activeTab);
+		});
+
 		it('follows the active tab when it uses the translate longhand', async () => {
 			await render(
 				svelte`
