@@ -124,7 +124,7 @@ jobs:
               }
               return false;
             };
-            const name = v.includes("-") ? "next" : "latest";
+            const name = parse(v).pre.length ? "next" : "latest";
             console.log(!tags[name] || gt(v, tags[name]) ? name : "backport");
           ')"
           echo "Publishing $version (dist-tags: $tags) with tag $tag"

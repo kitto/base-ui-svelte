@@ -41,6 +41,8 @@ v0.1.0`). The tag has to be on `main`; the workflow refuses one that isn't.
 Tags only move forward: a version above the current `latest` becomes `latest`, a prerelease
 (`0.2.0-rc.1`) above the current `next` becomes `next`, and anything lower (a backport) goes out as
 `backport`. Publishes run one at a time, and one stops if npm can't say what the tags are now.
+Push one release tag at a time: GitHub holds only one publish waiting, so a tag pushed while
+another waits cancels the waiting one, and that run needs a re-run from the Actions tab.
 
 It needs an `NPM_TOKEN` repository secret: a granular access token with read and write on the
 `@mattpilott` scope and **Bypass two-factor authentication** ticked, because the workflow can't
