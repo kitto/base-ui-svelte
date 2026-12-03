@@ -193,9 +193,13 @@
 		if (!ref) {
 			return undefined;
 		}
-		ref.current = { validate: validateFieldControl };
+		const actions = { validate: validateFieldControl };
+		ref.current = actions;
 		return () => {
-			ref.current = null;
+			// A keyed replacement with an outro installs its actions before this cleanup runs.
+			if (ref.current === actions) {
+				ref.current = null;
+			}
 		};
 	});
 
