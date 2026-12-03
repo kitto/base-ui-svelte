@@ -5,10 +5,12 @@ import {
 	createRenderer,
 	fireEvent,
 	flushMicrotasks,
+	isJSDOM,
 	resetBrowserPointer,
 	screen,
 	svelte,
 } from '../../utils/index.js';
+import KeyedTriggerTooltips from './fixtures/KeyedTriggerTooltips.svelte';
 
 const SingleTooltip = svelte`
 	<script lang="ts">let { delay, closeDelay, triggerDelay } = $props();</script>
@@ -272,4 +274,26 @@ describe('<Tooltip.Provider />', () => {
 			expect(screen.queryByText('Content Two')).not.toBe(null);
 		});
 	});
+
+	// Svelte-only: a keyed Trigger replaced through an outro registers with the delay group before
+	// the outgoing one is torn down; the outgoing cleanup must leave the group active. Chromium
+	// only: jsdom has no `element.animate`, which Svelte's transitions run on.
+	it.skipIf(isJSDOM)(
+		'keeps the group active when an open tooltip trigger is replaced',
+		async () => {
+			const view = await render(KeyedTriggerTooltips);
+			expect(await screen.findByText('Content A')).not.toBe(null);
+
+			await view.rerender({ phase: 1 });
+			await new Promise((resolve) => setTimeout(resolve, 250));
+			expect(screen.queryByText('A 0')).toBe(null);
+
+			const trigger = screen.getByRole('button', { name: 'B' });
+			fireEvent.mouseEnter(trigger);
+			fireEvent.mouseMove(trigger);
+			await new Promise((resolve) => setTimeout(resolve, 100));
+
+			expect(screen.queryByText('Content B')).not.toBe(null);
+		},
+	);
 });
