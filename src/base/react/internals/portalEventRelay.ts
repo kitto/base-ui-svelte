@@ -55,23 +55,31 @@ function getControllingElement(node: Element, otherRoots: readonly Node[] = []):
 	return null;
 }
 
-/** Whether `target` sits in a popup opened, directly or through other popups, from `container`. */
-export function isInNestedPopup(container: Element, target: Element) {
+/**
+ * How many popup levels `target` sits below `container`: 1 in a popup opened from it, 2 in one
+ * opened from that popup, and so on. 0 when it is in no popup opened from `container`.
+ */
+function nestedPopupLevel(container: Element, target: Element) {
 	let node: Element | null = target;
 	const roots: Node[] = [container.getRootNode()];
 	// Each step climbs one popup level; menus nest only a few levels deep.
 	for (let depth = 0; node && depth < 16; depth += 1) {
 		const controller = getControllingElement(node, roots);
 		if (!controller) {
-			return false;
+			return 0;
 		}
 		if (contains(container, controller)) {
-			return true;
+			return depth + 1;
 		}
 		roots.push(controller.getRootNode());
 		node = controller;
 	}
-	return false;
+	return 0;
+}
+
+/** Whether `target` sits in a popup opened, directly or through other popups, from `container`. */
+export function isInNestedPopup(container: Element, target: Element) {
+	return nestedPopupLevel(container, target) > 0;
 }
 
 function withCurrentTarget(event: Event, currentTarget: Element): Event {
@@ -95,20 +103,26 @@ function dispatch(doc: Document, event: Event) {
 	if (!isElement(target)) {
 		return;
 	}
-	const entries = [...(entriesByDocument.get(doc) ?? [])].filter(
-		(entry) =>
-			entry.handlers[event.type] &&
-			!contains(entry.container, target) &&
-			isInNestedPopup(entry.container, target),
-	);
-	// Innermost first, as the event would bubble.
+	const entries = [...(entriesByDocument.get(doc) ?? [])]
+		.filter((entry) => entry.handlers[event.type] && !contains(entry.container, target))
+		.map((entry) => ({ entry, level: nestedPopupLevel(entry.container, target) }))
+		.filter(({ level }) => level > 0);
+	// Innermost first, as the event would bubble: the fewest popup levels away, and within one
+	// popup, a container inside another before it. Portaled popups are DOM siblings, so their
+	// containers' nesting can't order them.
 	entries.sort((a, b) => {
-		if (a.container === b.container) {
+		if (a.level !== b.level) {
+			return a.level - b.level;
+		}
+		if (a.entry.container === b.entry.container) {
 			return 0;
 		}
-		return contains(b.container, a.container) ? -1 : 1;
+		if (contains(b.entry.container, a.entry.container)) {
+			return -1;
+		}
+		return contains(a.entry.container, b.entry.container) ? 1 : 0;
 	});
-	for (const entry of entries) {
+	for (const { entry } of entries) {
 		entry.handlers[event.type]!(withCurrentTarget(event, entry.container));
 		if (event.cancelBubble) {
 			return;
