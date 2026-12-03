@@ -30,6 +30,19 @@ describe('<Field.Label />', () => {
 		expect(screen.getByTestId('label')).toHaveAttribute('for', screen.getByRole('textbox').id);
 	});
 
+	// Svelte-only: Svelte's `id` attribute type takes `null`, which useLabelableId reads as a
+	// control named by `aria-labelledby`.
+	it('leaves htmlFor off for a control whose id is null', async () => {
+		await render(svelte`
+			<Field.Root>
+				<Field.Control id={null} aria-labelledby="other" />
+				<Field.Label data-testid="label">Label</Field.Label>
+			</Field.Root>
+		`);
+
+		expect(screen.getByTestId('label')).not.toHaveAttribute('for');
+	});
+
 	it('when nativeLabel={false}, clicking focuses the associated control', async () => {
 		const { user } = await render(svelte`
 			<Field.Root>
