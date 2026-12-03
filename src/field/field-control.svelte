@@ -49,7 +49,7 @@
 
 	const labelable = useLabelableContext();
 
-	const id = useLabelableId(() => ({ id: idProp ?? undefined }), uid);
+	const id = useLabelableId(() => ({ id: idProp }), uid);
 
 	const isControlled = $derived(value !== undefined);
 	// The DOM value is always a string, so dirty comparisons must serialize the controlled value.
