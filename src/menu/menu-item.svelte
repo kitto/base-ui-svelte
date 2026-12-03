@@ -1,113 +1,69 @@
+<!--
+	Ported from mui/base-ui packages/react/src/menu/item/MenuItem.tsx @ v1.9.0 (`MenuItemPlain`).
+	PORT(pending filter-dropdown): Base UI hides items a filter root filters out. No filter root is
+	ported yet, so every item is visible.
+-->
 <script lang="ts">
-	import { getContext } from 'svelte';
-	import { useId } from '../internal/controllable.svelte.js';
-	import { MENU_CONTEXT } from '../internal/context-keys.js';
-	import { legacyMergeProps as mergeProps } from '../internal/legacy-merge-props.js';
-	import type { MenuContext, MenuItemProps } from './types.js';
+	import { REGULAR_ITEM, useMenuItem } from '../base/react/menu/item/useMenuItem.svelte.js';
+	import { useMenuRootContext } from '../base/react/menu/root/MenuRootContext.svelte.js';
+	import { useBaseUiId } from '../base/react/internals/useBaseUiId.js';
+	import { useCompositeListItem } from '../base/react/internals/composite/list/useCompositeListItem.svelte.js';
+	import { mergeProps } from '../internal/merge-props.js';
+	import RenderElement from '../internal/render-element.svelte';
+	import type { MenuItemProps, MenuItemState } from './types.js';
 
 	let {
-		disabled = false,
-		onClick,
+		render,
 		class: className,
 		style,
+		ref = $bindable(null),
 		id: idProp,
+		label,
+		nativeButton = false,
+		disabled: disabledProp = false,
+		closeOnClick = true,
 		children,
-		...rest
+		...elementProps
 	}: MenuItemProps = $props();
 
-	const fallbackId = useId('menu-item');
-	const id = $derived(idProp ?? fallbackId);
+	const uid = $props.id();
+	const { store } = useMenuRootContext();
 
-	const ctx = getContext<MenuContext>(MENU_CONTEXT);
+	const listItem = useCompositeListItem(() => ({ guess: true, label }));
+	const id = $derived(useBaseUiId(idProp, uid));
 
-	let itemEl = $state<HTMLElement | null>(null);
+	const rootDisabled = $derived(store.useState('disabled'));
+	const highlighted = $derived(store.useState('isActive', listItem.index));
+	const nodeId = $derived(store.useState('floatingNodeId'));
+	const itemProps = $derived(store.useState('itemProps'));
 
-	$effect(() => {
-		if (!itemEl) return;
-		return ctx.registerItem(id, itemEl, disabled);
+	const disabled = $derived(disabledProp || rootDisabled);
+
+	const menuItem = useMenuItem(() => ({
+		closeOnClick,
+		disabled,
+		highlighted,
+		id,
+		store,
+		nativeButton,
+		nodeId,
+		itemMetadata: REGULAR_ITEM,
+	}));
+
+	const state: MenuItemState = $derived({
+		disabled,
+		highlighted,
 	});
-
-	const highlighted = $derived(ctx.highlightedId === id);
-
-	function closeSubmenuOnLeft(event: KeyboardEvent): void {
-		if (!ctx.isSubmenu) return;
-		event.preventDefault();
-		ctx.setOpen(false, 'escape-key');
-		ctx.parentMenu?.setHighlighted(ctx.triggerId);
-	}
-
-	const mergedProps: Record<string, unknown> = $derived(
-		mergeProps(rest, {
-			id,
-			role: 'menuitem',
-			class: className,
-			style,
-			tabindex: highlighted ? 0 : -1,
-			'aria-disabled': disabled ? 'true' : undefined,
-			'data-highlighted': highlighted ? '' : undefined,
-			'data-disabled': disabled ? '' : undefined,
-			onpointermove: () => {
-				if (disabled) return;
-				ctx.setHighlighted(id);
-				ctx.closeSubmenus();
-			},
-			onclick: (event: MouseEvent) => {
-				if (disabled) {
-					event.preventDefault();
-					return;
-				}
-				onClick?.(event);
-				ctx.setOpen(false, 'close-press');
-				ctx.parentMenu?.setOpen(false, 'close-press');
-			},
-			onkeydown: (event: KeyboardEvent) => {
-				switch (event.key) {
-					case 'ArrowDown':
-						event.preventDefault();
-						ctx.highlightNext();
-						break;
-					case 'ArrowUp':
-						event.preventDefault();
-						ctx.highlightPrevious();
-						break;
-					case 'ArrowLeft':
-						closeSubmenuOnLeft(event);
-						break;
-					case 'Home':
-						event.preventDefault();
-						ctx.highlightFirst();
-						break;
-					case 'End':
-						event.preventDefault();
-						ctx.highlightLast();
-						break;
-					case 'Enter':
-					case ' ':
-						event.preventDefault();
-						if (!disabled) {
-							itemEl?.click();
-						}
-						break;
-					case 'Escape':
-						event.preventDefault();
-						ctx.setOpen(false, 'escape-key');
-						break;
-					case 'Tab':
-						event.preventDefault();
-						ctx.setOpen(false, 'imperative-action');
-						break;
-				}
-			},
-		}),
-	);
 </script>
 
-<div
-	{...mergedProps}
-	bind:this={itemEl}
-	style={typeof mergedProps.style === 'string' ? mergedProps.style : undefined}
->
-	{#if children}
-		{@render children()}
-	{/if}
-</div>
+<RenderElement
+	tag="div"
+	{render}
+	class={className}
+	{style}
+	{state}
+	bind:ref
+	refs={[menuItem.itemRef, listItem.ref]}
+	props={menuItem.getItemProps(mergeProps(itemProps, elementProps))}
+	{children}
+/>

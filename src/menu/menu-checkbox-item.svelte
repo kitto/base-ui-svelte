@@ -1,139 +1,136 @@
+<!--
+	Ported from mui/base-ui packages/react/src/menu/checkbox-item/MenuCheckboxItem.tsx @ v1.9.0
+	(`MenuCheckboxItem` and `MenuCheckboxItemPlain` in one part).
+	PORT(pending filter-dropdown): Base UI hides items a filter root filters out.
+-->
 <script lang="ts">
-	import { getContext, setContext } from 'svelte';
-	import { createControllableChecked, useId } from '../internal/controllable.svelte.js';
-	import { MENU_CHECKBOX_ITEM_CONTEXT, MENU_CONTEXT } from '../internal/context-keys.js';
-	import { legacyMergeProps as mergeProps } from '../internal/legacy-merge-props.js';
-	import type { MenuCheckboxItemContext, MenuCheckboxItemProps, MenuContext } from './types.js';
+	import { NOOP } from '../base/utils/empty.js';
+	import { useControlled } from '../base/utils/useControlled.svelte.js';
+	import { setMenuCheckboxItemContext } from '../base/react/menu/checkbox-item/MenuCheckboxItemContext.svelte.js';
+	import { REGULAR_ITEM, useMenuItem } from '../base/react/menu/item/useMenuItem.svelte.js';
+	import { useCompositeListItem } from '../base/react/internals/composite/list/useCompositeListItem.svelte.js';
+	import { useMenuRootContext } from '../base/react/menu/root/MenuRootContext.svelte.js';
+	import { useBaseUiId } from '../base/react/internals/useBaseUiId.js';
+	import { itemMapping } from '../base/react/menu/utils/stateAttributesMapping.js';
+	import { createChangeEventDetails } from '../base/react/internals/createBaseUIEventDetails.js';
+	import { REASONS } from '../base/react/internals/reasons.js';
+	import { mergeProps } from '../internal/merge-props.js';
+	import RenderElement from '../internal/render-element.svelte';
+	import type {
+		MenuCheckboxItemChangeEventDetails,
+		MenuCheckboxItemProps,
+		MenuCheckboxItemState,
+	} from './types.js';
 
 	let {
-		checked = $bindable(undefined),
-		defaultChecked = false,
-		onCheckedChange,
-		disabled = false,
+		render,
 		class: className,
 		style,
+		ref = $bindable(null),
 		id: idProp,
+		label,
+		nativeButton = false,
+		disabled: disabledProp = false,
+		closeOnClick = false,
+		checked: checkedProp = $bindable(),
+		defaultChecked,
+		onCheckedChange,
 		children,
-		...rest
+		...elementProps
 	}: MenuCheckboxItemProps = $props();
 
-	const fallbackId = useId('menu-checkbox-item');
-	const id = $derived(idProp ?? fallbackId);
+	// Owned above the element so an uncontrolled item keeps its state while a filter hides it.
+	const checkedState = useControlled({
+		controlled: () => checkedProp,
+		default: () => defaultChecked ?? false,
+		name: 'MenuCheckboxItem',
+		state: 'checked',
+	});
+	const checked = $derived(checkedState.value);
 
-	const ctx = getContext<MenuContext>(MENU_CONTEXT);
+	const uid = $props.id();
+	const { store } = useMenuRootContext();
 
-	const checkedState = createControllableChecked({
-		getChecked: () => checked,
-		getDefaultChecked: () => defaultChecked,
-		onCheckedChange: (next, event) => {
-			onCheckedChange?.(next, event);
-		},
-		setCheckedProp: (next) => {
-			checked = next;
-		},
+	const listItem = useCompositeListItem(() => ({ guess: true, label }));
+	const id = $derived(useBaseUiId(idProp, uid));
+
+	const rootDisabled = $derived(store.useState('disabled'));
+	const highlighted = $derived(store.useState('isActive', listItem.index));
+	const nodeId = $derived(store.useState('floatingNodeId'));
+	const itemProps = $derived(store.useState('itemProps'));
+
+	const disabled = $derived(disabledProp || rootDisabled);
+
+	const menuItem = useMenuItem(() => ({
+		closeOnClick,
+		disabled,
+		highlighted,
+		id,
+		store,
+		nativeButton,
+		nodeId,
+		itemMetadata: REGULAR_ITEM,
+	}));
+
+	const state: MenuCheckboxItemState = $derived({
+		disabled,
+		highlighted,
+		checked,
 	});
 
-	let itemEl = $state<HTMLElement | null>(null);
-
-	$effect(() => {
-		if (!itemEl) return;
-		return ctx.registerItem(id, itemEl, disabled);
-	});
-
-	const highlighted = $derived(ctx.highlightedId === id);
-
-	setContext(MENU_CHECKBOX_ITEM_CONTEXT, {
+	setMenuCheckboxItemContext({
 		get checked() {
-			return checkedState.checked;
+			return checked;
+		},
+		get highlighted() {
+			return highlighted;
 		},
 		get disabled() {
 			return disabled;
 		},
-	} satisfies MenuCheckboxItemContext);
+	});
 
-	function closeSubmenuOnLeft(event: KeyboardEvent): void {
-		if (!ctx.isSubmenu) return;
-		event.preventDefault();
-		ctx.setOpen(false, 'escape-key');
-		ctx.parentMenu?.setHighlighted(ctx.triggerId);
+	function handleClick(event: MouseEvent) {
+		const details = createChangeEventDetails(REASONS.itemPress, event, undefined, {
+			preventUnmountOnClose: NOOP,
+		}) as MenuCheckboxItemChangeEventDetails;
+
+		const nextChecked = !checked;
+		onCheckedChange?.(nextChecked, details);
+		if (!details.isCanceled) {
+			checkedState.setValue(nextChecked);
+			// DIVERGENCE: `checked` is bindable (PORTING.md), so a controlled item writes the new value
+			// back to the parent's binding.
+			if (checkedProp !== undefined) {
+				checkedProp = nextChecked;
+			}
+		}
 	}
-
-	function toggle(event: Event): void {
-		if (disabled) return;
-		checkedState.setChecked(!checkedState.checked, event);
-	}
-
-	const mergedProps: Record<string, unknown> = $derived(
-		mergeProps(rest, {
-			id,
-			role: 'menuitemcheckbox',
-			class: className,
-			style,
-			tabindex: highlighted ? 0 : -1,
-			'aria-checked': checkedState.checked,
-			'aria-disabled': disabled ? 'true' : undefined,
-			'data-checked': checkedState.checked ? '' : undefined,
-			'data-unchecked': !checkedState.checked ? '' : undefined,
-			'data-highlighted': highlighted ? '' : undefined,
-			'data-disabled': disabled ? '' : undefined,
-			onpointermove: () => {
-				if (disabled) return;
-				ctx.setHighlighted(id);
-				ctx.closeSubmenus();
-			},
-			onclick: (event: MouseEvent) => {
-				if (disabled) {
-					event.preventDefault();
-					return;
-				}
-				toggle(event);
-			},
-			onkeydown: (event: KeyboardEvent) => {
-				switch (event.key) {
-					case 'ArrowDown':
-						event.preventDefault();
-						ctx.highlightNext();
-						break;
-					case 'ArrowUp':
-						event.preventDefault();
-						ctx.highlightPrevious();
-						break;
-					case 'ArrowLeft':
-						closeSubmenuOnLeft(event);
-						break;
-					case 'Home':
-						event.preventDefault();
-						ctx.highlightFirst();
-						break;
-					case 'End':
-						event.preventDefault();
-						ctx.highlightLast();
-						break;
-					case 'Enter':
-					case ' ':
-						event.preventDefault();
-						toggle(event);
-						break;
-					case 'Escape':
-						event.preventDefault();
-						ctx.setOpen(false, 'escape-key');
-						break;
-					case 'Tab':
-						event.preventDefault();
-						ctx.setOpen(false, 'imperative-action');
-						break;
-				}
-			},
-		}),
-	);
 </script>
 
-<div
-	{...mergedProps}
-	bind:this={itemEl}
-	style={typeof mergedProps.style === 'string' ? mergedProps.style : undefined}
->
-	{#if children}
-		{@render children({ checked: checkedState.checked })}
-	{/if}
-</div>
+{#snippet content()}
+	{@render children?.(state)}
+{/snippet}
+
+<RenderElement
+	tag="div"
+	{render}
+	class={className}
+	{style}
+	{state}
+	bind:ref
+	refs={[menuItem.itemRef, listItem.ref]}
+	stateAttributesMapping={itemMapping}
+	props={menuItem.getItemProps(
+		mergeProps(
+			itemProps,
+			{
+				role: 'menuitemcheckbox',
+				'aria-checked': checked,
+				onclick: handleClick,
+			},
+			elementProps,
+		),
+	)}
+	children={content}
+/>

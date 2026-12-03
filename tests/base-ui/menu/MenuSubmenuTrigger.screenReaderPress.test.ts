@@ -1,0 +1,204 @@
+// Ported from mui/base-ui packages/react/src/menu/submenu-trigger/MenuSubmenuTrigger.screenReaderPress.test.tsx @ v1.9.0
+import { describe, it, expect, vi } from 'vitest';
+import {
+	act,
+	createRenderer,
+	fireEvent,
+	isJSDOM,
+	screen,
+	svelte,
+	waitFor,
+} from '../../utils/index.js';
+
+const Test = svelte`
+	<script lang="ts">let { submenuTriggerProps = {} } = $props();</script>
+	<Menu.Root>
+		<Menu.Trigger>Open menu</Menu.Trigger>
+		<Menu.Portal>
+			<Menu.Positioner>
+				<Menu.Popup data-testid="parent-menu">
+					<Menu.SubmenuRoot>
+						<Menu.SubmenuTrigger data-testid="submenu-trigger" {...submenuTriggerProps}>
+							More
+						</Menu.SubmenuTrigger>
+						<Menu.Portal>
+							<Menu.Positioner>
+								<Menu.Popup data-testid="submenu">
+									<Menu.Item>Alpha</Menu.Item>
+									<Menu.Item>Beta</Menu.Item>
+								</Menu.Popup>
+							</Menu.Positioner>
+						</Menu.Portal>
+					</Menu.SubmenuRoot>
+				</Menu.Popup>
+			</Menu.Positioner>
+		</Menu.Portal>
+	</Menu.Root>
+`;
+
+function fireScreenReaderMouseDown(element: Element) {
+	fireEvent.pointerDown(element, {
+		pointerType: 'mouse',
+		width: 1,
+		height: 1,
+		pressure: 0,
+		detail: 0,
+		buttons: 0,
+	});
+	fireEvent.mouseDown(element, { detail: 0 });
+}
+
+// Chrome performs a screen reader activation (TalkBack, VoiceOver, NVDA) as a synthetic mouse
+// press: a zero-pressure 1x1 `pointerdown` followed by `mousedown` and a `detail: 0` click.
+function fireScreenReaderPress(element: Element) {
+	fireScreenReaderMouseDown(element);
+	fireEvent.click(element, { detail: 0 });
+}
+
+async function waitForFrames(count = 2) {
+	for (let i = 0; i < count; i += 1) {
+		// oxlint-disable-next-line no-await-in-loop
+		await act(
+			() =>
+				new Promise<void>((resolve) => {
+					requestAnimationFrame(() => resolve());
+				}),
+		);
+	}
+}
+
+// `isVirtualPointerEvent` returns `false` under jsdom, so the virtual press cannot be detected there.
+describe.skipIf(isJSDOM)('<Menu.SubmenuTrigger /> with a screen reader press', () => {
+	const { render } = createRenderer();
+
+	it('toggles the submenu on repeated screen reader activation with the default `openOnHover`', async () => {
+		const { user } = await render(Test);
+
+		await user.click(screen.getByRole('button', { name: 'Open menu' }));
+		const submenuTrigger = await screen.findByTestId('submenu-trigger');
+
+		fireScreenReaderPress(submenuTrigger);
+
+		// Let opening focus settle before activating again.
+		await screen.findByTestId('submenu');
+		await waitForFrames();
+
+		fireScreenReaderPress(submenuTrigger);
+
+		await waitFor(() => {
+			expect(screen.queryByTestId('submenu')).toBe(null);
+		});
+		expect(screen.getByTestId('parent-menu')).not.toBe(null);
+		await waitForFrames();
+
+		fireScreenReaderPress(submenuTrigger);
+
+		expect(await screen.findByTestId('submenu')).not.toBe(null);
+		await waitForFrames();
+		expect(screen.getByTestId('parent-menu')).not.toBe(null);
+	});
+
+	it('does not close the submenu on the trailing click of a screen reader press with `openOnHover={false}`', async () => {
+		const { user } = await render(Test, {
+			props: { submenuTriggerProps: { openOnHover: false } },
+		});
+
+		await user.click(screen.getByRole('button', { name: 'Open menu' }));
+		const submenuTrigger = await screen.findByTestId('submenu-trigger');
+
+		fireScreenReaderMouseDown(submenuTrigger);
+
+		await screen.findByTestId('submenu');
+
+		// The trailing click must not toggle the freshly opened submenu closed.
+		fireEvent.click(submenuTrigger, { detail: 0 });
+		await waitForFrames();
+
+		expect(screen.queryByTestId('submenu')).not.toBe(null);
+	});
+
+	it('opens on a screen reader press without waiting a frame', async () => {
+		const { user } = await render(Test);
+
+		await user.click(screen.getByRole('button', { name: 'Open menu' }));
+		const submenuTrigger = await screen.findByTestId('submenu-trigger');
+
+		fireScreenReaderMouseDown(submenuTrigger);
+
+		// The reader re-syncs focus to its cursor right after the press, so the open cannot wait.
+		expect(screen.queryByTestId('submenu')).not.toBe(null);
+	});
+
+	it('reports the trigger, not a pressed descendant, as the opener', async () => {
+		const onOpenChange = vi.fn();
+		const { user } = await render(
+			svelte`
+				<script lang="ts">let { onOpenChange } = $props();</script>
+				<Menu.Root>
+					<Menu.Trigger>Open menu</Menu.Trigger>
+					<Menu.Portal>
+						<Menu.Positioner>
+							<Menu.Popup>
+								<Menu.SubmenuRoot {onOpenChange}>
+									<Menu.SubmenuTrigger data-testid="submenu-trigger">
+										More <span data-testid="icon">▸</span>
+									</Menu.SubmenuTrigger>
+									<Menu.Portal>
+										<Menu.Positioner>
+											<Menu.Popup data-testid="submenu">
+												<Menu.Item>Alpha</Menu.Item>
+											</Menu.Popup>
+										</Menu.Positioner>
+									</Menu.Portal>
+								</Menu.SubmenuRoot>
+							</Menu.Popup>
+						</Menu.Positioner>
+					</Menu.Portal>
+				</Menu.Root>
+			`,
+			{ props: { onOpenChange } },
+		);
+
+		await user.click(screen.getByRole('button', { name: 'Open menu' }));
+		const submenuTrigger = await screen.findByTestId('submenu-trigger');
+
+		fireScreenReaderPress(screen.getByTestId('icon'));
+
+		await screen.findByTestId('submenu');
+		expect(onOpenChange).toHaveBeenCalledWith(
+			true,
+			expect.objectContaining({ trigger: submenuTrigger }),
+		);
+	});
+
+	it('ignores an ordinary mouse press with the default `openOnHover`', async () => {
+		const { user } = await render(Test);
+
+		await user.click(screen.getByRole('button', { name: 'Open menu' }));
+		const submenuTrigger = await screen.findByTestId('submenu-trigger');
+
+		// A real mouse press has a pressed button even when it reports no pressure.
+		fireEvent.pointerDown(submenuTrigger, {
+			pointerType: 'mouse',
+			width: 1,
+			height: 1,
+			pressure: 0,
+			detail: 0,
+			buttons: 1,
+		});
+		fireEvent.mouseDown(submenuTrigger);
+		fireEvent.click(submenuTrigger, { detail: 1 });
+
+		await waitForFrames();
+
+		expect(screen.queryByTestId('submenu')).toBe(null);
+	});
+
+	// PENDING(filter-dropdown): Menu.FilterProvider, Menu.Input and Menu.List are not ported yet.
+	// oxlint-disable-next-line vitest/no-disabled-tests
+	it.skip('opens a filterable submenu from a filterable parent and focuses its input', async () => {});
+
+	// PENDING(filter-dropdown): Menu.FilterProvider, Menu.Input and Menu.List are not ported yet.
+	// oxlint-disable-next-line vitest/no-disabled-tests
+	it.skip('keeps focus in a kept-mounted filterable submenu opened by a screen reader press', async () => {});
+});

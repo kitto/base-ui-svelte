@@ -1005,10 +1005,7 @@ describe('<Dialog.Root />', () => {
 				});
 			});
 
-			// PENDING(menu): Menu is still the snapshot's, not a Base UI 1.9 port (Menu.Item has no
-			// `render` snippet to compose the dialog trigger). Unskip when it lands.
-			// oxlint-disable-next-line vitest/no-disabled-tests
-			it.skip('should not close the parent menu when Escape is pressed in a nested dialog', async () => {
+			it('should not close the parent menu when Escape is pressed in a nested dialog', async () => {
 				const { user } = await render(
 					svelte`
 						<script lang="ts">let { TestDialog } = $props();</script>
@@ -1702,11 +1699,10 @@ describe('<Dialog.Root />', () => {
 		});
 	});
 
-	// PENDING(menu): Menu is still the snapshot's, not a Base UI 1.9 port (Menu.Item composing a
-	// detached Dialog.Trigger). Restore Base UI's `it.skipIf(isJSDOM)` when it lands.
-	// oxlint-disable-next-line vitest/no-disabled-tests
-	it.skip('returns focus to the menu trigger when a detached dialog trigger unmounts', async () => {
-		const { user } = await render(svelte`
+	it.skipIf(isJSDOM)(
+		'returns focus to the menu trigger when a detached dialog trigger unmounts',
+		async () => {
+			const { user } = await render(svelte`
 			<script lang="ts">
 				const dialogHandle = Dialog.createHandle();
 			</script>
@@ -1731,31 +1727,32 @@ describe('<Dialog.Root />', () => {
 			</Dialog.Root>
 		`);
 
-		const menuTrigger = screen.getByRole('button', { name: 'Open menu' });
-		await user.click(menuTrigger);
+			const menuTrigger = screen.getByRole('button', { name: 'Open menu' });
+			await user.click(menuTrigger);
 
-		const menu = await screen.findByRole('menu');
-		await waitFor(() => {
-			expect(menu).toHaveFocus();
-		});
+			const menu = await screen.findByRole('menu');
+			await waitFor(() => {
+				expect(menu).toHaveFocus();
+			});
 
-		const dialogTrigger = await screen.findByRole('menuitem', { name: 'Open dialog' });
-		await user.click(dialogTrigger);
+			const dialogTrigger = await screen.findByRole('menuitem', { name: 'Open dialog' });
+			await user.click(dialogTrigger);
 
-		await screen.findByRole('dialog');
-		await waitFor(() => {
-			expect(screen.queryByRole('menu')).toBe(null);
-		});
+			await screen.findByRole('dialog');
+			await waitFor(() => {
+				expect(screen.queryByRole('menu')).toBe(null);
+			});
 
-		await user.keyboard('[Escape]');
+			await user.keyboard('[Escape]');
 
-		await waitFor(() => {
-			expect(screen.queryByRole('dialog')).toBe(null);
-		});
-		await waitFor(() => {
-			expect(menuTrigger).toHaveFocus();
-		});
-	});
+			await waitFor(() => {
+				expect(screen.queryByRole('dialog')).toBe(null);
+			});
+			await waitFor(() => {
+				expect(menuTrigger).toHaveFocus();
+			});
+		},
+	);
 
 	it.skipIf(isJSDOM)(
 		'keeps focus trapped when dialog content contains a non-scrollable scroll area',

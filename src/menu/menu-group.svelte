@@ -1,36 +1,42 @@
+<!--
+	Ported from mui/base-ui packages/react/src/menu/group/MenuGroup.tsx @ v1.9.0 (`MenuGroupPlain`).
+	PORT(pending filter-dropdown): Base UI swaps in the filter implementation's group under a filter
+	root.
+-->
 <script lang="ts">
-	import { getContext, setContext } from 'svelte';
-	import { MENU_CONTEXT, MENU_GROUP_CONTEXT } from '../internal/context-keys.js';
-	import { legacyMergeProps as mergeProps } from '../internal/legacy-merge-props.js';
-	import type { MenuContext, MenuGroupContext, MenuGroupProps } from './types.js';
+	import { setMenuGroupContext } from '../base/react/menu/group/MenuGroupContext.svelte.js';
+	import RenderElement from '../internal/render-element.svelte';
+	import type { MenuGroupProps, MenuGroupState } from './types.js';
 
-	let { class: className, style, children, ...rest }: MenuGroupProps = $props();
-
-	getContext<MenuContext>(MENU_CONTEXT);
+	let {
+		render,
+		class: className,
+		style,
+		ref = $bindable(null),
+		children,
+		...elementProps
+	}: MenuGroupProps = $props();
 
 	let labelId = $state<string | undefined>(undefined);
 
-	setContext(MENU_GROUP_CONTEXT, {
-		get labelId() {
-			return labelId;
-		},
-		setLabelId: (id) => {
-			labelId = id;
-		},
-	} satisfies MenuGroupContext);
+	setMenuGroupContext((value) => {
+		labelId = typeof value === 'function' ? value(labelId) : value;
+	});
 
-	const mergedProps: Record<string, unknown> = $derived(
-		mergeProps(rest, {
-			role: 'group',
-			class: className,
-			style,
-			'aria-labelledby': labelId,
-		}),
-	);
+	const groupState: MenuGroupState = {};
 </script>
 
-<div {...mergedProps} style={typeof mergedProps.style === 'string' ? mergedProps.style : undefined}>
-	{#if children}
-		{@render children()}
-	{/if}
-</div>
+<RenderElement
+	tag="div"
+	{render}
+	class={className}
+	{style}
+	state={groupState}
+	bind:ref
+	props={{
+		role: 'group',
+		'aria-labelledby': labelId,
+		...elementProps,
+	}}
+	{children}
+/>

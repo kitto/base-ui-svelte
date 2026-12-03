@@ -9,6 +9,7 @@
 -->
 <script lang="ts" module>
 	import type { Snippet } from 'svelte';
+	import { untrack } from 'svelte';
 	import { getNodeName } from '@floating-ui/utils/dom';
 	import type * as React from '../../../shims/react.js';
 	import type { InteractionType } from '../../../utils/useEnhancedClickHandler.js';
@@ -258,7 +259,7 @@
 	import { enqueueFocus } from '../utils/enqueueFocus.js';
 	import { markOthers } from '../utils/markOthers.js';
 	import { usePortalContext } from './FloatingPortal.svelte.js';
-	import { useFloatingTree } from './FloatingTree.svelte.js';
+	import { useFloatingTreeGetter } from './FloatingTree.svelte.js';
 	import { CLICK_TRIGGER_IDENTIFIER } from '../../internals/constants.js';
 	import type { FloatingUIOpenChangeDetails } from '../../internals/types.js';
 	import { resolveRef } from '../../utils/resolveRef.js';
@@ -300,7 +301,13 @@
 	);
 
 	// svelte-ignore state_referenced_locally
-	const tree = useFloatingTree(externalTree);
+	const getTree = useFloatingTreeGetter(() => externalTree);
+	// State, not a derived: cleanups and late callbacks still read the last tree after unmount,
+	// as React closures do.
+	let tree = $state.raw(untrack(getTree));
+	$effect.pre(() => {
+		tree = getTree();
+	});
 	const portalContext = usePortalContext();
 
 	let preventReturnFocus = false;

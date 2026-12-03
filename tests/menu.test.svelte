@@ -14,8 +14,8 @@
 	} = $props();
 </script>
 
-<Menu.Root {openOnHover} {delay} {closeDelay}>
-	<Menu.Trigger data-testid="trigger" {openOnHover}>Open</Menu.Trigger>
+<Menu.Root>
+	<Menu.Trigger data-testid="trigger" {openOnHover} {delay} {closeDelay}>Open</Menu.Trigger>
 	<Menu.Portal>
 		<Menu.Backdrop data-testid="backdrop" />
 		<Menu.Positioner>

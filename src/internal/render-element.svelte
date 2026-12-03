@@ -53,10 +53,53 @@
 
 	const refKey = createAttachmentKey();
 
+	// Attachments that reach this element through `props` (a parent part's ref, forwarded by a
+	// render snippet or a component that spreads its props). They run inside this part's own
+	// attachment, after its refs, the way `useRenderElement` merges every ref into one callback:
+	// all of them re-run together when any of them changes, and an outer part's ref attaches last.
+	let lastForwarded: Array<(node: Element) => unknown> = [];
+	const forwarded = $derived.by(() => {
+		const next: Array<(node: Element) => unknown> = [];
+		for (const key of Object.getOwnPropertySymbols(props)) {
+			const value = props[key];
+			if (key.description === '@attach' && typeof value === 'function') {
+				next.push(value as (node: Element) => unknown);
+			}
+		}
+		if (next.length === lastForwarded.length && next.every((fn, i) => fn === lastForwarded[i])) {
+			return lastForwarded;
+		}
+		lastForwarded = next;
+		return next;
+	});
+
+	// React updates `style` one property at a time, so inline properties that Base UI sets
+	// imperatively (the safe-polygon `pointer-events`, popup size variables) survive a re-render.
+	// Svelte writes the whole `style` attribute instead. Snapshot those foreign properties before
+	// the attribute updates and put them back after it.
+	let styleNode: HTMLElement | null = null;
+	let managedStyleNames = new Set<string>();
+	let foreignStyles: Array<[string, string, string]> = [];
+
+	function readStyleNames(node: HTMLElement) {
+		const names = new Set<string>();
+		for (let i = 0; i < node.style.length; i += 1) names.add(node.style[i]);
+		return names;
+	}
+
 	function attachRef(node: Element) {
+		if (node instanceof HTMLElement) {
+			styleNode = node;
+			managedStyleNames = readStyleNames(node);
+		}
 		ref = node as HTMLElement;
 		const cleanups = (refs ?? []).map((target) => setRef(target, node as HTMLElement));
+		for (const attachment of forwarded) {
+			const cleanup = attachment(node);
+			if (typeof cleanup === 'function') cleanups.push(cleanup as () => void);
+		}
 		return () => {
+			if (styleNode === node) styleNode = null;
 			if (ref === node) ref = null;
 			for (const cleanup of cleanups) cleanup();
 		};
@@ -67,7 +110,11 @@
 			stateAttributesMapping === false
 				? {}
 				: getStateAttributesProps(state, stateAttributesMapping || undefined);
-		const merged: Record<string | symbol, unknown> = { ...stateProps, ...props };
+		const merged: Record<string | symbol, unknown> = { ...stateProps };
+		for (const key of Reflect.ownKeys(props)) {
+			if (typeof key === 'symbol' && key.description === '@attach') continue;
+			merged[key] = props[key];
+		}
 		const resolvedClass = resolveClass(classProp, state);
 		if (resolvedClass !== undefined) {
 			merged.class = mergeClassNames(merged.class as never, resolvedClass);
@@ -81,6 +128,36 @@
 		}
 		merged[refKey] = attachRef;
 		return merged;
+	});
+
+	$effect.pre(() => {
+		void outProps.style;
+		const node = styleNode;
+		if (!node) return;
+		foreignStyles = [];
+		for (let i = 0; i < node.style.length; i += 1) {
+			const name = node.style[i];
+			if (!managedStyleNames.has(name)) {
+				foreignStyles.push([
+					name,
+					node.style.getPropertyValue(name),
+					node.style.getPropertyPriority(name),
+				]);
+			}
+		}
+	});
+
+	$effect(() => {
+		void outProps.style;
+		const node = styleNode;
+		if (!node) return;
+		managedStyleNames = readStyleNames(node);
+		for (const [name, value, priority] of foreignStyles) {
+			if (!managedStyleNames.has(name) && node.style.getPropertyValue(name) === '') {
+				node.style.setProperty(name, value, priority);
+			}
+		}
+		foreignStyles = [];
 	});
 
 	const element = $derived(typeof render === 'string' ? render : tag);

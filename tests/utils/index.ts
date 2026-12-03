@@ -1,7 +1,7 @@
 // Test helpers that mirror the names Base UI's tests import from `@mui/internal-test-utils`
 // and `#test-utils`, so ported tests read like their source.
+import { configure, fireEvent as baseFireEvent } from '@testing-library/dom';
 import {
-	fireEvent as baseFireEvent,
 	render as baseRender,
 	screen,
 	waitFor as baseWaitFor,
@@ -9,24 +9,30 @@ import {
 	type RenderResult,
 } from '@testing-library/svelte';
 import { userEvent } from '@testing-library/user-event';
+import { createTestProps } from './props.svelte.js';
 import { flushSync, tick, type Component } from 'svelte';
 import { afterEach, beforeEach, vi } from 'vitest';
 
 export { screen, within };
 
 /**
- * `waitFor`, then a 0ms macrotask, like `@testing-library/react`'s async wrapper that Base UI's
- * tests run under. Events the browser dispatches after the awaited state (a `transitionend` after
- * the animation's `finished` promise, for one) have landed when it resolves.
+ * `@testing-library/react` runs every `waitFor` and `findBy*` query inside an async wrapper that
+ * ends with a 0ms macrotask. Base UI's tests rely on it: events the browser dispatches after the
+ * awaited state (a `transitionend` after the animation's `finished` promise, or a scroll lock
+ * applied in a `setTimeout(0)`) have landed when the query resolves.
  */
-export async function waitFor<T>(...args: Parameters<typeof baseWaitFor<T>>): Promise<T> {
-	const result = await baseWaitFor(...args);
-	await new Promise<void>((resolve) => {
-		setTimeout(resolve, 0);
-		if (vi.isFakeTimers()) vi.advanceTimersByTime(0);
-	});
-	return result;
-}
+configure({
+	asyncWrapper: async (callback) => {
+		const result = await callback();
+		await new Promise<void>((resolve) => {
+			setTimeout(resolve, 0);
+			if (vi.isFakeTimers()) vi.advanceTimersByTime(0);
+		});
+		return result;
+	},
+});
+
+export const waitFor = baseWaitFor;
 export { svelte } from './inline.js';
 export { axe, toHaveNoViolations } from './axe.js';
 export { describeConformance } from '../conformance/describeConformance.js';
@@ -34,15 +40,38 @@ export { popupFocusPropsTests } from '../conformance/popupFocusPropsTests.js';
 export { dialogRootSharedTests } from '../conformance/dialogRootSharedTests.js';
 export { popupConformanceTests } from '../conformance/popupConformanceTests.js';
 export { detachedTriggersConformanceTests } from '../conformance/detachedTriggersConformanceTests.js';
+export { viewportConformanceTests } from '../conformance/viewportConformanceTests.js';
+export { positionerConformanceTests } from '../conformance/positionerConformanceTests.js';
+export { waitForPositioned } from './waitForPositioned.js';
+export { resetBrowserPointer } from './resetBrowserPointer.js';
+export { isScrollLocked } from './scrollLock.js';
 export { enterWithMouse, moveMouse } from './pointer.js';
 
 export const isJSDOM = typeof navigator !== 'undefined' && /jsdom/.test(navigator.userAgent);
 
-/** Settles Svelte: flushes pending effects, then microtasks. */
+/**
+ * A macrotask that fake timers leave alone. React's async `act` waits on one (`enqueueTask`)
+ * before it finishes, so promise chains started during the work, such as floating-ui's
+ * `computePosition`, settle and commit inside it.
+ */
+function macrotask(): Promise<void> {
+	return new Promise((resolve) => {
+		const channel = new MessageChannel();
+		channel.port1.onmessage = () => {
+			channel.port1.close();
+			resolve();
+		};
+		channel.port2.postMessage(undefined);
+	});
+}
+
+/** Settles Svelte: flushes pending effects, then lets queued promise work commit. */
 export async function flushMicrotasks(): Promise<void> {
 	flushSync();
 	await tick();
-	await Promise.resolve();
+	await macrotask();
+	flushSync();
+	await tick();
 }
 
 /** Runs `callback`, then lets Svelte settle. Mirrors React's `act`. */
@@ -65,7 +94,11 @@ export function waitSingleFrame(): Promise<void> {
 
 type FireEvent = typeof baseFireEvent;
 
-/** testing-library's fireEvent, flushed so the DOM reflects the event when it returns. */
+/**
+ * DOM Testing Library's fireEvent, flushed so the DOM reflects the event when it returns. It
+ * returns the `dispatchEvent` result synchronously, as in Base UI's tests (Svelte Testing
+ * Library's own fireEvent returns a promise).
+ */
 export const fireEvent = new Proxy(baseFireEvent, {
 	apply(target, thisArg, args: Parameters<FireEvent>) {
 		const result = Reflect.apply(target, thisArg, args);
@@ -96,11 +129,14 @@ export interface Clock {
 	restore(): void;
 }
 
-function createClock(defaultMode: 'fake' | 'real'): Clock {
+function createClock(
+	defaultMode: 'fake' | 'real',
+	clockOptions: { shouldAdvanceTime?: boolean } = {},
+): Clock {
 	let mode = defaultMode;
 	const install = () =>
 		vi.useFakeTimers({
-			shouldAdvanceTime: false,
+			shouldAdvanceTime: clockOptions.shouldAdvanceTime ?? false,
 			toFake: [
 				'setTimeout',
 				'clearTimeout',
@@ -162,27 +198,38 @@ export type BaseUIRenderResult<Props> = RenderResult<Component<Props & Record<st
 
 export interface CreateRendererOptions {
 	clock?: 'fake' | 'real';
+	/** As `@mui/internal-test-utils`' `clockOptions`: fake time also follows real time. */
+	clockOptions?: { shouldAdvanceTime?: boolean };
 }
 
 export function createRenderer(options: CreateRendererOptions = {}) {
-	const clock = createClock(options.clock ?? 'real');
+	const clock = createClock(options.clock ?? 'real', options.clockOptions);
 
 	async function render<Props extends Record<string, unknown>>(
 		component: Component<Props>,
 		renderOptions: RenderOptions<Props> = {},
 	): Promise<BaseUIRenderResult<Props>> {
+		const [props, updateProps] = createTestProps((renderOptions.props ?? {}) as Props);
 		const result = baseRender(component as Component<Props & Record<string, unknown>>, {
-			props: (renderOptions.props ?? {}) as Props & Record<string, unknown>,
+			props: props as Props & Record<string, unknown>,
 			...(renderOptions.container ? { target: renderOptions.container } : {}),
 		});
 		await flushMicrotasks();
+		// As in `@mui/internal-test-utils`, a clock that follows real time leaves user-event's pauses to
+		// real time, so animation frames scheduled during an interaction still run.
 		const user = userEvent.setup(
-			clock.isReal() ? {} : { advanceTimers: (ms) => vi.advanceTimersByTime(ms) },
+			clock.isReal() || options.clockOptions?.shouldAdvanceTime
+				? {}
+				: { advanceTimers: (ms) => vi.advanceTimersByTime(ms) },
 		);
+		async function rerender(nextProps: Partial<Props>) {
+			flushSync(() => updateProps(nextProps));
+		}
 		return Object.assign(result, {
 			user,
-			async setProps(props: Partial<Props>) {
-				await result.rerender(props as Props & Record<string, unknown>);
+			rerender,
+			async setProps(nextProps: Partial<Props>) {
+				await rerender(nextProps);
 				await flushMicrotasks();
 			},
 		});
@@ -190,3 +237,6 @@ export function createRenderer(options: CreateRendererOptions = {}) {
 
 	return { render, clock };
 }
+
+/** React's act() warnings have no Svelte equivalent, so this is a no-op kept for test parity. */
+export function ignoreActWarnings() {}

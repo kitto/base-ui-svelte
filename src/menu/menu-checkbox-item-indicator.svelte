@@ -1,38 +1,61 @@
+<!-- Ported from mui/base-ui packages/react/src/menu/checkbox-item-indicator/MenuCheckboxItemIndicator.tsx @ v1.9.0 -->
 <script lang="ts">
-	import { getContext } from 'svelte';
-	import { MENU_CHECKBOX_ITEM_CONTEXT } from '../internal/context-keys.js';
-	import { legacyMergeProps as mergeProps } from '../internal/legacy-merge-props.js';
-	import type { MenuCheckboxItemContext, MenuCheckboxItemIndicatorProps } from './types.js';
+	import { useMenuCheckboxItemContext } from '../base/react/menu/checkbox-item/MenuCheckboxItemContext.svelte.js';
+	import { itemMapping } from '../base/react/menu/utils/stateAttributesMapping.js';
+	import { useTransitionStatus } from '../base/react/internals/useTransitionStatus.svelte.js';
+	import { useOpenChangeComplete } from '../base/react/internals/useOpenChangeComplete.svelte.js';
+	import RenderElement from '../internal/render-element.svelte';
+	import type { MenuCheckboxItemIndicatorProps, MenuCheckboxItemIndicatorState } from './types.js';
 
-	let { class: className, style, children, ...rest }: MenuCheckboxItemIndicatorProps = $props();
+	let {
+		render,
+		class: className,
+		style,
+		ref = $bindable(null),
+		keepMounted = false,
+		children,
+		...elementProps
+	}: MenuCheckboxItemIndicatorProps = $props();
 
-	const ctx = getContext<MenuCheckboxItemContext>(MENU_CHECKBOX_ITEM_CONTEXT);
+	const item = useMenuCheckboxItemContext();
 
-	const visible = $derived(ctx.checked);
+	const indicatorRef: { current: HTMLSpanElement | null } = { current: null };
 
-	const mergedProps: Record<string, unknown> = $derived(
-		mergeProps(rest, {
-			class: className,
-			style,
-			hidden: !visible ? true : undefined,
-			'data-checked': ctx.checked ? '' : undefined,
-			'data-unchecked': !ctx.checked ? '' : undefined,
-			'data-disabled': ctx.disabled ? '' : undefined,
-		}),
-	);
+	const transition = useTransitionStatus(() => item.checked);
+
+	useOpenChangeComplete(() => ({
+		batch: true,
+		enabled: !item.checked,
+		open: item.checked,
+		ref: indicatorRef,
+		onComplete() {
+			if (!item.checked) {
+				transition.setMounted(false);
+			}
+		},
+	}));
+
+	const state: MenuCheckboxItemIndicatorState = $derived({
+		checked: item.checked,
+		disabled: item.disabled,
+		highlighted: item.highlighted,
+		transitionStatus: transition.transitionStatus,
+	});
 </script>
 
-{#if visible}
-	<span
-		{...mergedProps}
-		style={typeof mergedProps.style === 'string' ? mergedProps.style : undefined}
-	>
-		{#if children}
-			{@render children()}
-		{:else}
-			<svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-				<path d="M3.5 8.5l3 3 6-6" stroke="currentColor" stroke-width="2" fill="none" />
-			</svg>
-		{/if}
-	</span>
-{/if}
+<RenderElement
+	tag="span"
+	{render}
+	class={className}
+	{style}
+	{state}
+	bind:ref
+	refs={[indicatorRef]}
+	stateAttributesMapping={itemMapping}
+	props={{
+		'aria-hidden': true,
+		...elementProps,
+	}}
+	enabled={keepMounted || transition.mounted}
+	{children}
+/>

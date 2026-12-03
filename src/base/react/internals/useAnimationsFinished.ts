@@ -59,7 +59,12 @@ export function useAnimationsFinished(
 
 		const done = () => {
 			if (!batch) {
-				flushSync(fnToExecute);
+				// PORT: Svelte's `flushSync(fn)` flushes pending effects before `fn`. React has
+				// already committed a discrete update, such as a click that reopens the popup,
+				// by now, so that flush can run the cleanup that aborts this wait. Re-check here.
+				flushSync(() => {
+					if (!signal?.aborted) fnToExecute();
+				});
 				return;
 			}
 			flushBeforePaint(() => {

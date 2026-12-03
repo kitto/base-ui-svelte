@@ -20,7 +20,7 @@ import {
 	isShadowRoot,
 } from '@floating-ui/utils/dom';
 import { platform } from '../../../utils/platform/index.js';
-import { useFloatingTree } from '../components/FloatingTree.svelte.js';
+import { useFloatingTreeGetter } from '../components/FloatingTree.svelte.js';
 import type { FloatingTreeStore } from '../components/FloatingTreeStore.js';
 import type { ElementProps, FloatingRootContext } from '../types.js';
 import { createChangeEventDetails } from '../../internals/createBaseUIEventDetails.js';
@@ -153,7 +153,13 @@ export function useDismiss(
 
 	const { dataRef, events } = store.context;
 
-	const tree = useFloatingTree(untrack(getProps).externalTree);
+	const getTree = useFloatingTreeGetter(() => getProps().externalTree);
+	// State, not a derived: cleanups and late callbacks still read the last tree after unmount,
+	// as React closures do.
+	let tree = $state.raw(untrack(getTree));
+	$effect.pre(() => {
+		tree = getTree();
+	});
 	// Handlers and listeners read the props of the latest commit, like Base UI's per-render
 	// closures, from a mirror that stays readable after unmount.
 	const latestProps = useValueAsRef(readProps);
@@ -840,16 +846,17 @@ export function useDismiss(
 		ontouchmovecapture: markInsideReactTree,
 	};
 
-	const enabled = () => readProps().enabled;
+	// A derived of its own, so readers of the props below don't re-run when other props change.
+	const enabled = $derived(readProps().enabled);
 	return {
 		get reference() {
-			return enabled() ? reference : undefined;
+			return enabled ? reference : undefined;
 		},
 		get floating() {
-			return enabled() ? floating : undefined;
+			return enabled ? floating : undefined;
 		},
 		get trigger() {
-			return enabled() ? reference : undefined;
+			return enabled ? reference : undefined;
 		},
 	};
 }

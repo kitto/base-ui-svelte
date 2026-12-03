@@ -1,59 +1,86 @@
+<!--
+	Ported from mui/base-ui packages/react/src/menu/radio-group/MenuRadioGroup.tsx @ v1.9.0
+	(`MenuRadioGroupPlain`).
+	PORT(pending filter-dropdown): Base UI swaps in the filter implementation's radio group under a
+	filter root.
+-->
 <script lang="ts">
-	import { getContext, setContext } from 'svelte';
-	import { MENU_CONTEXT, MENU_RADIO_GROUP_CONTEXT } from '../internal/context-keys.js';
-	import { legacyMergeProps as mergeProps } from '../internal/legacy-merge-props.js';
-	import type { MenuContext, MenuRadioGroupContext, MenuRadioGroupProps } from './types.js';
+	import { useControlled } from '../base/utils/useControlled.svelte.js';
+	import { setMenuRadioGroupContext } from '../base/react/menu/radio-group/MenuRadioGroupContext.svelte.js';
+	import { setMenuGroupContext } from '../base/react/menu/group/MenuGroupContext.svelte.js';
+	import RenderElement from '../internal/render-element.svelte';
+	import type {
+		MenuRadioGroupChangeEventDetails,
+		MenuRadioGroupProps,
+		MenuRadioGroupState,
+	} from './types.js';
 
 	let {
-		value = $bindable(undefined),
-		defaultValue = '',
-		onValueChange,
-		disabled = false,
+		render,
 		class: className,
 		style,
+		ref = $bindable(null),
+		value: valueProp = $bindable(),
+		defaultValue,
+		onValueChange: onValueChangeProp,
+		disabled = false,
+		'aria-labelledby': ariaLabelledByProp,
 		children,
-		...rest
+		...elementProps
 	}: MenuRadioGroupProps = $props();
 
-	getContext<MenuContext>(MENU_CONTEXT);
+	let labelId = $state<string | undefined>(undefined);
 
-	let uncontrolled = $state<string | undefined>(undefined);
+	const valueState = useControlled<any>({
+		controlled: () => valueProp,
+		default: () => defaultValue,
+		name: 'MenuRadioGroup',
+	});
 
-	const isControlled = $derived(value !== undefined);
-	const currentValue = $derived(isControlled ? String(value) : (uncontrolled ?? defaultValue));
+	function setValue(newValue: any, eventDetails: MenuRadioGroupChangeEventDetails) {
+		onValueChangeProp?.(newValue, eventDetails);
 
-	function setValue(next: string, event: Event): void {
-		if (disabled) return;
-		if (isControlled) {
-			value = next;
-		} else {
-			uncontrolled = next;
+		if (eventDetails.isCanceled) {
+			return;
 		}
-		onValueChange?.(next, event);
+
+		valueState.setValue(newValue);
+		// DIVERGENCE: `value` is bindable (PORTING.md), so a controlled group writes the new value
+		// back to the parent's binding.
+		if (valueProp !== undefined) {
+			valueProp = newValue;
+		}
 	}
 
-	setContext(MENU_RADIO_GROUP_CONTEXT, {
+	const groupState: MenuRadioGroupState = $derived({ disabled });
+
+	setMenuGroupContext((value) => {
+		labelId = typeof value === 'function' ? value(labelId) : value;
+	});
+
+	setMenuRadioGroupContext({
 		get value() {
-			return currentValue;
+			return valueState.value;
 		},
+		setValue,
 		get disabled() {
 			return disabled;
 		},
-		setValue,
-	} satisfies MenuRadioGroupContext);
-
-	const mergedProps: Record<string, unknown> = $derived(
-		mergeProps(rest, {
-			role: 'group',
-			class: className,
-			style,
-			'data-disabled': disabled ? '' : undefined,
-		}),
-	);
+	});
 </script>
 
-<div {...mergedProps} style={typeof mergedProps.style === 'string' ? mergedProps.style : undefined}>
-	{#if children}
-		{@render children({ value: currentValue })}
-	{/if}
-</div>
+<RenderElement
+	tag="div"
+	{render}
+	class={className}
+	{style}
+	state={groupState}
+	bind:ref
+	props={{
+		role: 'group',
+		'aria-labelledby': ariaLabelledByProp ?? labelId,
+		'aria-disabled': disabled || undefined,
+		...elementProps,
+	}}
+	{children}
+/>
