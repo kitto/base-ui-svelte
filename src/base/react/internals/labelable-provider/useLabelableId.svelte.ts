@@ -3,14 +3,14 @@
 import { useIsoLayoutEffect } from '../../../utils/useIsoLayoutEffect.svelte.js';
 import { NOOP } from '../../../utils/empty.js';
 import { useBaseUiId } from '../useBaseUiId.js';
-import { useLabelableContext } from './LabelableContext.js';
+import { FALLBACK_CONTROL_ID, useLabelableContext } from './LabelableContext.js';
 
 export function useLabelableId(
 	params: () => UseLabelableIdParameters = () => ({}),
 	generatedId?: string,
 ): () => UseLabelableIdReturnValue {
 	const context = useLabelableContext();
-	const { registerControlId, resetControlId } = context;
+	const { registerControlId } = context;
 
 	// Deliberately not seeded with `id`: on React 17 the seed would stick around after the
 	// `id` prop is removed, leaving the control on a stale id forever.
@@ -49,7 +49,12 @@ export function useLabelableId(
 			} else {
 				// An id-less replacement must claim the provider's fallback so a previously registered
 				// explicit id is not retained after its control unmounts.
-				resetControlId();
+				// PORT: upstream calls `resetControlId()`, which only works once the outgoing control has
+				// unregistered. A swap with an outro keeps that control mounted (React never does), so the
+				// reset found it still registered, did nothing, and its explicit id outlived it. A fallback
+				// claim yields to explicit ids while they stay registered and takes over once they leave.
+				hasRegistered = true;
+				registerControlId(controlSource, FALLBACK_CONTROL_ID);
 				return undefined;
 			}
 
