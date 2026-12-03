@@ -370,6 +370,7 @@ export type {
 	MenuSubmenuRootChangeEventDetails,
 	MenuSubmenuRootChangeEventReason,
 	MenuSubmenuTriggerState,
+	MenuFilterProviderState,
 } from './menu/index.js';
 export { MenuInputDataAttributes, MenuClearDataAttributes } from './menu/index.js';
 
