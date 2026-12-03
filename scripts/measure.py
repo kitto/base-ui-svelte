@@ -11,6 +11,9 @@ from collections import defaultdict
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BASE = os.path.join(os.environ.get('BASE_UI_DIR', '../base-ui'), 'packages/react/src')
+# Base UI's public utils package, which the React package's hooks build on: shared code too.
+UTILS = os.path.join(os.environ.get('BASE_UI_DIR', '../base-ui'), 'packages/utils/src')
+UTILS_GROUP = '@base-ui/utils'
 if not os.path.isdir(BASE):
     sys.exit(f'measure: no Base UI source at {BASE}; set BASE_UI_DIR')
 SHARED = ['internals', 'floating-ui-react', 'utils', 'use-render', 'unstable-use-media-query', 'types']
@@ -18,17 +21,23 @@ modules = json.load(open(os.path.join(ROOT, '.upstream/map.json')))
 modules = modules.get('modules', modules)
 # Utility modules such as merge-props are shared code, not component modules.
 SHARED += [m for m, v in modules.items() if v.get('group') == 'utility' and m not in SHARED]
+SHARED.append(UTILS_GROUP)
 
 
 def lines(path):
     return open(path, encoding='utf-8').read().count('\n')
 
 
-def react_lines(d):
+def source_path(s):
+    # A utils file is kept as `utils:<path>`, a React file as its path under BASE.
+    return os.path.join(UTILS, s[len('utils:') :]) if s.startswith('utils:') else os.path.join(BASE, s)
+
+
+def react_lines(d, base=BASE):
     total = 0
-    for root, _, files in os.walk(os.path.join(BASE, d)):
+    for root, _, files in os.walk(os.path.join(base, d)):
         # Only directories under the module count: BASE_UI_DIR itself may be named `test-…`.
-        if any(part.startswith('test') for part in os.path.relpath(root, BASE).split(os.sep)):
+        if any(part.startswith('test') for part in os.path.relpath(root, base).split(os.sep)):
             continue
         for f in files:
             if f.endswith(('.ts', '.tsx')) and not re.search(r'\.(test|spec)\.|\.d\.ts$', f):
@@ -53,6 +62,11 @@ for root, _, files in os.walk(os.path.join(ROOT, 'src')):
             r'packages/react/src/([\w\-/.]+\.tsx?)', text[:600]
         )
         if not sources:
+            utils = re.findall(r'packages/utils/src/([\w\-/.]+\.tsx?)', text[:600])
+            if utils:
+                ported[UTILS_GROUP][0].update('utils:' + u for u in utils)
+                ported[UTILS_GROUP][1] += lines(path)
+                continue
             # A ported module's `types.ts` holds the prop and state types that Base UI keeps inside
             # its part files, so it counts toward that module with no React file of its own.
             module = os.path.basename(root)
@@ -67,7 +81,7 @@ print(f"{'ported':22} {'react':>7} {'svelte':>7} ratio")
 done_react = done_svelte = 0
 by_kind = {'module': [0, 0], 'shared': [0, 0]}
 for group, (sources, svelte) in sorted(ported.items()):
-    react = sum(lines(os.path.join(BASE, s)) for s in sources if os.path.exists(os.path.join(BASE, s)))
+    react = sum(lines(source_path(s)) for s in sources if os.path.exists(source_path(s)))
     done_react += react
     done_svelte += svelte
     kind = by_kind['shared' if group in SHARED else 'module']
@@ -97,7 +111,7 @@ def todo(names):
     )
 
 
-shared_total = sum(react_lines(s) for s in SHARED)
+shared_total = sum(react_lines(s) for s in SHARED if s != UTILS_GROUP) + react_lines('', UTILS)
 shared_done = by_kind['shared'][0]
 rows = [
     ('first 20 modules', todo(first), ratio.get('module', 1)),
