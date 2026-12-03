@@ -1,8 +1,10 @@
 <!-- Ported from mui/base-ui packages/react/src/combobox/group/ComboboxGroup.tsx @ v1.9.0 -->
 <script lang="ts">
-	import { untrack } from 'svelte';
 	import { setComboboxGroupContext } from '../base/react/combobox/group/ComboboxGroupContext.js';
-	import { setGroupCollectionContext } from '../base/react/combobox/collection/GroupCollectionContext.js';
+	import {
+		setGroupCollectionContext,
+		useGroupCollectionContext,
+	} from '../base/react/combobox/collection/GroupCollectionContext.js';
 	import { useComboboxRootContext } from '../base/react/combobox/root/ComboboxRootContext.js';
 	import { mergeProps } from '../internal/merge-props.js';
 	import RenderElement from '../internal/render-element.svelte';
@@ -41,15 +43,15 @@
 		},
 	});
 
-	// Svelte: the provider is set when the group first renders with `items`; a group that gains
-	// `items` later keeps reading the root's filtered items, as React remounts the subtree there.
-	if (untrack(() => items)) {
-		setGroupCollectionContext({
-			get items() {
-				return items ?? [];
-			},
-		});
-	}
+	// Svelte: React wraps the children in a provider only while `items` is set. Contexts are
+	// fixed at init here, so the group always provides one that falls back to the enclosing
+	// group's items, or to none, which makes a Collection read the root's filtered items.
+	const outerGroupCollection = useGroupCollectionContext();
+	setGroupCollectionContext({
+		get items() {
+			return items ?? outerGroupCollection?.items ?? null;
+		},
+	});
 
 	const groupState: ComboboxGroupState = {};
 </script>

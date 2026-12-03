@@ -597,6 +597,67 @@ describe('<Combobox.Item />', () => {
 			expect(screen.getByTestId('refresh-list-ref')).toHaveTextContent('||three|four|');
 		});
 
+		it('registers a rendered window at its filtered indexes once the root becomes virtualized', async () => {
+			const ListRefProbe = svelte`
+      	<script lang="ts">
+      		import { useComboboxRootContext } from '../../../src/base/react/combobox/root/ComboboxRootContext.js';
+      		const store = useComboboxRootContext();
+      		let snapshot = $state.raw('');
+      	</script>
+      	<button type="button" data-testid="refresh-list-ref" onclick={() => {
+              const list = store.context.listRef.current;
+              snapshot = Array.from({ length: list.length }, (_, index) => list[index]?.textContent ?? '').join('|');
+            }}>
+      		{snapshot}
+      	</button>
+      `;
+
+			const WindowedItems = svelte`
+      	<script lang="ts">
+      		import { Combobox } from '../../../src/index.js';
+      		const filtered = Combobox.useFilteredItems<string>(); const items = $derived(filtered.filteredItems);
+      	</script>
+      	{#each items.slice(2, 4) as item (item)}
+      		<Combobox.Item value={item}>
+      			{item}
+      		</Combobox.Item>
+      	{/each}
+      `;
+
+			const { user, setProps } = await render(
+				svelte`
+        	<script lang="ts"> let { ListRefProbe, WindowedItems, virtualized } = $props(); </script>
+        	<Combobox.Root {virtualized} items={['one', 'two', 'three', 'four', 'five']}>
+        		<Combobox.Input data-testid="input" />
+        		<ListRefProbe />
+        		<Combobox.Portal>
+        			<Combobox.Positioner>
+        				<Combobox.Popup>
+        					<Combobox.List>
+        						<WindowedItems />
+        					</Combobox.List>
+        				</Combobox.Popup>
+        			</Combobox.Positioner>
+        		</Combobox.Portal>
+        	</Combobox.Root>
+        `,
+				{ props: { ListRefProbe, WindowedItems, virtualized: false } },
+			);
+
+			await user.click(screen.getByTestId('input'));
+			await waitFor(() => expect(screen.getByRole('listbox')).not.toBe(null));
+
+			await setProps({ virtualized: true });
+
+			await waitFor(() => {
+				fireEvent.click(screen.getByTestId('refresh-list-ref'));
+				// Items three and four sit at their filtered indexes, 2 and 3.
+				expect(screen.getByTestId('refresh-list-ref').textContent?.trim()).toMatch(
+					/^\|\|three\|four/,
+				);
+			});
+		});
+
 		it('does not register an item missing from the filtered values', async () => {
 			const { user } = await render(
 				svelte`

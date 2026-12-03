@@ -53,4 +53,35 @@ describe('<Combobox.Collection />', () => {
 
 		expectEmptyDOMElement(screen.getByTestId('group'));
 	});
+
+	it('renders the items a group receives after it mounts', async () => {
+		const { setProps } = await render(
+			svelte`
+				<script lang="ts">let { groupItems } = $props();</script>
+				<Combobox.Root items={['root-a', 'root-b']} defaultOpen>
+					<Combobox.Input />
+					<Combobox.Portal>
+						<Combobox.Positioner>
+							<Combobox.Popup>
+								<Combobox.List>
+									<Combobox.Group items={groupItems} data-testid="group">
+										<Combobox.Collection>
+											{#snippet children(item: string)}<span>{item}</span>{/snippet}
+										</Combobox.Collection>
+									</Combobox.Group>
+								</Combobox.List>
+							</Combobox.Popup>
+						</Combobox.Positioner>
+					</Combobox.Portal>
+				</Combobox.Root>
+			`,
+			{ props: { groupItems: undefined as string[] | undefined } },
+		);
+
+		expect(screen.getByTestId('group')).toHaveTextContent('root-aroot-b');
+
+		await setProps({ groupItems: ['group-a'] });
+
+		expect(screen.getByTestId('group')).toHaveTextContent(/^group-a$/);
+	});
 });

@@ -10,13 +10,13 @@ for file. Physical lines, comments included, tests excluded on both sides.
 
 | Ported so far     | React  | Svelte | Ratio |
 | ----------------- | ------ | ------ | ----- |
-| Component modules | 6,988  | 6,119  | 0.88  |
-| Shared internals  | 14,175 | 14,611 | 1.03  |
+| Component modules | 6,705  | 5,875  | 0.88  |
+| Shared internals  | 14,458 | 14,855 | 1.03  |
 | Total             | 21,163 | 20,730 | 0.98  |
 
 Component modules come out at 0.88 of React, not 0.6. Ported files keep Base UI's comments and
 structure line for line (PORTING.md), and runes save little over hooks once the logic is the
-same. The shared internals (floating-ui-react, utils, internals) are plain TypeScript and come
+same. The shared internals (floating-ui-react, utils, internals, merge-props) are plain TypeScript and come
 out at about 1.0.
 
 ## The snapshot
@@ -32,8 +32,8 @@ port from Base UI's source, with the snapshot as a guide.
 | ------------------------------------ | ------ | ----------------- |
 | The other 18 of the first 20 modules | 29,207 | 25,600            |
 | The other 20 modules                 | 17,645 | 15,500            |
-| Shared internals                     | 6,303  | 6,500             |
-| Total                                | 53,155 | 47,500            |
+| Shared internals                     | 6,304  | 6,500             |
+| Total                                | 53,156 | 47,500            |
 
 The plan estimated 7,000 to 11,000 Svelte lines for the first 20 modules and 2,000 to 3,500 for
 the rest. The measurement says about 25,600 and 15,500, plus 6,500 of internals the plan counted
