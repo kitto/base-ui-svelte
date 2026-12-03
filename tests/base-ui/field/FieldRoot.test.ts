@@ -82,6 +82,44 @@ describe('<Field.Root />', () => {
 		expect(label).toHaveAttribute('for', control.id);
 	});
 
+	// Svelte: an outro keeps the outgoing control mounted, and registered, after the id-less
+	// replacement has mounted. jsdom runs no outro, so the swap is never concurrent there.
+	it.skipIf(isJSDOM)(
+		'drops a stale explicit id when an id-less replacement mounts during the old control outro',
+		async () => {
+			const { setProps } = await renderNonStrict(
+				svelte`
+					<script lang="ts">
+						import { fade } from 'svelte/transition';
+						let { swapped } = $props();
+					</script>
+					<Field.Root>
+						<Field.Label>Label</Field.Label>
+						{#if swapped}
+							<Field.Control data-testid="next" />
+						{:else}
+							<div out:fade={{ duration: 100 }}>
+								<Field.Control id="control" data-testid="previous" />
+							</div>
+						{/if}
+					</Field.Root>
+				`,
+				{ props: { swapped: false } },
+			);
+
+			const label = screen.getByText('Label');
+			expect(label).toHaveAttribute('for', 'control');
+
+			await setProps({ swapped: true });
+			expect(screen.getByTestId('previous')).toBeInTheDocument();
+			await waitFor(() => expect(screen.queryByTestId('previous')).toBe(null));
+
+			const control = screen.getByTestId('next');
+			expect(control.id).not.toBe('control');
+			expect(label).toHaveAttribute('for', control.id);
+		},
+	);
+
 	// PENDING(checkbox): needs Checkbox and CheckboxGroup at 1.9 with Field integration.
 	// oxlint-disable-next-line vitest/no-disabled-tests
 	it.skip('re-associates the label when a CheckboxGroup is replaced by another control', async () => {
