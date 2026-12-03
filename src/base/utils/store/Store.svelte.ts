@@ -109,6 +109,8 @@ export class ReactStore<
 > extends Store<State> {
 	readonly context: Context;
 	#selectors: Selectors | undefined;
+	/** The latest `useSyncedValueWithCleanup` run that wrote each key. */
+	#syncedOwners = new Map<keyof State, object>();
 
 	constructor(state: State, context: Context = {} as Context, selectors?: Selectors) {
 		super(state);
@@ -131,7 +133,8 @@ export class ReactStore<
 	 *
 	 * Svelte: React runs a removed component's cleanup before the next component's effects in the
 	 * same commit; Svelte can tear an old branch down after the new one mounted (a `{#key}` swap). The
-	 * cleanup therefore only clears the value this effect wrote, so the newest writer keeps its value.
+	 * newest writer owns the key, and a cleanup only clears it while this effect still owns it and
+	 * the value is still the one it wrote, so a replacement with the same value keeps it too.
 	 */
 	useSyncedValueWithCleanup<Key extends KeysAllowingUndefined<State>>(
 		key: Key,
@@ -139,11 +142,15 @@ export class ReactStore<
 	) {
 		$effect.pre(() => {
 			const value = getValue();
+			const owner = {};
 			untrack(() => {
+				this.#syncedOwners.set(key, owner);
 				if (!Object.is(this.getSnapshot()[key], value)) this.set(key, value);
 			});
 			return () => {
 				untrack(() => {
+					if (this.#syncedOwners.get(key) !== owner) return;
+					this.#syncedOwners.delete(key);
 					if (Object.is(this.getSnapshot()[key], value)) {
 						this.set(key, undefined as State[Key]);
 					}

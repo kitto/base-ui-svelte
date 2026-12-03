@@ -480,8 +480,13 @@
 				return undefined;
 			}
 			actionsRef.current = { unmount: forceUnmount, close: handleImperativeClose };
+			// Svelte: a keyed replacement can mount before an outgoing Root with an outro is destroyed,
+			// so clear the ref only while it still holds this Root's actions.
+			const actions = actionsRef.current;
 			return () => {
-				actionsRef.current = null;
+				if (actionsRef.current === actions) {
+					actionsRef.current = null;
+				}
 			};
 		},
 		() => [props.actionsRef],
@@ -514,8 +519,13 @@
 				return undefined;
 			}
 			actionsRef.current = { setOpen };
+			// Svelte: a keyed replacement can mount before an outgoing Root with an outro is destroyed,
+			// so clear the ref only while it still holds this Root's actions.
+			const actions = actionsRef.current;
 			return () => {
-				actionsRef.current = null;
+				if (actionsRef.current === actions) {
+					actionsRef.current = null;
+				}
 			};
 		},
 		() => [ctx?.actionsRef],
