@@ -236,11 +236,6 @@
 			}
 
 			checkedState.setValue(nextChecked);
-			// DIVERGENCE: `checked` is bindable (PORTING.md), so a controlled checkbox writes the new
-			// value back to the parent's binding.
-			if (checkedProp !== undefined && !isGroupedWithParent) {
-				checkedProp = nextChecked;
-			}
 
 			if (value !== undefined && groupContext !== undefined && !parent && !isGroupedWithParent) {
 				const nextGroupValue = nextChecked
@@ -248,6 +243,12 @@
 					: groupContext.value.filter((item) => item !== value);
 
 				groupContext.setValue(nextGroupValue, details);
+			}
+
+			// DIVERGENCE: `checked` is bindable (PORTING.md), so a controlled checkbox writes the new
+			// value back to the parent's binding, once its group (if any) has taken the change.
+			if (checkedProp !== undefined && !isGroupedWithParent && !details.isCanceled) {
+				checkedProp = nextChecked;
 			}
 		} finally {
 			input.checked = checked;
