@@ -12,7 +12,10 @@ export interface LabelableContext {
 	 * because the control takes its name from `aria-labelledby`.
 	 */
 	readonly controlId: string | null | undefined;
-	registerControlId: (source: symbol, id: string | null | undefined) => void;
+	registerControlId: (
+		source: symbol,
+		id: string | null | typeof FALLBACK_CONTROL_ID | undefined,
+	) => void;
 	resetControlId: () => void;
 	/**
 	 * The `id` of the label.
@@ -26,6 +29,12 @@ export interface LabelableContext {
 	setMessageIds: Dispatch<SetStateAction<string[]>>;
 	getDescriptionProps: (externalProps: HTMLProps) => HTMLProps;
 }
+
+/**
+ * PORT: registered by a control without an explicit `id`. It selects the provider's own id, but only
+ * once no control with an explicit `id` is still registered. See `useLabelableId`.
+ */
+export const FALLBACK_CONTROL_ID: unique symbol = Symbol('FallbackControlId');
 
 export const DEFAULT_LABELABLE_CONTEXT: LabelableContext = {
 	controlId: undefined,

@@ -5,6 +5,7 @@ import { useBaseUiId } from '../useBaseUiId.js';
 import type { HTMLProps } from '../types.js';
 import type { SetStateAction } from '../../../shims/react.js';
 import {
+	FALLBACK_CONTROL_ID,
 	setLabelableContext,
 	useLabelableContext,
 	type LabelableContext,
@@ -25,11 +26,14 @@ export function useLabelableProvider(generatedId?: string): LabelableContext {
 	// `null` deliberately suppresses `htmlFor`.
 	const controlId = $derived(controlIdState === undefined ? defaultId : controlIdState);
 
-	const registrations = new Map<symbol, string | null>();
+	const registrations = new Map<symbol, string | null | typeof FALLBACK_CONTROL_ID>();
 
 	const parent = useLabelableContext();
 
-	function registerControlId(source: symbol, nextId: string | null | undefined) {
+	function registerControlId(
+		source: symbol,
+		nextId: string | null | typeof FALLBACK_CONTROL_ID | undefined,
+	) {
 		if (nextId === undefined) {
 			registrations.delete(source);
 		} else {
@@ -45,8 +49,14 @@ export function useLabelableProvider(generatedId?: string): LabelableContext {
 			}
 
 			let nextControlId: string | null | undefined;
+			let hasFallback = false;
 
 			for (const id of registrations.values()) {
+				if (id === FALLBACK_CONTROL_ID) {
+					hasFallback = true;
+					continue;
+				}
+
 				// Keep the current selection while it is still registered, so rapid unmount/remount
 				// cycles don't churn it.
 				if (id === prev) {
@@ -58,7 +68,8 @@ export function useLabelableProvider(generatedId?: string): LabelableContext {
 				}
 			}
 
-			return nextControlId;
+			// PORT: only controls without an explicit `id` are left, so the provider's own id applies.
+			return nextControlId === undefined && hasFallback ? defaultId : nextControlId;
 		})();
 	}
 
