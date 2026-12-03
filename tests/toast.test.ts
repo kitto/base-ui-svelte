@@ -7,8 +7,9 @@ import ToastTest from './toast.test.svelte';
 describe('Toast', () => {
 	it('has no axe violations with an open toast', async () => {
 		const user = userEvent.setup();
-		const { container } = render(ToastTest);
+		render(ToastTest);
 		await user.click(screen.getByTestId('trigger'));
-		expect(await axe(container)).toHaveNoViolations();
+		expect(await screen.findByTestId('toast')).toHaveTextContent('Saved');
+		expect(await axe(document.body)).toHaveNoViolations();
 	});
 });
