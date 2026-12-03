@@ -29,14 +29,17 @@ function getControllingElement(node: Element, otherRoots: readonly Node[] = []):
 	while (element) {
 		const id = element.id;
 		if (id) {
-			const roots: Array<Document | ShadowRoot> = [doc];
+			const roots: Array<Document | ShadowRoot> = [];
 			// The popup's own root, and the roots of the popups above it: a submenu portaled to the
-			// document can be controlled by a trigger inside a parent popup's shadow root.
+			// document can be controlled by a trigger inside a parent popup's shadow root. These come
+			// before the document, so an unrelated document control naming the same id loses to
+			// the one beside the popup.
 			for (const root of [element.getRootNode(), ...otherRoots]) {
 				if (root !== doc && isShadowRoot(root) && !roots.includes(root)) {
 					roots.push(root);
 				}
 			}
+			roots.push(doc);
 			for (const searchRoot of roots) {
 				for (const candidate of searchRoot.querySelectorAll('[aria-controls]')) {
 					if (
