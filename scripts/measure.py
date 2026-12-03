@@ -16,6 +16,8 @@ if not os.path.isdir(BASE):
 SHARED = ['internals', 'floating-ui-react', 'utils', 'use-render', 'unstable-use-media-query', 'types']
 modules = json.load(open(os.path.join(ROOT, '.upstream/map.json')))
 modules = modules.get('modules', modules)
+# Utility modules such as merge-props are shared code, not component modules.
+SHARED += [m for m, v in modules.items() if v.get('group') == 'utility' and m not in SHARED]
 
 
 def lines(path):
