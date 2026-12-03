@@ -4880,6 +4880,44 @@ describe('<Menu.FilterProvider><Menu.Root/></Menu.FilterProvider>', () => {
 			});
 			expect(screen.getByRole('menuitem', { name: '日本語' })).toBeVisible();
 		});
+
+		// Svelte-only: Chrome sends a non-composing `input` after `compositionend` with the same text.
+		// React's value tracker drops it; the native listener has to as well.
+		it('commits a composition once when an input event follows compositionend', async () => {
+			const onValueChange = vi.fn();
+			await render(
+				svelte`
+        	<script lang="ts"> let { onValueChange } = $props(); </script>
+        	<Menu.FilterProvider onValueChange={onValueChange}>
+        		<Menu.Root open>
+        			<Menu.Portal>
+        				<Menu.Positioner>
+        					<Menu.Popup>
+        						<Menu.Input aria-label="Filter actions" />
+        						<Menu.List>
+        							<Menu.Item>日本語</Menu.Item>
+        						</Menu.List>
+        					</Menu.Popup>
+        				</Menu.Positioner>
+        			</Menu.Portal>
+        		</Menu.Root>
+        	</Menu.FilterProvider>
+        `,
+				{ props: { onValueChange } },
+			);
+
+			const input = screen.getByRole('searchbox', { name: 'Filter actions' });
+			fireEvent.compositionStart(input);
+			fireEvent.input(input, { target: { value: '日本' } });
+			fireEvent.compositionEnd(input);
+			expect(onValueChange).toHaveBeenCalledTimes(1);
+
+			fireEvent.input(input, { target: { value: '日本' } });
+			expect(onValueChange).toHaveBeenCalledTimes(1);
+
+			fireEvent.input(input, { target: { value: '日本語' } });
+			expect(onValueChange).toHaveBeenCalledTimes(2);
+		});
 	});
 
 	describe('input value change reasons', () => {
