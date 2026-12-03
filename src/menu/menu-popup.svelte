@@ -1,9 +1,12 @@
 <!--
-	Ported from mui/base-ui packages/react/src/menu/popup/MenuPopup.tsx @ v1.9.0 (`MenuPopupPlain`).
-	PORT(pending filter-dropdown): Base UI swaps in the filter implementation's popup under a filter
-	root, and lets a filter root hand focus back to a filterable parent. Neither is ported yet.
+	Ported from mui/base-ui packages/react/src/menu/popup/MenuPopup.tsx @ v1.9.0 (`MenuPopup` and
+	`MenuPopupPlain`) and packages/react/src/menu/filter-root/MenuFilterPopup.tsx @ v1.9.0.
+	Svelte: one part. Under a filter root it renders a `dialog` that keeps focus on the input, as
+	`MenuFilterPopup` does.
 -->
 <script lang="ts">
+	import { createAttachmentKey } from 'svelte/attachments';
+	import { relayNestedPopupEvents } from '../base/react/internals/portalEventRelay.js';
 	import { untrack } from 'svelte';
 	import FloatingFocusManager from '../base/react/floating-ui-react/components/FloatingFocusManager.svelte';
 	import type { FloatingFocusManagerProps } from '../base/react/floating-ui-react/components/FloatingFocusManager.svelte';
@@ -23,6 +26,13 @@
 	import { resolvePopupLabel } from '../base/react/internals/resolvePopupLabel.js';
 	import { mergeProps } from '../internal/merge-props.js';
 	import RenderElement from '../internal/render-element.svelte';
+	import {
+		useMenuFilterImpl,
+		useMenuFilterImplContext,
+		type MenuFilterParentHandoff,
+	} from '../base/react/menu/filter-root/MenuFilterContext.svelte.js';
+	import { useMenuFilterPopup } from '../base/react/menu/filter-root/useMenuFilterPopup.svelte.js';
+	import { useVirtualFocusParentHandoff } from '../base/react/menu/filter-root/useVirtualFocusParentHandoff.svelte.js';
 	import type { MenuPopupProps, MenuPopupState } from './types.js';
 
 	let {
@@ -63,6 +73,53 @@
 	const activeTriggerId = $derived(store.useState('activeTriggerId'));
 	const listElement = $derived(store.useState('listElement'));
 
+	const NO_PARENT_HANDOFF: MenuFilterParentHandoff = {
+		parentVirtualFocusRef: undefined,
+		handleFocus: undefined,
+	};
+
+	// `MenuFilterPopup`: a filter root's popup is a dialog whose input holds real focus.
+	const filterable = useMenuFilterImpl() !== null;
+	const filterInteractionProps = filterable
+		? useMenuFilterPopup(() => rootContext.orientation)
+		: undefined;
+
+	// Only a menu under a filter root hands focus back to a filterable parent.
+	const parentHandoff = useMenuFilterImplContext()
+		? useVirtualFocusParentHandoff(
+				store,
+				() => parent,
+				() => open,
+				() => rootContext.virtualFocus,
+			)
+		: NO_PARENT_HANDOFF;
+
+	const filterInitialFocus: FloatingFocusManagerProps['initialFocus'] = $derived.by(() => {
+		const openedByHover = open && lastOpenChangeReason === REASONS.triggerHover;
+		const mayFocusInput =
+			parent.type !== 'menu' ||
+			(open &&
+				(openMethod === 'keyboard' ||
+					lastOpenChangeReason === REASONS.listNavigation ||
+					lastOpenChangeReason === REASONS.triggerHover ||
+					lastOpenChangeReason === REASONS.triggerPress));
+
+		// The input holds real focus; the popup is never the focus target.
+		if (!mayFocusInput) {
+			return false;
+		}
+		const method = openMethod;
+		return () => {
+			// A tap would raise the on-screen keyboard, but a screen reader press (such as an iOS
+			// VoiceOver double-tap) still reports a touch and needs the input focused.
+			const touchOpen = (method === 'touch' || method === 'pen') && !store.context.virtualPress;
+			if (openedByHover || touchOpen) {
+				return false;
+			}
+			return store.context.virtualFocusRef?.current ?? false;
+		};
+	});
+
 	const renderedId = $derived(
 		useRenderedId(
 			{ id: idProp, render },
@@ -90,6 +147,9 @@
 	const isContextMenu = $derived(parent.type === 'context-menu');
 
 	const initialFocus: FloatingFocusManagerProps['initialFocus'] = $derived.by(() => {
+		if (filterable) {
+			return filterInitialFocus;
+		}
 		if (initialFocusProp === undefined && listElement && parent.type !== 'menu') {
 			const list = listElement;
 			return () => {
@@ -158,7 +218,49 @@
 	);
 
 	// Internal defaults rather than consumer targets, so focus that already moved is respected.
-	const dynamicReturnFocus = $derived(submenuRootContext?.getReturnElement);
+	const dynamicReturnFocus = $derived(
+		submenuRootContext?.getReturnElement ?? parentHandoff.parentVirtualFocusRef,
+	);
+
+	const finalPopupProps = $derived(
+		mergeProps(
+			popupProps,
+			{
+				id,
+				// A rendered `Menu.List` carries the `menu` semantics instead.
+				...(listElement
+					? { role: 'presentation' }
+					: {
+							role: 'menu',
+							// `menu` is implicitly vertical, so only the non-default value needs to be
+							// rendered.
+							'aria-orientation':
+								rootContext.orientation === 'horizontal' ? 'horizontal' : undefined,
+							'aria-labelledby': ariaLabelledBy,
+						}),
+				onkeydown(event: KeyboardEvent) {
+					submenuRootContext?.onPopupKeyDown?.(event);
+					if (insideToolbar && COMPOSITE_KEYS.has(event.key)) {
+						event.stopPropagation();
+					}
+				},
+				onfocusin: parentHandoff.handleFocus,
+			},
+			getDisabledMountTransitionStyles(transitionStatus),
+			filterInteractionProps,
+			elementProps,
+			filterable ? { role: 'dialog' } : undefined,
+			{ 'data-rootownerid': rootId } as Record<string, string>,
+		),
+	);
+
+	// A filterable popup sees the focus and keys of the submenus nested in it, as React's portals
+	// bubble them through the component tree.
+	const relayKey = createAttachmentKey();
+	const relayNestedEvents = relayNestedPopupEvents(['focusin', 'keydown'], () => ({
+		focusin: finalPopupProps.onfocusin as ((event: Event) => void) | undefined,
+		keydown: finalPopupProps.onkeydown as ((event: Event) => void) | undefined,
+	}));
 </script>
 
 <FloatingFocusManager
@@ -187,32 +289,7 @@
 		bind:ref
 		refs={[store.context.popupRef, setPopupElement, renderedId[1]]}
 		stateAttributesMapping={popupTransitionStateMapping}
-		props={mergeProps(
-			popupProps,
-			{
-				id,
-				// A rendered `Menu.List` carries the `menu` semantics instead.
-				...(listElement
-					? { role: 'presentation' }
-					: {
-							role: 'menu',
-							// `menu` is implicitly vertical, so only the non-default value needs to be
-							// rendered.
-							'aria-orientation':
-								rootContext.orientation === 'horizontal' ? 'horizontal' : undefined,
-							'aria-labelledby': ariaLabelledBy,
-						}),
-				onkeydown(event: KeyboardEvent) {
-					submenuRootContext?.onPopupKeyDown?.(event);
-					if (insideToolbar && COMPOSITE_KEYS.has(event.key)) {
-						event.stopPropagation();
-					}
-				},
-			},
-			getDisabledMountTransitionStyles(transitionStatus),
-			elementProps,
-			{ 'data-rootownerid': rootId } as Record<string, string>,
-		)}
+		props={filterable ? { ...finalPopupProps, [relayKey]: relayNestedEvents } : finalPopupProps}
 		{children}
 	/>
 </FloatingFocusManager>

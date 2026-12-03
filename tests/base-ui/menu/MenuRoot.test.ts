@@ -21,6 +21,7 @@ import {
 	isScrollLocked,
 	moveMouse,
 	popupConformanceTests,
+	popupListConformanceTests,
 	resetBrowserPointer,
 	screen,
 	svelte,
@@ -274,10 +275,32 @@ describe('<Menu.Root />', () => {
 		});
 	});
 
-	// PENDING(filter-dropdown): Base UI registers popupListConformanceTests here with a `Menu.List`
-	// scroller. `Menu.List` and the suite port with the filter-dropdown unit.
-	// oxlint-disable-next-line vitest/no-disabled-tests
-	it.skip('popupListConformanceTests', () => {});
+	popupListConformanceTests({
+		createComponent: svelte`
+			<script lang="ts">
+				let { items, root, scrollerStyle, disabledItems, itemStyle, onItemClick } = $props();
+			</script>
+			<Menu.Root {...root}>
+				<Menu.Trigger data-testid="trigger">Open menu</Menu.Trigger>
+				<Menu.Portal>
+					<Menu.Positioner>
+						<Menu.Popup data-testid="popup">
+							<Menu.List data-testid="scroller" style={scrollerStyle}>
+								{#each items as item (item)}
+									<Menu.Item disabled={disabledItems.includes(item)} style={itemStyle} onclick={onItemClick}>
+										<span>{item}</span>
+									</Menu.Item>
+								{/each}
+							</Menu.List>
+						</Menu.Popup>
+					</Menu.Positioner>
+				</Menu.Portal>
+			</Menu.Root>
+		`,
+		render,
+		itemRole: 'menuitem',
+		listEnd: 'wrap',
+	});
 
 	it('warns that nested menus ignore the modal prop', async () => {
 		const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});

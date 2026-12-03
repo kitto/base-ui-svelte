@@ -329,6 +329,19 @@ export type {
 	MenuRootChangeEventDetails,
 	MenuRootChangeEventReason,
 	MenuHandle,
+	MenuFilterProviderProps,
+	MenuFilterProviderChangeEventDetails,
+	MenuFilterProviderChangeEventReason,
+	MenuInputProps,
+	MenuInputState,
+	MenuListProps,
+	MenuListState,
+	MenuClearProps,
+	MenuClearState,
+	MenuEmptyProps,
+	MenuEmptyState,
+	MenuFilter,
+	MenuFilterOptions,
 	MenuRootState,
 	MenuRootHighlightEventDetails,
 	MenuRootHighlightEventReason,
@@ -357,7 +370,9 @@ export type {
 	MenuSubmenuRootChangeEventDetails,
 	MenuSubmenuRootChangeEventReason,
 	MenuSubmenuTriggerState,
+	MenuFilterProviderState,
 } from './menu/index.js';
+export { MenuInputDataAttributes, MenuClearDataAttributes } from './menu/index.js';
 
 export { Menubar, MenubarDataAttributes } from './menubar/index.js';
 export type { MenubarProps, MenubarState, MenubarOrientation } from './menubar/index.js';
@@ -846,3 +861,12 @@ export type {
 	TooltipArrowState,
 	TooltipViewportState,
 } from './tooltip/index.js';
+
+export { RenderElement } from './use-render/index.js';
+export type {
+	RenderElementProps,
+	RenderElementState,
+	RenderElementRenderProp,
+	RenderElementRenderProps,
+	RenderElementComponentProps,
+} from './use-render/index.js';

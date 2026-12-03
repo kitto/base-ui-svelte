@@ -1,7 +1,6 @@
 <!--
 	Ported from mui/base-ui packages/react/src/menu/checkbox-item/MenuCheckboxItem.tsx @ v1.9.0
 	(`MenuCheckboxItem` and `MenuCheckboxItemPlain` in one part).
-	PORT(pending filter-dropdown): Base UI hides items a filter root filters out.
 -->
 <script lang="ts">
 	import { NOOP } from '../base/utils/empty.js';
@@ -16,6 +15,7 @@
 	import { REASONS } from '../base/react/internals/reasons.js';
 	import { mergeProps } from '../internal/merge-props.js';
 	import RenderElement from '../internal/render-element.svelte';
+	import { useMenuFilterItem } from '../base/react/menu/filter-root/MenuFilterContext.svelte.js';
 	import type {
 		MenuCheckboxItemChangeEventDetails,
 		MenuCheckboxItemProps,
@@ -38,6 +38,9 @@
 		children,
 		...elementProps
 	}: MenuCheckboxItemProps = $props();
+
+	// Hides the item once a filter root's query filters it out.
+	const filterItem = useMenuFilterItem(() => ({ label }));
 
 	// Owned above the element so an uncontrolled item keeps its state while a filter hides it.
 	const checkedState = useControlled({
@@ -112,25 +115,27 @@
 	{@render children?.(state)}
 {/snippet}
 
-<RenderElement
-	tag="div"
-	{render}
-	class={className}
-	{style}
-	{state}
-	bind:ref
-	refs={[menuItem.itemRef, listItem.ref]}
-	stateAttributesMapping={itemMapping}
-	props={menuItem.getItemProps(
-		mergeProps(
-			itemProps,
-			{
-				role: 'menuitemcheckbox',
-				'aria-checked': checked,
-				onclick: handleClick,
-			},
-			elementProps,
-		),
-	)}
-	children={content}
-/>
+{#if filterItem.visible}
+	<RenderElement
+		tag="div"
+		{render}
+		class={className}
+		{style}
+		{state}
+		bind:ref
+		refs={[menuItem.itemRef, listItem.ref, filterItem.ref]}
+		stateAttributesMapping={itemMapping}
+		props={menuItem.getItemProps(
+			mergeProps(
+				itemProps,
+				{
+					role: 'menuitemcheckbox',
+					'aria-checked': checked,
+					onclick: handleClick,
+				},
+				elementProps,
+			),
+		)}
+		children={content}
+	/>
+{/if}

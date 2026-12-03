@@ -1,7 +1,5 @@
 <!--
 	Ported from mui/base-ui packages/react/src/menu/item/MenuItem.tsx @ v1.9.0 (`MenuItemPlain`).
-	PORT(pending filter-dropdown): Base UI hides items a filter root filters out. No filter root is
-	ported yet, so every item is visible.
 -->
 <script lang="ts">
 	import { REGULAR_ITEM, useMenuItem } from '../base/react/menu/item/useMenuItem.svelte.js';
@@ -10,6 +8,7 @@
 	import { useCompositeListItem } from '../base/react/internals/composite/list/useCompositeListItem.svelte.js';
 	import { mergeProps } from '../internal/merge-props.js';
 	import RenderElement from '../internal/render-element.svelte';
+	import { useMenuFilterItem } from '../base/react/menu/filter-root/MenuFilterContext.svelte.js';
 	import type { MenuItemProps, MenuItemState } from './types.js';
 
 	let {
@@ -25,6 +24,9 @@
 		children,
 		...elementProps
 	}: MenuItemProps = $props();
+
+	// Hides the item once a filter root's query filters it out.
+	const filterItem = useMenuFilterItem(() => ({ label }));
 
 	const uid = $props.id();
 	const { store } = useMenuRootContext();
@@ -56,14 +58,16 @@
 	});
 </script>
 
-<RenderElement
-	tag="div"
-	{render}
-	class={className}
-	{style}
-	{state}
-	bind:ref
-	refs={[menuItem.itemRef, listItem.ref]}
-	props={menuItem.getItemProps(mergeProps(itemProps, elementProps))}
-	{children}
-/>
+{#if filterItem.visible}
+	<RenderElement
+		tag="div"
+		{render}
+		class={className}
+		{style}
+		{state}
+		bind:ref
+		refs={[menuItem.itemRef, listItem.ref, filterItem.ref]}
+		props={menuItem.getItemProps(mergeProps(itemProps, elementProps))}
+		{children}
+	/>
+{/if}

@@ -53,7 +53,25 @@ export type {
 	MenuSubmenuRootChangeEventReason,
 	MenuSubmenuTriggerProps,
 	MenuSubmenuTriggerState,
+	MenuFilterProviderProps,
+	MenuFilterProviderState,
+	MenuFilterProviderChangeEventDetails,
+	MenuFilterProviderChangeEventReason,
+	MenuInputProps,
+	MenuInputState,
+	MenuListProps,
+	MenuListState,
+	MenuClearProps,
+	MenuClearState,
+	MenuEmptyProps,
+	MenuEmptyState,
 } from './types.js';
+export type {
+	Filter as MenuFilter,
+	GetFilterParameters as MenuFilterOptions,
+} from '../base/react/internals/filter.js';
+export * as MenuInputDataAttributes from '../base/react/menu/input/MenuInputDataAttributes.js';
+export * as MenuClearDataAttributes from '../base/react/menu/clear/MenuClearDataAttributes.js';
 
 /** The base-ui-svelte name for `Menu.createHandle`. */
 export { createMenuHandle as createHandle } from '../base/react/menu/store/MenuHandle.js';

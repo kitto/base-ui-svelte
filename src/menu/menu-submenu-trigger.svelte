@@ -1,8 +1,6 @@
 <!--
 	Ported from mui/base-ui packages/react/src/menu/submenu-trigger/MenuSubmenuTrigger.tsx @ v1.9.0
 	(`MenuSubmenuTriggerPlain`).
-	PORT(pending filter-dropdown): Base UI hides triggers a filter root filters out. No filter root
-	is ported yet, so every trigger is visible.
 -->
 <script lang="ts">
 	import { untrack } from 'svelte';
@@ -27,6 +25,7 @@
 	import { createChangeEventDetails } from '../base/react/internals/createBaseUIEventDetails.js';
 	import { mergeProps } from '../internal/merge-props.js';
 	import RenderElement from '../internal/render-element.svelte';
+	import { useMenuFilterItem } from '../base/react/menu/filter-root/MenuFilterContext.svelte.js';
 	import type { MenuSubmenuTriggerProps, MenuSubmenuTriggerState } from './types.js';
 
 	const VOICE_OVER_EXPANDED_PROPS = { 'aria-expanded': undefined };
@@ -46,6 +45,9 @@
 		children,
 		...elementProps
 	}: MenuSubmenuTriggerProps = $props();
+
+	// Hides the item once a filter root's query filters it out.
+	const filterItem = useMenuFilterItem(() => ({ label }), 'submenu-trigger');
 
 	const uid = $props.id();
 	const context = useMenuRootContext(true);
@@ -269,6 +271,8 @@
 					}
 				},
 			},
+			// A filterable menu's trigger props, merged under the consumer's as Base UI does.
+			filterItem.props,
 			elementProps,
 			// `getItemProps` stays last so `useButton` keeps gating consumer handlers while disabled.
 			menuItem.getItemProps,
@@ -276,15 +280,23 @@
 	);
 </script>
 
-<RenderElement
-	tag="div"
-	{render}
-	class={className}
-	{style}
-	{state}
-	bind:ref
-	refs={[listItem.ref, menuItem.itemRef, registerTrigger, handleTriggerElementRef]}
-	stateAttributesMapping={triggerOpenStateMapping}
-	props={triggerProps}
-	{children}
-/>
+{#if filterItem.visible}
+	<RenderElement
+		tag="div"
+		{render}
+		class={className}
+		{style}
+		{state}
+		bind:ref
+		refs={[
+			listItem.ref,
+			menuItem.itemRef,
+			registerTrigger,
+			handleTriggerElementRef,
+			filterItem.ref,
+		]}
+		stateAttributesMapping={triggerOpenStateMapping}
+		props={triggerProps}
+		{children}
+	/>
+{/if}

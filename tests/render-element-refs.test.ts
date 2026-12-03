@@ -32,4 +32,30 @@ describe('RenderElement refs', () => {
 		expect(first.current).toBe(null);
 		expect(second.current).toBe(element);
 	});
+
+	// The public wrapper derives its own array from `refs`, so a new array from the parent has to
+	// reach the attachment through it.
+	it('moves the element to new refs passed in from the parent', async () => {
+		const first: { current: HTMLElement | null } = { current: null };
+		const second: { current: HTMLElement | null } = { current: null };
+
+		const { setProps } = await render(
+			svelte`
+				<script lang="ts">
+					import RenderElement from '../src/use-render/render-element.svelte';
+					let { which } = $props();
+				</script>
+				<RenderElement refs={[which]} props={{ 'data-testid': 'el' }} />
+			`,
+			{ props: { which: first } },
+		);
+
+		const element = screen.getByTestId('el');
+		expect(first.current).toBe(element);
+
+		await setProps({ which: second });
+
+		expect(first.current).toBe(null);
+		expect(second.current).toBe(element);
+	});
 });
