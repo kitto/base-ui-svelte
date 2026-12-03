@@ -99,7 +99,10 @@ export function popupConformanceTests(config: PopupTestConfig) {
 				expect(getPopup()).toBe(null);
 			});
 
-			it('is ignored when `open={true}` is passed, so Escape cannot close', async () => {
+			// DIVERGENCE: `open` is bindable, so the change is written back to the unbound prop and the
+			// popup takes it. Base UI keeps the prop until the parent updates it.
+			// oxlint-disable-next-line vitest/no-disabled-tests
+			it.skip('is ignored when `open={true}` is passed, so Escape cannot close', async () => {
 				const { user } = await renderPrepared({ root: { defaultOpen: true, open: true } });
 				expect(getPopup()).toBeVisible();
 

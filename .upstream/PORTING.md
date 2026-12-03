@@ -23,6 +23,7 @@ Every forced difference gets one line in `DIVERGENCES.md`.
 | `render={(props, state) => <a {...props} />}`      | `{#snippet render(props, state)}<a {...props}>…</a>{/snippet}`                 |
 | `children`                                         | `children` snippet. Where Base UI passes render state, the snippet receives it |
 | `value` / `defaultValue` / `onValueChange`         | `value = $bindable()`, `defaultValue`, `onValueChange` (same name)             |
+| `open` / `defaultOpen` on a Root                   | `open = $bindable()` (see DIVERGENCES, "bind:open"), `defaultOpen`             |
 | `onOpenChange(open, eventDetails)`                 | Same signature, same `reason` strings                                          |
 | `onClick`, `onKeyDown`                             | `onclick`, `onkeydown`. Component callback props keep Base UI's names          |
 | `actionsRef`                                       | `actionsRef` prop taking `{ current }` (see DIVERGENCES if changed)            |

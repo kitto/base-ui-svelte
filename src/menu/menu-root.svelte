@@ -3,6 +3,7 @@
 	Under `Menu.FilterProvider` it renders the filterable root with the provider's options.
 -->
 <script lang="ts" generics="Payload = unknown">
+	import { withBindableOpen } from '../internal/bindable-open.js';
 	import MenuRootInternal from '../base/react/menu/root/MenuRootInternal.svelte';
 	import MenuFilterRoot from '../base/react/menu/filter-root/MenuFilterRoot.svelte';
 	import {
@@ -11,7 +12,17 @@
 	} from '../base/react/menu/filter-provider/MenuFilterProviderContext.svelte.js';
 	import type { MenuRootProps } from './types.js';
 
-	let props: MenuRootProps<Payload> = $props();
+	// Svelte: `open` is bindable (DIVERGENCES.md, "bind:open").
+	let { open = $bindable(), ...rest }: MenuRootProps<Payload> = $props();
+	const rootProps = $derived(
+		withBindableOpen<MenuRootProps<Payload>>(
+			rest,
+			() => open,
+			(next) => {
+				open = next;
+			},
+		),
+	);
 
 	const filterProvider = useMenuFilterProviderContext();
 	if (filterProvider !== null) {
@@ -19,11 +30,13 @@
 		setMenuFilterProviderContext(null);
 	}
 
-	const filterProps = $derived(filterProvider ? { ...filterProvider.options, ...props } : props);
+	const filterProps = $derived(
+		filterProvider ? { ...filterProvider.options, ...rootProps } : rootProps,
+	);
 </script>
 
 {#if filterProvider !== null}
 	<MenuFilterRoot props={filterProps} />
 {:else}
-	<MenuRootInternal {props} />
+	<MenuRootInternal props={rootProps} />
 {/if}

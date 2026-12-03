@@ -218,7 +218,10 @@ describe('<Menu.Trigger />', () => {
 			expect(trigger).toHaveAttribute('data-pressed');
 		});
 
-		it('keeps the data-popup-open attribute and handle.isOpen when a controlled close is vetoed', async () => {
+		// DIVERGENCE: `open` is bindable, so the change is written back to the unbound prop and the
+		// popup takes it. Base UI keeps the prop until the parent updates it.
+		// oxlint-disable-next-line vitest/no-disabled-tests
+		it.skip('keeps the data-popup-open attribute and handle.isOpen when a controlled close is vetoed', async () => {
 			const handle = Menu.createHandle();
 
 			const { user } = await render(

@@ -1,5 +1,6 @@
 <!-- Ported from mui/base-ui packages/react/src/drawer/root/DrawerRoot.tsx @ v1.9.0 -->
 <script lang="ts" generics="Payload = unknown">
+	import { withBindableOpen } from '../internal/bindable-open.js';
 	import { untrack } from 'svelte';
 	import DialogRootImpl from '../base/react/dialog/root/DialogRootImpl.svelte';
 	import DrawerProviderReporter from '../base/react/drawer/root/DrawerProviderReporter.svelte';
@@ -22,10 +23,20 @@
 	import type { DialogRootProps } from '../dialog/types.js';
 	import type { DrawerRootProps } from './types.js';
 
-	let props: DrawerRootProps<Payload> = $props();
+	// Svelte: `open` is bindable (DIVERGENCES.md, "bind:open").
+	let { open = $bindable(), ...rest }: DrawerRootProps<Payload> = $props();
+	const rootProps = $derived(
+		withBindableOpen<DrawerRootProps<Payload>>(
+			rest,
+			() => open,
+			(next) => {
+				open = next;
+			},
+		),
+	);
 
-	const swipeDirection = $derived(props.swipeDirection ?? 'down');
-	const snapToSequentialPoints = $derived(props.snapToSequentialPoints ?? false);
+	const swipeDirection = $derived(rootProps.swipeDirection ?? 'down');
+	const snapToSequentialPoints = $derived(rootProps.snapToSequentialPoints ?? false);
 
 	const parentDrawerRootContext = useDrawerRootContext(true);
 
@@ -41,12 +52,14 @@
 	const nestedSwipeProgressStore = createNestedSwipeProgressStore();
 
 	const resolvedDefaultSnapPoint = $derived(
-		props.defaultSnapPoint !== undefined ? props.defaultSnapPoint : (props.snapPoints?.[0] ?? null),
+		rootProps.defaultSnapPoint !== undefined
+			? rootProps.defaultSnapPoint
+			: (rootProps.snapPoints?.[0] ?? null),
 	);
-	const isSnapPointControlled = $derived(props.snapPoint !== undefined);
+	const isSnapPointControlled = $derived(rootProps.snapPoint !== undefined);
 
 	const activeSnapPointState = useControlled<DrawerSnapPoint | null>({
-		controlled: () => props.snapPoint,
+		controlled: () => rootProps.snapPoint,
 		default: () => resolvedDefaultSnapPoint,
 		name: 'Drawer',
 		state: 'snapPoint',
@@ -61,7 +74,7 @@
 	) {
 		const resolvedEventDetails = eventDetails ?? createChangeEventDetails(REASONS.none);
 
-		props.onSnapPointChange?.(nextSnapPoint, resolvedEventDetails);
+		rootProps.onSnapPointChange?.(nextSnapPoint, resolvedEventDetails);
 
 		if (resolvedEventDetails.isCanceled) {
 			return;
@@ -72,7 +85,7 @@
 
 	const resolvedActiveSnapPoint = $derived.by(() => {
 		const activeSnapPoint = activeSnapPointState.value;
-		const snapPoints = props.snapPoints;
+		const snapPoints = rootProps.snapPoints;
 		if (isSnapPointControlled) {
 			return activeSnapPoint;
 		}
@@ -127,13 +140,13 @@
 	}
 
 	function handleOpenChange(nextOpen: boolean, eventDetails: DrawerRootChangeEventDetails) {
-		props.onOpenChange?.(nextOpen, eventDetails);
+		rootProps.onOpenChange?.(nextOpen, eventDetails);
 
 		if (eventDetails.isCanceled) {
 			return;
 		}
 
-		const snapPoints = props.snapPoints;
+		const snapPoints = rootProps.snapPoints;
 		if (!nextOpen && snapPoints && snapPoints.length > 0) {
 			setActiveSnapPoint(
 				untrack(() => resolvedDefaultSnapPoint),
@@ -155,7 +168,7 @@
 			return snapToSequentialPoints;
 		},
 		get snapPoints() {
-			return props.snapPoints;
+			return rootProps.snapPoints;
 		},
 		get activeSnapPoint() {
 			return resolvedActiveSnapPoint;
@@ -190,32 +203,32 @@
 	// Base UI renders a `DrawerProviderReporter` ahead of the children, inside the dialog root.
 	const dialogProps: DialogRootProps<Payload> = {
 		get open() {
-			return props.open;
+			return rootProps.open;
 		},
 		get defaultOpen() {
-			return props.defaultOpen ?? false;
+			return rootProps.defaultOpen ?? false;
 		},
 		onOpenChange: handleOpenChange as DialogRootProps<Payload>['onOpenChange'],
 		get onOpenChangeComplete() {
-			return props.onOpenChangeComplete;
+			return rootProps.onOpenChangeComplete;
 		},
 		get disablePointerDismissal() {
-			return props.disablePointerDismissal ?? false;
+			return rootProps.disablePointerDismissal ?? false;
 		},
 		get modal() {
-			return props.modal ?? true;
+			return rootProps.modal ?? true;
 		},
 		get actionsRef() {
-			return props.actionsRef;
+			return rootProps.actionsRef;
 		},
 		get handle() {
-			return props.handle;
+			return rootProps.handle;
 		},
 		get triggerId() {
-			return props.triggerId;
+			return rootProps.triggerId;
 		},
 		get defaultTriggerId() {
-			return props.defaultTriggerId ?? null;
+			return rootProps.defaultTriggerId ?? null;
 		},
 		get children() {
 			return resolvedChildren;
@@ -253,7 +266,7 @@
 
 {#snippet resolvedChildren(args: { payload: Payload | undefined })}
 	<DrawerProviderReporter />
-	{@render props.children?.(args)}
+	{@render rootProps.children?.(args)}
 {/snippet}
 
 <DialogRootImpl mode="drawer" props={dialogProps} />

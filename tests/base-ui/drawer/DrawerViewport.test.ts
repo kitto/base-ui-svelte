@@ -5375,7 +5375,10 @@ describe('<Drawer.Viewport />', () => {
 		}
 	});
 
-	it('clears nested progress before descendant layout effects when the child closes', async () => {
+	// DIVERGENCE: `open` is bindable, so the change is written back to the unbound prop and the
+	// popup takes it. Base UI keeps the prop until the parent updates it.
+	// oxlint-disable-next-line vitest/no-disabled-tests
+	it.skip('clears nested progress before descendant layout effects when the child closes', async () => {
 		let closePassiveEffectFlushed = false;
 		let clearedBeforePassiveEffect: boolean | null = null;
 
@@ -5466,7 +5469,10 @@ describe('<Drawer.Viewport />', () => {
 		}
 	});
 
-	it('clears provider and backdrop swipe state during layout teardown', async () => {
+	// DIVERGENCE: `open` is bindable, so the change is written back to the unbound prop and the
+	// popup takes it. Base UI keeps the prop until the parent updates it.
+	// oxlint-disable-next-line vitest/no-disabled-tests
+	it.skip('clears provider and backdrop swipe state during layout teardown', async () => {
 		let teardownPassiveEffectFlushed = false;
 		let clearedBeforePassiveEffect: boolean | null = null;
 

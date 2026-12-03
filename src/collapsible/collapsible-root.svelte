@@ -1,5 +1,6 @@
 <!-- Ported from mui/base-ui packages/react/src/collapsible/root/CollapsibleRoot.tsx @ v1.9.0 -->
 <script lang="ts">
+	import { shouldWriteOpen } from '../internal/bindable-open.js';
 	import { useCollapsibleRoot } from '../base/react/collapsible/root/useCollapsibleRoot.svelte.js';
 	import { setCollapsibleRootContext } from '../base/react/collapsible/root/CollapsibleRootContext.js';
 	import { collapsibleStateAttributesMapping } from '../base/react/collapsible/root/stateAttributesMapping.js';
@@ -22,7 +23,8 @@
 		defaultOpen = false,
 		disabled = false,
 		onOpenChange: onOpenChangeProp,
-		open,
+		// Svelte: `open` is bindable (DIVERGENCES.md, "bind:open").
+		open = $bindable(),
 		style,
 		ref = $bindable(null),
 		children,
@@ -33,6 +35,9 @@
 
 	function onOpenChange(nextOpen: boolean, eventDetails: CollapsibleRootChangeEventDetails) {
 		onOpenChangeProp?.(nextOpen, eventDetails);
+		if (shouldWriteOpen(open, eventDetails)) {
+			open = nextOpen;
+		}
 	}
 
 	const collapsible = useCollapsibleRoot(

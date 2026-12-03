@@ -1,8 +1,9 @@
 <!--
 	Ported from mui/base-ui packages/react/src/tooltip/root/TooltipRoot.tsx @ v1.9.0
-	Props arrive as one object so controlled props stay reactive.
+	Props arrive as one object so controlled rootProps stay reactive.
 -->
 <script lang="ts" generics="Payload = unknown">
+	import { withBindableOpen } from '../internal/bindable-open.js';
 	import { untrack } from 'svelte';
 	import { useIsoLayoutEffect } from '../base/utils/useIsoLayoutEffect.svelte.js';
 	import { setTooltipRootContext } from '../base/react/tooltip/root/TooltipRootContext.svelte.js';
@@ -20,11 +21,21 @@
 	import PopupHandleAttachment from '../base/react/utils/popups/PopupHandleAttachment.svelte';
 	import type { TooltipRootProps } from './types.js';
 
-	let props: TooltipRootProps<Payload> = $props();
+	// Svelte: `open` is bindable (DIVERGENCES.md, "bind:open").
+	let { open: openProp = $bindable(), ...rest }: TooltipRootProps<Payload> = $props();
+	const rootProps = $derived(
+		withBindableOpen<TooltipRootProps<Payload>>(
+			rest,
+			() => openProp,
+			(next) => {
+				openProp = next;
+			},
+		),
+	);
 
-	const disabled = $derived(props.disabled ?? false);
-	const disableHoverablePopup = $derived(props.disableHoverablePopup ?? false);
-	const trackCursorAxis = $derived(props.trackCursorAxis ?? 'none');
+	const disabled = $derived(rootProps.disabled ?? false);
+	const disableHoverablePopup = $derived(rootProps.disableHoverablePopup ?? false);
+	const trackCursorAxis = $derived(rootProps.trackCursorAxis ?? 'none');
 
 	const uid = $props.id();
 
@@ -33,10 +44,10 @@
 			(floatingId, nested) =>
 				new TooltipStore<Payload>(
 					{
-						open: props.defaultOpen ?? false,
-						openProp: props.open,
-						activeTriggerId: props.defaultTriggerId ?? null,
-						triggerIdProp: props.triggerId,
+						open: rootProps.defaultOpen ?? false,
+						openProp: rootProps.open,
+						activeTriggerId: rootProps.defaultTriggerId ?? null,
+						triggerIdProp: rootProps.triggerId,
 					},
 					floatingId,
 					nested,
@@ -46,11 +57,11 @@
 		),
 	);
 
-	store.useControlledProp('openProp', () => props.open);
-	store.useControlledProp('triggerIdProp', () => props.triggerId);
+	store.useControlledProp('openProp', () => rootProps.open);
+	store.useControlledProp('triggerIdProp', () => rootProps.triggerId);
 
-	store.useContextCallback('onOpenChange', () => props.onOpenChange);
-	store.useContextCallback('onOpenChangeComplete', () => props.onOpenChangeComplete);
+	store.useContextCallback('onOpenChange', () => rootProps.onOpenChange);
+	store.useContextCallback('onOpenChangeComplete', () => rootProps.onOpenChangeComplete);
 
 	const openState = $derived(store.useState('open'));
 	const open = $derived(!disabled && openState);
@@ -124,7 +135,7 @@
 	// `useImperativeHandle(actionsRef, …)`
 	useIsoLayoutEffect(
 		() => {
-			const actionsRef = props.actionsRef;
+			const actionsRef = rootProps.actionsRef;
 			if (!actionsRef) {
 				return undefined;
 			}
@@ -136,7 +147,7 @@
 				actionsRef.current = null;
 			};
 		},
-		() => [props.actionsRef],
+		() => [rootProps.actionsRef],
 	);
 
 	setTooltipRootContext(store as TooltipRootContext);
@@ -146,10 +157,10 @@
 	);
 </script>
 
-{#if props.handle}
-	<PopupHandleAttachment handle={props.handle} {store} />
+{#if rootProps.handle}
+	<PopupHandleAttachment handle={rootProps.handle} {store} />
 {/if}
 {#if shouldRenderInteractions}
 	<TooltipInteractions {store} {disabled} {trackCursorAxis} />
 {/if}
-{@render props.children?.({ payload })}
+{@render rootProps.children?.({ payload })}
