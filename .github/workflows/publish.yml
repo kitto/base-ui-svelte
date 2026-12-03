@@ -22,7 +22,7 @@ jobs:
     # A manual run publishes whatever ref it was started from, so only main may publish by hand.
     if: github.event_name != 'workflow_dispatch' || github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v5
         with:
@@ -42,6 +42,9 @@ jobs:
         run: test "v$(node -p "require('./package.json').version")" = "${GITHUB_REF_NAME}"
       - run: pnpm check
       - run: pnpm test
+      # What ships has to pass in real Chromium too, as CI's browser job checks.
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm test:browser
       - run: pnpm build
       - run: pnpm publint
       # Trusted publishing (OIDC, no token) needs npm 11.5.1 or later; Node 22 bundles npm 10.
