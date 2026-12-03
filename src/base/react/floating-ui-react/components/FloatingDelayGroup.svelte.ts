@@ -98,6 +98,8 @@ export function useDelayGroup(
 		groupContext;
 
 	let isInstantPhase = $state(false);
+	/** The group context this hook last set, so its cleanup can tell it from a replacement's. */
+	let ownContext: (typeof currentContextRef)['current'] = null;
 	function setIsInstantPhase(value: boolean) {
 		isInstantPhase = value;
 	}
@@ -168,7 +170,8 @@ export function useDelayGroup(
 			// A new tooltip is opening, so cancel any pending timeout that would reset
 			// the group's delay back to the initial value.
 			timeout.clear();
-			currentContextRef.current = { onOpenChange: store.setOpen, setIsInstantPhase };
+			ownContext = { onOpenChange: store.setOpen, setIsInstantPhase };
+			currentContextRef.current = ownContext;
 			currentIdRef.current = floatingId;
 			delayRef.current = {
 				open: 0,
@@ -191,7 +194,10 @@ export function useDelayGroup(
 		() => {
 			const id = floatingId;
 			return () => {
-				if (currentIdRef.current === id) {
+				// Svelte: a keyed replacement with an outro registers before this hook is torn down,
+				// under the same floatingId, so clear the group only while it still holds the
+				// context this hook set.
+				if (currentIdRef.current === id && currentContextRef.current === ownContext) {
 					currentContextRef.current = null;
 
 					if (!openRef.current) {
