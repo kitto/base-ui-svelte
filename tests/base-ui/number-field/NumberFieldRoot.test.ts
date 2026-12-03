@@ -2146,6 +2146,26 @@ describe('<NumberField />', () => {
 			expect(input).toHaveValue('42');
 		});
 
+		// Svelte: React restores a controlled input after a change it did not apply.
+		it('restores the hidden input when an autofill change is canceled', async () => {
+			await render(svelte`
+				<NumberField.Root name="quantity" defaultValue={5} onValueChange={(_value, details) => details.cancel()}>
+					<NumberField.Input />
+				</NumberField.Root>
+			`);
+
+			const input = screen.getByRole('textbox');
+			const hiddenInput = document.querySelector<HTMLInputElement>(
+				'input[type="number"][name="quantity"]',
+			);
+
+			expect(hiddenInput).not.toBe(null);
+			fireEvent.input(hiddenInput!, { target: { value: '42' } });
+
+			expect(hiddenInput!.value).toBe('5');
+			expect(input).toHaveValue('5');
+		});
+
 		it('validates the parsed number when handling browser autofill', async () => {
 			const validate = vi.fn((_value: unknown) => null);
 
