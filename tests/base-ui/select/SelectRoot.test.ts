@@ -739,7 +739,7 @@ describe('<Select.Root />', () => {
 		});
 
 		// Svelte: React keys the per-value inputs by the serialized value and only warns on a
-		// duplicate. A keyed Svelte each block throws on one, so the inputs are not keyed.
+		// duplicate. A keyed Svelte each block throws on one, so the inputs are keyed by position.
 		it('submits values that serialize to the same string', async () => {
 			const items = [
 				{ country: 'United States', code: 'US' },
