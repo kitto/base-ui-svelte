@@ -1,5 +1,10 @@
 export * as Drawer from './index.parts.js';
 export { DrawerHandle, createDrawerHandle } from '../base/react/drawer/handle.js';
+/** The base-ui-svelte names for `Drawer.createHandle` and `Drawer.Handle`. */
+export {
+	createDrawerHandle as createHandle,
+	DrawerHandle as Handle,
+} from '../base/react/drawer/handle.js';
 
 export type * from './types.js';
 

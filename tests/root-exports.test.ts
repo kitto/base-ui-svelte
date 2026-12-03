@@ -14,4 +14,10 @@ describe('package root', () => {
 			.filter((name) => (root as Record<string, unknown>)[name] !== module[name]);
 		expect(missing).toEqual([]);
 	});
+
+	it('keeps the base-ui-svelte handle aliases on the drawer module', () => {
+		const drawer = modules['../src/drawer/index.ts'];
+		expect(drawer.createHandle).toBe(drawer.createDrawerHandle);
+		expect(drawer.Handle).toBe(drawer.DrawerHandle);
+	});
 });
