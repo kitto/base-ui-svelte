@@ -10,11 +10,12 @@ for file. Physical lines, comments included, tests excluded on both sides.
 
 | Ported so far     | React  | Svelte | Ratio |
 | ----------------- | ------ | ------ | ----- |
-| Component modules | 6,705  | 5,875  | 0.88  |
+| Component modules | 6,705  | 6,585  | 0.98  |
 | Shared internals  | 14,458 | 14,855 | 1.03  |
-| Total             | 21,163 | 20,730 | 0.98  |
+| Total             | 21,163 | 21,440 | 1.01  |
 
-Component modules come out at 0.88 of React, not 0.6. Ported files keep Base UI's comments and
+Component modules come out at 0.98 of React, not 0.6, counting each module's `types.ts` (the
+prop and state types Base UI keeps inside its part files). Ported files keep Base UI's comments and
 structure line for line (PORTING.md), and runes save little over hooks once the logic is the
 same. The shared internals (floating-ui-react, utils, internals, merge-props) are plain TypeScript and come
 out at about 1.0.
@@ -30,14 +31,14 @@ port from Base UI's source, with the snapshot as a guide.
 
 | Still to port                        | React  | Svelte, projected |
 | ------------------------------------ | ------ | ----------------- |
-| The other 18 of the first 20 modules | 29,207 | 25,600            |
-| The other 20 modules                 | 17,645 | 15,500            |
+| The other 18 of the first 20 modules | 29,207 | 28,700            |
+| The other 20 modules                 | 17,645 | 17,300            |
 | Shared internals                     | 6,304  | 6,500             |
-| Total                                | 53,156 | 47,500            |
+| Total                                | 53,156 | 52,500            |
 
 The plan estimated 7,000 to 11,000 Svelte lines for the first 20 modules and 2,000 to 3,500 for
-the rest. The measurement says about 25,600 and 15,500, plus 6,500 of internals the plan counted
-as mostly done. With Menu and Dialog, the whole package comes to about 68,000 lines of Svelte.
+the rest. The measurement says about 28,700 and 17,300, plus 6,500 of internals the plan counted
+as mostly done. With Menu and Dialog, the whole package comes to about 74,000 lines of Svelte.
 
 Tests are on top. Base UI's tests for the first 20 modules are 127,138 lines. Menu's and Dialog's
 are 25,705 lines in React and 14,640 ported, a ratio of 0.57. That counts 85 skipped cases (DIVERGENCE, PENDING
