@@ -45,6 +45,11 @@ for root, _, files in os.walk(os.path.join(ROOT, 'src')):
         text = open(path, encoding='utf-8').read()
         sources = re.findall(r'packages/react/src/([\w\-/.]+\.tsx?)', text[:600])
         if not sources:
+            # A ported module's `types.ts` holds the prop and state types that Base UI keeps inside
+            # its part files, so it counts toward that module with no React file of its own.
+            module = os.path.basename(root)
+            if f == 'types.ts' and modules.get(module, {}).get('baseUiVersion'):
+                ported[module][1] += lines(path)
             continue
         group = sources[0].split('/')[0]
         ported[group][0].update(sources)

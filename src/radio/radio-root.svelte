@@ -184,7 +184,9 @@
 			// "named cousins" of a controlled input after the event, so a canceled change leaves
 			// the previously checked radio checked.
 			if (input.name) {
-				const root = input.form ?? input.ownerDocument;
+				// Search from the root node, as React does: a radio associated through `form=`
+				// can sit outside the form element.
+				const root = input.getRootNode() as Document | ShadowRoot | HTMLElement;
 				for (const cousin of root.querySelectorAll<HTMLInputElement>('input[type="radio"]')) {
 					if (cousin !== input && cousin.name === input.name && cousin.form === input.form) {
 						restoreCheckedByInput.get(cousin)?.();
