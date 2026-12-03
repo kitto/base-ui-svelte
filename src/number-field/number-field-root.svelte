@@ -497,6 +497,14 @@
 				setValue(parsedValue, details);
 				clearErrors(name);
 				validation.change(lastChangedValueRef.current ?? parsedValue);
+
+				// Svelte: React writes a controlled input's value back after a change it did not apply
+				// (canceled or clamped to the stored value). Svelte only writes `value` when it changes.
+				const input = event.currentTarget as HTMLInputElement;
+				const storedValue = value == null ? '' : String(value);
+				if (input.value !== storedValue) {
+					input.value = storedValue;
+				}
 			},
 		}),
 	);
