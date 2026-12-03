@@ -118,6 +118,56 @@ describe('<Form />', () => {
 		},
 	);
 
+	// Svelte: as above, and the outgoing Field's async validator settles during its outro. Its
+	// validity update must not overwrite the replacement's entry, or its teardown would then remove it.
+	// It holds because Svelte does not run effects in an outroing branch, so the write never happens.
+	it.skipIf(isJSDOM)(
+		'keeps a keyed replacement field registered when the old field validates during its outro',
+		async () => {
+			const onFormSubmit = vi.fn();
+			let settle: (error: string | null) => void = () => {};
+			const validate = vi.fn((value: unknown) =>
+				value === 'pending'
+					? new Promise<string | null>((resolve) => {
+							settle = resolve;
+						})
+					: null,
+			);
+
+			const { user } = await render(
+				svelte`
+				<script lang="ts">
+					let { onFormSubmit, validate } = $props();
+					import { fade } from 'svelte/transition';
+					let version = $state(0);
+				</script>
+				<Form {onFormSubmit}>
+					{#key version}
+						<div out:fade={{ duration: 300 }}>
+							<Field.Root name="username" validationMode="onChange" {validate}>
+								<Field.Control id="username" data-testid="control-{version}" />
+							</Field.Root>
+						</div>
+					{/key}
+					<button type="button" onclick={() => (version += 1)}>Replace</button>
+					<button type="submit">Submit</button>
+				</Form>
+			`,
+				{ props: { onFormSubmit, validate } },
+			);
+
+			await user.type(screen.getByTestId('control-0'), 'pending');
+			await user.click(screen.getByRole('button', { name: 'Replace' }));
+			await user.type(screen.getByTestId('control-1'), 'bob');
+			settle('old error');
+			await waitFor(() => expect(screen.queryByTestId('control-0')).toBe(null));
+			await user.click(screen.getByRole('button', { name: 'Submit' }));
+
+			expect(onFormSubmit).toHaveBeenCalledTimes(1);
+			expect(onFormSubmit.mock.calls[0][0]).toEqual({ username: 'bob' });
+		},
+	);
+
 	it('keeps focusing the first invalid field after a control value changes', async () => {
 		const { user } = await render(svelte`
 			<Form>
