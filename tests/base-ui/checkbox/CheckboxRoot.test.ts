@@ -1843,6 +1843,47 @@ describe('<Checkbox.Root />', () => {
 		expect(screen.getByRole('checkbox')).toHaveAttribute('aria-labelledby', label.id);
 	});
 
+	// Svelte: the label fallback watches the DOM with a MutationObserver. Controls on one root share
+	// one observer, and a label that mounts later still reaches each of them.
+	it('shares one label observer between the controls on a root', async () => {
+		const observe = vi.spyOn(MutationObserver.prototype, 'observe');
+		try {
+			await render(svelte`
+				<script lang="ts">
+					let showLabels = $state(false);
+				</script>
+				{#if showLabels}
+					<label for="checkbox-a">Label A</label>
+					<label for="checkbox-b">Label B</label>
+				{/if}
+				<Checkbox.Root id="checkbox-a" data-testid="a" />
+				<Checkbox.Root id="checkbox-b" data-testid="b" />
+				<Checkbox.Root id="checkbox-c" data-testid="c" />
+				<button type="button" onclick={() => (showLabels = true)}>Show labels</button>
+			`);
+
+			const labelObservers = observe.mock.calls.filter(([, options]) =>
+				options?.attributeFilter?.includes('for'),
+			);
+			expect(labelObservers).toHaveLength(1);
+
+			fireEvent.click(screen.getByText('Show labels'));
+
+			await waitFor(() => {
+				expect(screen.getByTestId('a')).toHaveAttribute(
+					'aria-labelledby',
+					screen.getByText('Label A').id,
+				);
+			});
+			expect(screen.getByTestId('b')).toHaveAttribute(
+				'aria-labelledby',
+				screen.getByText('Label B').id,
+			);
+		} finally {
+			observe.mockRestore();
+		}
+	});
+
 	it('updates fallback `aria-labelledby` when the hidden input id changes', async () => {
 		await render(svelte`
 			<script lang="ts">
