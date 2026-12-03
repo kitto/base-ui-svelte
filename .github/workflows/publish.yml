@@ -37,7 +37,8 @@ jobs:
         with:
           node-version: 22
           cache: pnpm
-          registry-url: https://registry.npmjs.org
+          # No registry-url: setup-node would write an auth entry that an empty token fills,
+          # and an empty token stops npm from trying trusted publishing (OIDC).
       - run: pnpm install --frozen-lockfile
       - name: Tag matches package.json
         if: github.ref_type == 'tag'
@@ -51,8 +52,15 @@ jobs:
       - run: pnpm publint
       # Trusted publishing (OIDC, no token) needs npm 11.5.1 or later; Node 22 bundles npm 10.
       - run: npm install -g npm@11.6.2
-      - run: npm publish --access public --provenance
+      - name: npm publish
         env:
           # A granular npm token with write on @mattpilott and 2FA bypass (see the README).
-          # Not needed once trusted publishing is set up for this workflow on npmjs.com.
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          # Not needed once trusted publishing is set up for this workflow on npmjs.com; with the
+          # secret deleted, no auth entry is written and npm uses OIDC.
+          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          if [ -n "$NPM_TOKEN" ]; then
+            printf '%s\n' '//registry.npmjs.org/:_authToken=${NPM_TOKEN}' > "$RUNNER_TEMP/.npmrc"
+            export NPM_CONFIG_USERCONFIG="$RUNNER_TEMP/.npmrc"
+          fi
+          npm publish --access public --provenance
