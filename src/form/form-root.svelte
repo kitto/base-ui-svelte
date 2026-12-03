@@ -94,7 +94,7 @@
 		if (!ref) {
 			return undefined;
 		}
-		ref.current = {
+		const actions = {
 			validate(fieldName?: string) {
 				if (fieldName) {
 					Array.from(formRef.current.fields.values())
@@ -107,8 +107,12 @@
 				}
 			},
 		};
+		ref.current = actions;
 		return () => {
-			ref.current = null;
+			// A keyed replacement with an outro installs its actions before this cleanup runs.
+			if (ref.current === actions) {
+				ref.current = null;
+			}
 		};
 	});
 

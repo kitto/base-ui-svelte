@@ -269,6 +269,7 @@ The API parity script reads this file.
 ## Drawer
 
 - Drawer is built on the Dialog root and reuses Dialog's parts, as in Base UI: `Drawer.Trigger`, `Drawer.Portal`, `Drawer.Title`, `Drawer.Description` and `Drawer.Close` are the Dialog parts, so Dialog's divergences apply to them.
+- `createHandle` and `Handle` are also exported at the module root as aliases of `createDrawerHandle` and `DrawerHandle`, and `DrawerSnapPointChangeEventDetails` as an alias of `DrawerRootSnapPointChangeEventDetails`, for base-ui-svelte compatibility. `Drawer.createHandle` and `Drawer.Handle` are unchanged.
 - `Drawer.Root` `children` is a snippet that receives `{ payload }`, in place of Base UI's function child. `actionsRef` is a `{ current }` object.
 - Context values (`DrawerRootContext`, `DrawerProviderContext`, `DrawerViewportContext`, `DrawerVirtualKeyboardContext`) are created once and expose reactive fields as getters. Destructuring them loses reactivity; read fields where they are used or inside `$derived`.
 - Event handler props are Svelte's DOM event props (`onpointerdown`, `ontouchstart`). Svelte delegates touch and pointer events and walks `event.composedPath()`, so an event whose path does not include the viewport never reaches its handlers; React walks the fiber tree from `event.target`. Events inside a nested portal follow the DOM, so a key or touch in content portaled out of `Drawer.Popup` does not bubble to it as it does through a React portal.

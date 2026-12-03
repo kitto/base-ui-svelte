@@ -23,16 +23,19 @@ const listenersByDocument = new WeakMap<Document, Map<string, number>>();
  * The element whose `aria-controls` names an ancestor of `node`, the way a submenu trigger names
  * its popup and a filter input names its list.
  */
-function getControllingElement(node: Element): Element | null {
+function getControllingElement(node: Element, otherRoots: readonly Node[] = []): Element | null {
 	const doc = ownerDocument(node);
 	let element: Element | null = node;
 	while (element) {
 		const id = element.id;
 		if (id) {
 			const roots: Array<Document | ShadowRoot> = [doc];
-			const root = element.getRootNode();
-			if (root !== doc && isShadowRoot(root)) {
-				roots.push(root);
+			// The popup's own root, and the roots of the popups above it: a submenu portaled to the
+			// document can be controlled by a trigger inside a parent popup's shadow root.
+			for (const root of [element.getRootNode(), ...otherRoots]) {
+				if (root !== doc && isShadowRoot(root) && !roots.includes(root)) {
+					roots.push(root);
+				}
 			}
 			for (const searchRoot of roots) {
 				for (const candidate of searchRoot.querySelectorAll('[aria-controls]')) {
@@ -55,15 +58,17 @@ function getControllingElement(node: Element): Element | null {
 /** Whether `target` sits in a popup opened, directly or through other popups, from `container`. */
 export function isInNestedPopup(container: Element, target: Element) {
 	let node: Element | null = target;
+	const roots: Node[] = [container.getRootNode()];
 	// Each step climbs one popup level; menus nest only a few levels deep.
 	for (let depth = 0; node && depth < 16; depth += 1) {
-		const controller = getControllingElement(node);
+		const controller = getControllingElement(node, roots);
 		if (!controller) {
 			return false;
 		}
 		if (contains(container, controller)) {
 			return true;
 		}
+		roots.push(controller.getRootNode());
 		node = controller;
 	}
 	return false;

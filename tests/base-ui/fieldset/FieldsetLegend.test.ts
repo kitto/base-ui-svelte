@@ -5,6 +5,7 @@ import {
 	createRenderer,
 	describeConformance,
 	fireEvent,
+	isJSDOM,
 	screen,
 	svelte,
 	waitFor,
@@ -117,6 +118,30 @@ describe('<Fieldset.Legend />', () => {
 		await waitFor(() => {
 			expect(screen.getByTestId('fieldset')).toHaveAttribute('aria-labelledby', legend.id);
 		});
+	});
+
+	// Svelte: a keyed swap with an outro mounts the new legend before the old one's cleanup runs.
+	// jsdom runs no outro, so the swap is never concurrent there.
+	it.skipIf(isJSDOM)('keeps a keyed replacement legend with the same id registered', async () => {
+		const { user } = await render(svelte`
+			<script lang="ts">
+				import { fade } from 'svelte/transition';
+				let version = $state(0);
+			</script>
+			<Fieldset.Root>
+				{#key version}
+					<div out:fade={{ duration: 100 }}>
+						<Fieldset.Legend id="legend-id">Legend</Fieldset.Legend>
+					</div>
+				{/key}
+			</Fieldset.Root>
+			<button type="button" onclick={() => (version += 1)}>Replace</button>
+		`);
+
+		await user.click(screen.getByRole('button', { name: 'Replace' }));
+		await waitFor(() => expect(screen.getAllByText('Legend')).toHaveLength(1));
+
+		expect(screen.getByRole('group')).toHaveAttribute('aria-labelledby', 'legend-id');
 	});
 });
 

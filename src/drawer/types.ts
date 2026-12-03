@@ -47,6 +47,9 @@ export type {
 	DrawerSnapPoint,
 };
 
+/** The base-ui-svelte name for `DrawerRootSnapPointChangeEventDetails`. */
+export type DrawerSnapPointChangeEventDetails = DrawerRootSnapPointChangeEventDetails;
+
 type ElementAttributes<El extends HTMLElement> = Omit<
 	HTMLAttributes<El>,
 	'class' | 'style' | 'children'
