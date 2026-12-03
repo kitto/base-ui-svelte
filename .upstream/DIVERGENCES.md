@@ -242,7 +242,6 @@ The API parity script reads this file.
 - `Combobox.useFilteredItems()` returns `{ filteredItems }` as a getter object; read `.filteredItems` where Base UI reads the array.
 - `Combobox.useFilter()` and `createItems()` accessors are plain functions. React memoizes the filter and item labels by their inputs; a Svelte caller that wants them to follow reactive inputs wraps the call in `$derived`. A label accessor that reads a plain (non-reactive) variable is not recomputed when an unrelated prop such as `locale` changes.
 - `useFilter` is also exported at the package root (the combobox filter), as base-ui-svelte did.
-- `Combobox.Group` with `items` provides them to its `Collection` from its first render. A group that gains `items` after mounting keeps reading the root's filtered items; React remounts the subtree there.
 - Root callbacks read the values of the last flush, as React's stable callbacks read the last render's.
 - A press on content that a nested portal (not a Base UI popup) moves out of `Combobox.Popup`'s DOM counts as an outside press. React portals keep their React parent, so Base UI treats it as inside.
 - An item's pointer-leave highlight reset listens to the native `pointerleave`. React derives `onPointerLeave` from `pointerout`, so a dispatched `pointerout` alone resets the highlight in Base UI only.
