@@ -38,7 +38,7 @@ The API parity script reads this file.
 - `Menu.FilterProvider` `value` is bindable (PORTING.md). A typed query is also written to the prop unless `onValueChange` changes it, so a `value` passed without binding it is overridden locally; Base UI keeps it until the parent updates it.
 - A filtered-out item renders nothing, and a Svelte snippet's text can't be read without rendering it, so an item keeps matching the text it last rendered. Pass `label` to match text that changes while the item is hidden.
 - A label set inside a `render` snippet of `Menu.Popup` or `Menu.List` is not seen when the part resolves its `aria-labelledby`, so both labels end up on the element. Pass `aria-label` to the part. An `id` set inside the snippet is read off the rendered element, as Base UI reads it off the render element.
-- React bubbles a portaled submenu's events through the component tree. A filterable `Menu.Popup` receives `focusin` and `keydown`, and a filterable `Menu.List` receives `keydown`, from the submenus nested in it through a document listener that runs after the submenu's own handlers and stops when one of them stops propagation. Other events follow the DOM, so a handler passed to the parent popup does not see a submenu's pointer events.
+- React bubbles a portaled submenu's events through the component tree. A filterable `Menu.Popup` receives `focusin` and `keydown`, and a filterable `Menu.List` receives `keydown`, from the submenus nested in it through a document listener that runs after the submenu's own handlers and stops when one of them stops propagation. Other events follow the DOM, so a handler passed to the parent popup does not see a submenu's pointer events. The listener is on the parent popup's document, so a submenu portaled into another document (an iframe `container`) does not reach it.
 
 ## ContextMenu
 
@@ -55,7 +55,7 @@ The API parity script reads this file.
 
 ## Field
 
-- `Field.Control` `value` is bindable (PORTING.md). A controlled control writes the typed value back to the prop unless `onValueChange` cancels the change; Base UI leaves the prop to the parent.
+- `Field.Control` `value` is bindable (PORTING.md). A controlled control writes the typed value back to the prop unless `onValueChange` cancels the change; Base UI leaves the prop to the parent. A binding that starts `undefined` leaves the control uncontrolled, as `value={undefined}` does in Base UI, so typing does not write to it; start the bound variable at `''`.
 - `Field.Error` `children` is a snippet that replaces the message. Without it the part renders the message, or a `<ul>` when there are several, as Base UI's default children do.
 - `Field.Validity` `children` is a snippet that receives the validity state, in place of Base UI's render function child.
 
