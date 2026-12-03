@@ -1,66 +1,98 @@
+<!-- Ported from mui/base-ui packages/react/src/collapsible/root/CollapsibleRoot.tsx @ v1.9.0 -->
 <script lang="ts">
-	import { setContext } from 'svelte';
-	import { createControllableOpen, useId } from '../internal/controllable.svelte.js';
-	import { COLLAPSIBLE_CONTEXT } from '../internal/context-keys.js';
-	import { createPresence } from '../internal/presence.svelte.js';
-	import { legacyMergeProps as mergeProps } from '../internal/legacy-merge-props.js';
-	import type { CollapsibleContext, CollapsibleRootProps } from './types.js';
+	import { useCollapsibleRoot } from '../base/react/collapsible/root/useCollapsibleRoot.svelte.js';
+	import { setCollapsibleRootContext } from '../base/react/collapsible/root/CollapsibleRootContext.js';
+	import { collapsibleStateAttributesMapping } from '../base/react/collapsible/root/stateAttributesMapping.js';
+	import RenderElement from '../internal/render-element.svelte';
+	import type {
+		CollapsibleRootChangeEventDetails,
+		CollapsibleRootProps,
+		CollapsibleRootState,
+	} from './types.js';
 
+	/**
+	 * Groups all parts of the collapsible.
+	 * Renders a `<div>` element.
+	 *
+	 * Documentation: [Base UI Collapsible](https://base-ui.com/react/components/collapsible)
+	 */
 	let {
-		open = $bindable(undefined),
-		defaultOpen = false,
-		onOpenChange,
-		disabled = false,
+		render,
 		class: className,
+		defaultOpen = false,
+		disabled = false,
+		onOpenChange: onOpenChangeProp,
+		open,
 		style,
-		id = useId('collapsible'),
+		ref = $bindable(null),
 		children,
-		...rest
+		...elementProps
 	}: CollapsibleRootProps = $props();
 
-	const state = createControllableOpen({
-		getOpen: () => open,
-		getDefaultOpen: () => defaultOpen,
-		onOpenChange: (next, eventDetails) => {
-			onOpenChange?.(next, eventDetails);
-		},
-		setOpenProp: (next) => {
-			open = next;
-		},
+	const uid = $props.id();
+
+	function onOpenChange(nextOpen: boolean, eventDetails: CollapsibleRootChangeEventDetails) {
+		onOpenChangeProp?.(nextOpen, eventDetails);
+	}
+
+	const collapsible = useCollapsibleRoot(
+		() => ({
+			open,
+			defaultOpen,
+			onOpenChange,
+			disabled,
+		}),
+		uid,
+	);
+
+	const rootState: CollapsibleRootState = $derived({
+		open: collapsible.open,
+		disabled: collapsible.disabled,
+		transitionStatus: collapsible.transitionStatus,
 	});
 
-	const presence = createPresence(() => state.open);
-
-	const triggerId = useId('collapsible-trigger');
-	const panelId = useId('collapsible-panel');
-
-	setContext(COLLAPSIBLE_CONTEXT, {
-		get open() {
-			return state.open;
+	setCollapsibleRootContext({
+		get defaultPanelId() {
+			return collapsible.defaultPanelId;
 		},
-		setOpen: state.setOpen,
 		get disabled() {
-			return disabled;
+			return collapsible.disabled;
 		},
-		triggerId,
-		panelId,
-		presence,
-	} satisfies CollapsibleContext);
-
-	const rootProps: Record<string, unknown> = $derived(
-		mergeProps(rest, {
-			id,
-			class: className,
-			style,
-			'data-open': state.open ? '' : undefined,
-			'data-closed': !state.open ? '' : undefined,
-			'data-disabled': disabled ? '' : undefined,
-		}),
-	);
+		handleTrigger: collapsible.handleTrigger,
+		get mounted() {
+			return collapsible.mounted;
+		},
+		get open() {
+			return collapsible.open;
+		},
+		get panelId() {
+			return collapsible.panelId;
+		},
+		setMounted: collapsible.setMounted,
+		setOpen: collapsible.setOpen,
+		setPanelIdState: collapsible.setPanelIdState,
+		get transitionStatus() {
+			return collapsible.transitionStatus;
+		},
+		onOpenChange,
+		get state() {
+			return rootState;
+		},
+	});
 </script>
 
-<div {...rootProps} style={typeof rootProps.style === 'string' ? rootProps.style : undefined}>
-	{#if children}
-		{@render children({ open: state.open })}
-	{/if}
-</div>
+{#snippet content()}
+	{@render children?.(rootState)}
+{/snippet}
+
+<RenderElement
+	tag="div"
+	{render}
+	class={className}
+	{style}
+	state={rootState}
+	bind:ref
+	stateAttributesMapping={collapsibleStateAttributesMapping}
+	props={elementProps}
+	children={content}
+/>

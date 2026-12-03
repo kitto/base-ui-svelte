@@ -1,14 +1,31 @@
-export { Accordion } from './accordion/index.js';
+export {
+	Accordion,
+	AccordionRootDataAttributes,
+	AccordionItemDataAttributes,
+	AccordionHeaderDataAttributes,
+	AccordionTriggerDataAttributes,
+	AccordionPanelCssVariables,
+	AccordionPanelDataAttributes,
+} from './accordion/index.js';
 export type {
+	AccordionValue,
 	AccordionRootProps,
+	AccordionRootState,
+	AccordionRootChangeEventReason,
+	AccordionRootChangeEventDetails,
 	AccordionItemProps,
+	AccordionItemState,
+	AccordionItemChangeEventReason,
+	AccordionItemChangeEventDetails,
 	AccordionHeaderProps,
+	AccordionHeaderState,
 	AccordionTriggerProps,
+	AccordionTriggerState,
 	AccordionPanelProps,
+	AccordionPanelState,
 	AccordionContext,
 	AccordionItemContext,
 	AccordionOrientation,
-	AccordionValue,
 } from './accordion/index.js';
 
 export { AlertDialog } from './alert-dialog/index.js';
@@ -89,11 +106,22 @@ export type {
 	CheckboxGroupChangeEventReason,
 } from './checkbox-group/index.js';
 
-export { Collapsible } from './collapsible/index.js';
+export {
+	Collapsible,
+	CollapsibleRootDataAttributes,
+	CollapsibleTriggerDataAttributes,
+	CollapsiblePanelCssVariables,
+	CollapsiblePanelDataAttributes,
+} from './collapsible/index.js';
 export type {
 	CollapsibleRootProps,
+	CollapsibleRootState,
+	CollapsibleRootChangeEventReason,
+	CollapsibleRootChangeEventDetails,
 	CollapsibleTriggerProps,
+	CollapsibleTriggerState,
 	CollapsiblePanelProps,
+	CollapsiblePanelState,
 	CollapsibleContext,
 } from './collapsible/index.js';
 
@@ -467,13 +495,35 @@ export type {
 	SwitchContext,
 } from './switch/index.js';
 
-export { Tabs } from './tabs/index.js';
+export {
+	Tabs,
+	TabsRootDataAttributes,
+	TabsTabDataAttributes,
+	TabsIndicatorCssVariables,
+	TabsIndicatorDataAttributes,
+	TabsPanelDataAttributes,
+	TabsListDataAttributes,
+} from './tabs/index.js';
 export type {
 	TabsRootProps,
-	TabsListProps,
-	TabsTabProps,
-	TabsPanelProps,
+	TabsRootState,
+	TabsRootOrientation,
+	TabsRootChangeEventReason,
+	TabsRootChangeEventDetails,
 	TabsIndicatorProps,
+	TabsIndicatorState,
+	TabsTabProps,
+	TabsTabState,
+	TabsTabValue,
+	TabsTabActivationDirection,
+	TabsTabPosition,
+	TabsTabSize,
+	TabsTabMetadata,
+	TabsPanelProps,
+	TabsPanelState,
+	TabsPanelMetadata,
+	TabsListProps,
+	TabsListState,
 	TabsContext,
 	TabsOrientation,
 } from './tabs/index.js';

@@ -73,24 +73,43 @@
 		return next;
 	});
 
-	// React updates `style` one property at a time, so inline properties that Base UI sets
-	// imperatively (the safe-polygon `pointer-events`, popup size variables) survive a re-render.
-	// Svelte writes the whole `style` attribute instead. Snapshot those foreign properties before
-	// the attribute updates and put them back after it.
+	// React updates `style` one property at a time, and only the properties whose value changed, so
+	// inline properties that Base UI sets imperatively survive a re-render: foreign ones (the
+	// safe-polygon `pointer-events`, popup size variables) and overrides of the user's own (the
+	// collapsible panel's temporary `justify-content: initial !important` while it measures).
+	// Svelte writes the whole `style` attribute instead. Snapshot the live inline style before the
+	// attribute updates, then put back every property the new attribute did not change.
+	type StyleEntry = [value: string, priority: string];
 	let styleNode: HTMLElement | null = null;
-	let managedStyleNames = new Set<string>();
-	let foreignStyles: Array<[string, string, string]> = [];
+	// `null` until the element's first render is recorded.
+	let renderedStyleText: string | undefined | null = null;
+	let renderedStyles = new Map<string, StyleEntry>();
+	let liveStyles: Map<string, StyleEntry> | null = null;
+	let scratchStyle: CSSStyleDeclaration | null = null;
 
-	function readStyleNames(node: HTMLElement) {
-		const names = new Set<string>();
-		for (let i = 0; i < node.style.length; i += 1) names.add(node.style[i]);
-		return names;
+	function readStyles(style: CSSStyleDeclaration) {
+		const entries = new Map<string, StyleEntry>();
+		for (let i = 0; i < style.length; i += 1) {
+			const name = style[i];
+			entries.set(name, [style.getPropertyValue(name), style.getPropertyPriority(name)]);
+		}
+		return entries;
+	}
+
+	function parseStyles(node: HTMLElement, text: string | undefined) {
+		scratchStyle ??= node.ownerDocument.createElement('div').style;
+		scratchStyle.cssText = text ?? '';
+		return readStyles(scratchStyle);
+	}
+
+	function sameEntry(a: StyleEntry | undefined, b: StyleEntry | undefined) {
+		return a === b || (a !== undefined && b !== undefined && a[0] === b[0] && a[1] === b[1]);
 	}
 
 	function attachRef(node: Element) {
 		if (node instanceof HTMLElement) {
 			styleNode = node;
-			managedStyleNames = readStyleNames(node);
+			renderedStyleText = null;
 		}
 		ref = node as HTMLElement;
 		const cleanups = (refs ?? []).map((target) => setRef(target, node as HTMLElement));
@@ -134,30 +153,40 @@
 		void outProps.style;
 		const node = styleNode;
 		if (!node) return;
-		foreignStyles = [];
-		for (let i = 0; i < node.style.length; i += 1) {
-			const name = node.style[i];
-			if (!managedStyleNames.has(name)) {
-				foreignStyles.push([
-					name,
-					node.style.getPropertyValue(name),
-					node.style.getPropertyPriority(name),
-				]);
-			}
-		}
+		liveStyles = readStyles(node.style);
 	});
 
 	$effect(() => {
-		void outProps.style;
+		const text = outProps.style as string | undefined;
 		const node = styleNode;
 		if (!node) return;
-		managedStyleNames = readStyleNames(node);
-		for (const [name, value, priority] of foreignStyles) {
-			if (!managedStyleNames.has(name) && node.style.getPropertyValue(name) === '') {
-				node.style.setProperty(name, value, priority);
+		const live = liveStyles;
+		liveStyles = null;
+		// Svelte leaves the attribute alone when its text is unchanged, so nothing was overwritten.
+		if (text === renderedStyleText) return;
+		const previous = renderedStyles;
+		const next = parseStyles(node, text);
+		const firstRender = renderedStyleText === null;
+		renderedStyleText = text;
+		renderedStyles = next;
+		if (firstRender || !live) return;
+		for (const [name, entry] of live) {
+			if (previous.has(name)) {
+				// The user's property, changed in place since it was rendered and not changed by this render.
+				if (
+					sameEntry(previous.get(name), next.get(name)) &&
+					!sameEntry(entry, previous.get(name))
+				) {
+					node.style.setProperty(name, entry[0], entry[1]);
+				}
+			} else if (!next.has(name) && node.style.getPropertyValue(name) === '') {
+				node.style.setProperty(name, entry[0], entry[1]);
 			}
 		}
-		foreignStyles = [];
+		for (const [name, entry] of previous) {
+			// The user's property, removed in place and not changed by this render.
+			if (!live.has(name) && sameEntry(entry, next.get(name))) node.style.removeProperty(name);
+		}
 	});
 
 	const element = $derived(typeof render === 'string' ? render : tag);

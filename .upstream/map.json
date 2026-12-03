@@ -5,8 +5,8 @@
 			"baseUi": "packages/react/src/accordion",
 			"ours": "src/accordion",
 			"group": "first-20",
-			"status": "snapshot",
-			"baseUiVersion": null
+			"status": "hardening",
+			"baseUiVersion": "1.9.0"
 		},
 		"alert-dialog": {
 			"baseUi": "packages/react/src/alert-dialog",
@@ -54,8 +54,8 @@
 			"baseUi": "packages/react/src/collapsible",
 			"ours": "src/collapsible",
 			"group": "first-20",
-			"status": "snapshot",
-			"baseUiVersion": null
+			"status": "hardening",
+			"baseUiVersion": "1.9.0"
 		},
 		"combobox": {
 			"baseUi": "packages/react/src/combobox",
@@ -250,8 +250,8 @@
 			"baseUi": "packages/react/src/tabs",
 			"ours": "src/tabs",
 			"group": "first-20",
-			"status": "snapshot",
-			"baseUiVersion": null
+			"status": "hardening",
+			"baseUiVersion": "1.9.0"
 		},
 		"toast": {
 			"baseUi": "packages/react/src/toast",

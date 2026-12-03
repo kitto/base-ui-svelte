@@ -94,3 +94,24 @@ The API parity script reads this file.
 - `Avatar.Image` takes Svelte's attribute names (`srcset`, `crossorigin`, `referrerpolicy`, `onload`, `onerror`) in place of React's (`srcSet`, `crossOrigin`, `referrerPolicy`, `onLoad`, `onError`).
 - `Avatar.Image` with `keepMounted` re-reads the rendered element when `render` changes. A render snippet is one function for the component's life, so a `src` set only inside the snippet does not reset the status; pass `src` to `Avatar.Image`.
 - `AvatarContext` is also exported, the type of the root context. Kept for base-ui-svelte compatibility.
+
+## Collapsible
+
+- `Collapsible.Root` `children` is a snippet that receives the root state. Kept for base-ui-svelte compatibility; Base UI's children take no arguments.
+- `CollapsibleContext` is also exported, the type of the root context. Kept for base-ui-svelte compatibility.
+- `Collapsible.Panel` has no `React.Activity` handling. Svelte has no way to hide a subtree while keeping its state, so the replay guards for revealed panels do not apply.
+
+## Accordion
+
+- `Accordion.Root` `value` is bindable (PORTING.md). On change the new value is also written to the prop unless `onValueChange` cancels it; Base UI leaves the prop to the parent.
+- `Accordion.Root` `children` is a snippet that receives the root state, and `Accordion.Item` `children` one that receives the item state. Kept for base-ui-svelte compatibility; Base UI's children take no arguments.
+- `AccordionContext`, `AccordionItemContext` and `AccordionOrientation` are also exported: the root and item context types and the orientation type. Kept for base-ui-svelte compatibility.
+- `Accordion.Panel` has no `React.Activity` handling, as for `Collapsible.Panel`.
+
+## Tabs
+
+- `Tabs.Root` `value` is bindable (PORTING.md). On change the new value is also written to the prop unless `onValueChange` cancels it; Base UI leaves the prop to the parent.
+- `Tabs.Root` `children` is a snippet that receives the root state, and `Tabs.Tab` `children` one that receives the tab state. Kept for base-ui-svelte compatibility; Base UI's children take no arguments.
+- `TabsContext` and `TabsOrientation` are also exported: the root context type and the orientation type. Kept for base-ui-svelte compatibility.
+- `Tabs.Indicator` `renderBeforeHydration` renders its inline script until the component mounts, so it is in the server HTML and in the first client render, then removed. Base UI stubs the script body out of client bundles through a `browser` export condition; here the script text ships to the client too (about 1.3 kB).
+- `Tabs.Tab` ignores `click` events from the secondary mouse button. React drops these before `onClick` runs, so Base UI never sees them; Svelte handlers do, so the tab checks `event.button` itself.
