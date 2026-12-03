@@ -30,6 +30,21 @@ export function useFieldControlRegistration(params: UseFieldControlRegistrationP
 	let activeFieldControlSource: symbol | null = null;
 	let registration: FieldControlRegistration | null = null;
 	let initialValueCaptured = false;
+	// PORT: the entry this registration last wrote. A keyed Field swap with an outro mounts the new
+	// Field before the old one is destroyed (React destroys first), so a delete only removes an entry
+	// this registration still owns.
+	let ownedEntry: unknown = null;
+
+	function setEntry(id: string, entry: Parameters<typeof formRef.current.fields.set>[1]) {
+		ownedEntry = entry;
+		formRef.current.fields.set(id, entry);
+	}
+
+	function deleteEntry(fields: typeof formRef.current.fields, id: string) {
+		if (fields.get(id) === ownedEntry) {
+			fields.delete(id);
+		}
+	}
 
 	function getValueForForm() {
 		const current = registration;
@@ -72,7 +87,7 @@ export function useFieldControlRegistration(params: UseFieldControlRegistrationP
 			invalid: params.invalid,
 		}));
 
-		formRef.current.fields.set(current.id, {
+		setEntry(current.id, {
 			getValue: getValueForForm,
 			name: name ?? current.name,
 			controlRef: current.controlRef,
@@ -83,7 +98,7 @@ export function useFieldControlRegistration(params: UseFieldControlRegistrationP
 
 	function deleteRegistration(id = registration?.id) {
 		if (id) {
-			formRef.current.fields.delete(id);
+			deleteEntry(formRef.current.fields, id);
 		}
 	}
 
@@ -117,7 +132,7 @@ export function useFieldControlRegistration(params: UseFieldControlRegistrationP
 
 			setRegisteredFieldName(name ? undefined : current.name);
 
-			formRef.current.fields.set(current.id, {
+			setEntry(current.id, {
 				getValue: getValueForForm,
 				name: name ?? current.name,
 				controlRef: current.controlRef,
@@ -135,7 +150,7 @@ export function useFieldControlRegistration(params: UseFieldControlRegistrationP
 			return () => {
 				const id = registration?.id;
 				if (id) {
-					fields.delete(id);
+					deleteEntry(fields, id);
 				}
 			};
 		},
