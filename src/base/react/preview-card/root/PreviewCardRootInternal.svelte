@@ -83,8 +83,13 @@
 				unmount: forceUnmount,
 				close: () => store.setOpen(false, createChangeEventDetails(REASONS.imperativeAction)),
 			};
+			// Svelte: a keyed replacement can mount before an outgoing Root with an outro is destroyed,
+			// so clear the ref only while it still holds this Root's actions.
+			const actions = actionsRef.current;
 			return () => {
-				actionsRef.current = null;
+				if (actionsRef.current === actions) {
+					actionsRef.current = null;
+				}
 			};
 		},
 		() => [props.actionsRef],

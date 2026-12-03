@@ -26,6 +26,8 @@ import {
 import ContainedTriggerPopover from './fixtures/ContainedTriggerPopover.svelte';
 import DetachedTriggerPopover from './fixtures/DetachedTriggerPopover.svelte';
 import MultipleDetachedTriggersPopover from './fixtures/MultipleDetachedTriggersPopover.svelte';
+import KeyedRootPopover from './fixtures/KeyedRootPopover.svelte';
+import type { PopoverRootActions } from '../../../src/popover/index.js';
 
 describe('<Popover.Root />', () => {
 	beforeEach(() => {
@@ -2436,5 +2438,21 @@ describe('<Popover.Root />', () => {
 				expect(screen.queryByTestId('popup')).toBe(null);
 			});
 		});
+	});
+
+	// Svelte-only: a keyed replacement mounts before the outgoing Root's outro ends, and the
+	// outgoing Root's cleanup must not clear the actions the replacement assigned. Chromium only:
+	// jsdom has no `element.animate`, which Svelte's transitions run on.
+	it.skipIf(isJSDOM)('keeps a shared actionsRef on the Root that replaced it', async () => {
+		const actionsRef: { current: PopoverRootActions | null } = { current: null };
+		const { user } = await render(KeyedRootPopover, { props: { actionsRef } });
+		const first = actionsRef.current;
+		expect(first).not.toBe(null);
+
+		await user.click(screen.getByRole('button', { name: 'Replace' }));
+		await waitFor(() => expect(screen.queryByText('Trigger 1')).toBe(null));
+
+		expect(actionsRef.current).not.toBe(null);
+		expect(actionsRef.current).not.toBe(first);
 	});
 });
