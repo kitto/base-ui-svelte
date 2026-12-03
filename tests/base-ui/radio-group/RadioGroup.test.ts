@@ -207,6 +207,30 @@ describe('<RadioGroup />', () => {
 			expect(inputs[1]?.checked).toBe(false);
 		});
 
+		it('keeps the previously checked radio checked when a change is canceled in an external form', async () => {
+			const { user } = await render(svelte`
+				<form id="external-form"></form>
+				<RadioGroup
+					name="choice"
+					form="external-form"
+					defaultValue="a"
+					onValueChange={(_: unknown, eventDetails: RadioGroupChangeEventDetails) => eventDetails.cancel()}
+				>
+					<Radio.Root value="a" data-testid="a" />
+					<Radio.Root value="b" data-testid="b" />
+				</RadioGroup>
+			`);
+
+			const inputs = document.querySelectorAll<HTMLInputElement>('input[type="radio"]');
+
+			expect(inputs[0]?.form?.id).toBe('external-form');
+
+			await user.click(screen.getByTestId('b'));
+
+			expect(inputs[0]?.checked).toBe(true);
+			expect(inputs[1]?.checked).toBe(false);
+		});
+
 		it('does not change state when canceled via arrow key navigation', async () => {
 			const { user } = await render(svelte`
 				<Field.Root>
