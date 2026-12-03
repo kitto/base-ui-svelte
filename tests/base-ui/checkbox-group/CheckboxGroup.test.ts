@@ -222,6 +222,22 @@ describe('<CheckboxGroup />', () => {
 		});
 	});
 
+	it('leaves a bound `checked` alone when onValueChange cancels the event', async () => {
+		await render(svelte`
+			<script lang="ts">
+				let checked = $state(false);
+			</script>
+			<CheckboxGroup onValueChange={(_value, details) => details.cancel()}>
+				<Checkbox.Root value="red" data-testid="red" bind:checked />
+			</CheckboxGroup>
+			<output data-testid="bound">{String(checked)}</output>
+		`);
+
+		fireEvent.click(screen.getByTestId('red'));
+
+		expect(screen.getByTestId('bound')).toHaveTextContent('false');
+	});
+
 	describe('prop: defaultValue', () => {
 		it('treats null as an empty array', async () => {
 			// Simulates a JavaScript consumer passing an unsupported value.
