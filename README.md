@@ -38,6 +38,9 @@ MIT. See [LICENSE](./LICENSE).
 `version` in `package.json`, merge, then push the matching tag (`git tag v0.1.0 && git push origin
 v0.1.0`). The tag has to be on `main`; the workflow refuses one that isn't.
 
+Only a version above the current `latest` becomes `latest`. A prerelease (`0.2.0-rc.1`) is published
+under `next` and a lower version (a backport) under `backport`, and publishes run one at a time.
+
 It needs an `NPM_TOKEN` repository secret: a granular access token with read and write on the
 `@mattpilott` scope and **Bypass two-factor authentication** ticked, because the workflow can't
 answer a 2FA prompt. Trusted publishing can replace the token only once the package exists on
