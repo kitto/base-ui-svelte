@@ -207,6 +207,20 @@ describe('<Field.Error />', () => {
 			expect(screen.getByText('Username is too short')).not.toBe(null);
 		});
 
+		it('renders repeated messages in Form error arrays', async () => {
+			await render(svelte`
+				<Form errors={{ username: ['Username is reserved', 'Username is reserved'] }}>
+					<Field.Root name="username">
+						<Field.Control defaultValue="admin" />
+						<Field.Error data-testid="default-error" />
+					</Field.Root>
+				</Form>
+			`);
+
+			const list = screen.getByTestId('default-error').querySelector('ul');
+			expect(list?.querySelectorAll('li')).toHaveLength(2);
+		});
+
 		it('renders single-item Form error arrays as text', async () => {
 			await render(svelte`
 				<Form errors={{ username: ['Username is reserved'] }}>

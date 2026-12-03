@@ -55,6 +55,36 @@ describe('relayNestedPopupEvents', () => {
 		}
 	});
 
+	it("prefers the control in the popup's own shadow root to a document one naming the same id", () => {
+		const host = document.createElement('div');
+		const unrelated = document.createElement('div');
+		document.body.append(host, unrelated);
+		try {
+			unrelated.innerHTML =
+				'<button aria-controls="submenu">Other</button><div id="submenu"></div>';
+			const shadow = host.attachShadow({ mode: 'open' });
+			shadow.innerHTML =
+				'<div id="container"><button aria-controls="submenu">Open</button></div>' +
+				'<div id="submenu"><input id="inside-submenu" /></div>';
+			const handler = vi.fn();
+			const cleanup = relayNestedPopupEvents(['keydown'], () => ({ keydown: handler }))(
+				shadow.getElementById('container')!,
+			);
+
+			shadow
+				.getElementById('inside-submenu')!
+				.dispatchEvent(
+					new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, composed: true }),
+				);
+
+			expect(handler).toHaveBeenCalledTimes(1);
+			cleanup?.();
+		} finally {
+			host.remove();
+			unrelated.remove();
+		}
+	});
+
 	it('hands an event to the nearest popup first, though portaled popups are DOM siblings', () => {
 		const root = document.createElement('div');
 		root.innerHTML =
