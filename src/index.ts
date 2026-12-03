@@ -677,6 +677,8 @@ export type {
 	SliderThumbProps,
 	SliderIndicatorState,
 	SliderIndicatorProps,
+	SliderRootChangeEventCustomProperties,
+	SliderThumbMetadata,
 } from './slider/index.js';
 
 export { Switch, SwitchRootDataAttributes, SwitchThumbDataAttributes } from './switch/index.js';
@@ -791,6 +793,7 @@ export type {
 	ToolbarInputState,
 	ToolbarContext,
 	ToolbarOrientation,
+	Orientation,
 } from './toolbar/index.js';
 
 export {
