@@ -1,197 +1,161 @@
+// Public types for ContextMenu, following Base UI 1.9's `ContextMenu.*.Props` and `ContextMenu.*.State`.
+// Svelte differences are listed in .upstream/DIVERGENCES.md.
 import type { Snippet } from 'svelte';
-import type { HTMLAnchorAttributes, HTMLAttributes } from 'svelte/elements';
-import type { OpenChangeReason } from '../internal/controllable.svelte.js';
-import type { SharedPositionerProps } from '../internal/floating.svelte.js';
-import type { createPresence } from '../internal/presence.svelte.js';
+import type { HTMLAttributes } from 'svelte/elements';
+import type { BaseUIComponentProps } from '../internal/render.js';
+import type { BaseUIChangeEventDetails } from '../base/react/internals/createBaseUIEventDetails.js';
+import type {
+	MenuRootActions,
+	MenuRootChangeEventReason,
+	MenuRootProps,
+	MenuPositionerProps,
+	MenuPositionerState,
+} from '../menu/types.js';
 
-export type ContextMenuAnchorPoint = {
-	x: number;
-	y: number;
-};
+export type {
+	MenuBackdropProps as ContextMenuBackdropProps,
+	MenuBackdropState as ContextMenuBackdropState,
+	MenuPortalProps as ContextMenuPortalProps,
+	MenuPortalState as ContextMenuPortalState,
+	MenuPopupProps as ContextMenuPopupProps,
+	MenuPopupState as ContextMenuPopupState,
+	MenuArrowProps as ContextMenuArrowProps,
+	MenuArrowState as ContextMenuArrowState,
+	MenuViewportProps as ContextMenuViewportProps,
+	MenuViewportState as ContextMenuViewportState,
+	MenuGroupProps as ContextMenuGroupProps,
+	MenuGroupState as ContextMenuGroupState,
+	MenuGroupLabelProps as ContextMenuGroupLabelProps,
+	MenuGroupLabelState as ContextMenuGroupLabelState,
+	MenuItemProps as ContextMenuItemProps,
+	MenuItemState as ContextMenuItemState,
+	MenuLinkItemProps as ContextMenuLinkItemProps,
+	MenuLinkItemState as ContextMenuLinkItemState,
+	MenuCheckboxItemProps as ContextMenuCheckboxItemProps,
+	MenuCheckboxItemState as ContextMenuCheckboxItemState,
+	MenuCheckboxItemChangeEventReason as ContextMenuCheckboxItemChangeEventReason,
+	MenuCheckboxItemChangeEventDetails as ContextMenuCheckboxItemChangeEventDetails,
+	MenuCheckboxItemIndicatorProps as ContextMenuCheckboxItemIndicatorProps,
+	MenuCheckboxItemIndicatorState as ContextMenuCheckboxItemIndicatorState,
+	MenuRadioGroupProps as ContextMenuRadioGroupProps,
+	MenuRadioGroupState as ContextMenuRadioGroupState,
+	MenuRadioGroupChangeEventReason as ContextMenuRadioGroupChangeEventReason,
+	MenuRadioGroupChangeEventDetails as ContextMenuRadioGroupChangeEventDetails,
+	MenuRadioItemProps as ContextMenuRadioItemProps,
+	MenuRadioItemState as ContextMenuRadioItemState,
+	MenuRadioItemIndicatorProps as ContextMenuRadioItemIndicatorProps,
+	MenuRadioItemIndicatorState as ContextMenuRadioItemIndicatorState,
+	MenuSubmenuRootProps as ContextMenuSubmenuRootProps,
+	MenuSubmenuRootState as ContextMenuSubmenuRootState,
+	MenuSubmenuRootChangeEventReason as ContextMenuSubmenuRootChangeEventReason,
+	MenuSubmenuRootChangeEventDetails as ContextMenuSubmenuRootChangeEventDetails,
+	MenuSubmenuTriggerProps as ContextMenuSubmenuTriggerProps,
+	MenuSubmenuTriggerState as ContextMenuSubmenuTriggerState,
+} from '../menu/types.js';
+export type {
+	SeparatorProps as ContextMenuSeparatorProps,
+	SeparatorState as ContextMenuSeparatorState,
+} from '../separator/index.js';
 
-export type ContextMenuRefs = {
-	trigger: HTMLElement | null;
-	popup: HTMLElement | null;
-	positioner: HTMLElement | null;
-	arrow: HTMLElement | null;
-};
+// oxlint-disable-next-line typescript/no-empty-object-type
+export interface ContextMenuRootState {}
 
-export type ContextMenuItemEntry = {
-	id: string;
-	element: HTMLElement;
-	disabled: boolean;
-};
+export interface ContextMenuRootProps extends Omit<
+	MenuRootProps,
+	// Context Menu has no detached-trigger support (it opens from a right-click/long-press
+	// area, not a registered trigger), so these inherited props are not applicable.
+	| 'handle'
+	| 'triggerId'
+	| 'defaultTriggerId'
+	| 'modal'
+	| 'openOnHover'
+	| 'delay'
+	| 'closeDelay'
+	| 'closeParentOnEsc'
+	| 'onOpenChange'
+	// Context Menu opens from a pointer position rather than a registered trigger, so the
+	// snippet form of `children` (which receives the active trigger's payload) is not applicable.
+	| 'children'
+> {
+	/**
+	 * Event handler called when the menu is opened or closed.
+	 */
+	onOpenChange?:
+		| ((open: boolean, eventDetails: ContextMenuRootChangeEventDetails) => void)
+		| undefined;
+	/**
+	 * @ignore
+	 * @deprecated This prop has no effect on Context Menu.
+	 */
+	closeParentOnEsc?: MenuRootProps['closeParentOnEsc'] | undefined;
+	children?: Snippet | undefined;
+}
 
-export type ContextMenuSubmenuEntry = {
-	id: string;
-	triggerId: string;
-	setOpen: (open: boolean, reason: OpenChangeReason) => void;
-	getOpen: () => boolean;
-};
+export type ContextMenuRootActions = MenuRootActions;
+export type ContextMenuRootChangeEventReason = MenuRootChangeEventReason;
+export type ContextMenuRootChangeEventDetails =
+	BaseUIChangeEventDetails<ContextMenuRootChangeEventReason>;
 
-export type ContextMenuContext = {
-	readonly open: boolean;
-	setOpen(open: boolean, reason: OpenChangeReason): void;
-	readonly menuId: string;
-	readonly triggerId: string;
-	readonly popupId: string;
-	readonly refs: ContextMenuRefs;
-	readonly presence: ReturnType<typeof createPresence>;
-	readonly anchorPoint: ContextMenuAnchorPoint | null;
-	setAnchorPoint(point: ContextMenuAnchorPoint | null): void;
-	readonly highlightedId: string | null;
-	setHighlighted(id: string | null): void;
-	registerItem(id: string, element: HTMLElement, disabled: boolean): () => void;
-	getItems(): ContextMenuItemEntry[];
-	highlightNext(): void;
-	highlightPrevious(): void;
-	highlightFirst(): void;
-	highlightLast(): void;
-	activateHighlighted(): void;
-	readonly isSubmenu: boolean;
-	readonly parentMenu: ContextMenuContext | null;
-	registerSubmenu(entry: ContextMenuSubmenuEntry): () => void;
-	closeSubmenus(exceptId?: string): void;
-};
+export interface ContextMenuTriggerState {
+	/**
+	 * Whether the context menu is currently open.
+	 */
+	open: boolean;
+}
 
-export type ContextMenuGroupContext = {
-	readonly labelId: string | undefined;
-	setLabelId(id: string | undefined): void;
-};
+export interface ContextMenuTriggerProps
+	extends
+		Omit<HTMLAttributes<HTMLDivElement>, 'class' | 'style' | 'children'>,
+		BaseUIComponentProps<ContextMenuTriggerState, HTMLDivElement> {
+	children?: Snippet | undefined;
+}
 
-export type ContextMenuCheckboxItemContext = {
-	readonly checked: boolean;
-	readonly disabled: boolean;
-};
+export interface ContextMenuPositionerState extends MenuPositionerState {}
 
-export type ContextMenuRadioGroupContext = {
-	readonly value: string;
-	readonly disabled: boolean;
-	setValue(value: string, event: Event): void;
-};
-
-export type ContextMenuRadioItemContext = {
-	readonly checked: boolean;
-	readonly disabled: boolean;
-};
-
-export type ContextMenuRootProps = Omit<HTMLAttributes<HTMLDivElement>, 'children'> & {
-	open?: boolean | undefined;
-	defaultOpen?: boolean;
-	onOpenChange?: ((open: boolean, eventDetails: { reason: OpenChangeReason }) => void) | undefined;
-	children?: Snippet<[{ open: boolean }]>;
-};
-
-export type ContextMenuTriggerProps = Omit<HTMLAttributes<HTMLDivElement>, 'children'> & {
-	render?: string;
-	disabled?: boolean;
-	children?: Snippet;
-};
-
-export type ContextMenuPortalProps = {
-	container?: HTMLElement | string | null;
-	keepMounted?: boolean;
-	children?: Snippet;
-};
-
-export type ContextMenuBackdropProps = Omit<HTMLAttributes<HTMLDivElement>, 'children'> & {
-	render?: string;
-	dismissible?: boolean;
-	children?: Snippet;
-};
-
-export type ContextMenuPositionerProps = Omit<HTMLAttributes<HTMLDivElement>, 'children'> &
-	SharedPositionerProps & {
-		children?: Snippet;
-	};
-
-export type ContextMenuPopupProps = Omit<HTMLAttributes<HTMLDivElement>, 'children'> & {
-	render?: string;
-	children?: Snippet;
-};
-
-export type ContextMenuArrowProps = Omit<HTMLAttributes<HTMLSpanElement>, 'children'> & {
-	children?: Snippet;
-};
-
-export type ContextMenuViewportProps = Omit<HTMLAttributes<HTMLDivElement>, 'children'> & {
-	children?: Snippet;
-};
-
-export type ContextMenuItemProps = Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'disabled'> & {
-	disabled?: boolean;
-	onClick?: ((event: MouseEvent) => void) | undefined;
-	children?: Snippet;
-};
-
-export type ContextMenuLinkItemProps = Omit<HTMLAnchorAttributes, 'children' | 'disabled'> & {
-	disabled?: boolean;
-	children?: Snippet;
-};
-
-export type ContextMenuSubmenuRootProps = Omit<HTMLAttributes<HTMLDivElement>, 'children'> & {
-	open?: boolean | undefined;
-	defaultOpen?: boolean;
-	onOpenChange?: ((open: boolean, eventDetails: { reason: OpenChangeReason }) => void) | undefined;
-	children?: Snippet<[{ open: boolean }]>;
-};
-
-export type ContextMenuSubmenuTriggerProps = Omit<
-	HTMLAttributes<HTMLDivElement>,
-	'children' | 'disabled'
-> & {
-	disabled?: boolean;
-	children?: Snippet;
-};
-
-export type ContextMenuCheckboxItemProps = Omit<
-	HTMLAttributes<HTMLDivElement>,
-	'children' | 'disabled'
-> & {
-	checked?: boolean | undefined;
-	defaultChecked?: boolean;
-	onCheckedChange?: ((checked: boolean, event: Event) => void) | undefined;
-	disabled?: boolean;
-	children?: Snippet<[{ checked: boolean }]>;
-};
-
-export type ContextMenuCheckboxItemIndicatorProps = Omit<
-	HTMLAttributes<HTMLSpanElement>,
-	'children'
-> & {
-	children?: Snippet;
-};
-
-export type ContextMenuRadioGroupProps = Omit<HTMLAttributes<HTMLDivElement>, 'children'> & {
-	value?: string | undefined;
-	defaultValue?: string;
-	onValueChange?: ((value: string, event: Event) => void) | undefined;
-	disabled?: boolean;
-	children?: Snippet<[{ value: string }]>;
-};
-
-export type ContextMenuRadioItemProps = Omit<
-	HTMLAttributes<HTMLDivElement>,
-	'children' | 'disabled'
-> & {
-	value: string;
-	disabled?: boolean;
-	children?: Snippet<[{ checked: boolean }]>;
-};
-
-export type ContextMenuRadioItemIndicatorProps = Omit<
-	HTMLAttributes<HTMLSpanElement>,
-	'children'
-> & {
-	children?: Snippet;
-};
-
-export type ContextMenuSeparatorProps = Omit<HTMLAttributes<HTMLDivElement>, 'children'>;
-
-export type ContextMenuGroupProps = Omit<HTMLAttributes<HTMLDivElement>, 'children'> & {
-	children?: Snippet;
-};
-
-export type ContextMenuGroupLabelProps = Omit<HTMLAttributes<HTMLDivElement>, 'children'> & {
-	children?: Snippet;
-};
+export interface ContextMenuPositionerProps extends Omit<
+	MenuPositionerProps,
+	'positionMethod' | 'side' | 'sideOffset' | 'align' | 'alignOffset' | 'arrowPadding'
+> {
+	/**
+	 * @ignore
+	 * @deprecated This prop has no effect on Context Menu.
+	 */
+	positionMethod?: MenuPositionerProps['positionMethod'] | undefined;
+	/**
+	 * Which side of the anchor element to align the popup against.
+	 * May automatically change to avoid collisions.
+	 *
+	 * Submenus default to `'inline-end'`.
+	 * @default 'bottom'
+	 */
+	side?: MenuPositionerProps['side'] | undefined;
+	/**
+	 * Distance between the anchor and the popup in pixels.
+	 * Also accepts a function that returns the distance to read the dimensions of the anchor
+	 * and positioner elements, along with its side and alignment.
+	 *
+	 * Defaults to `-5` for root context menus when `side` is not specified and `align` is not
+	 * `'center'`. Otherwise, it defaults to `0`.
+	 */
+	sideOffset?: MenuPositionerProps['sideOffset'] | undefined;
+	/**
+	 * How to align the popup relative to the specified side.
+	 * @default 'start'
+	 */
+	align?: MenuPositionerProps['align'] | undefined;
+	/**
+	 * Additional offset along the alignment axis in pixels.
+	 * Also accepts a function that returns the offset to read the dimensions of the anchor
+	 * and positioner elements, along with its side and alignment.
+	 *
+	 * Defaults to `2` for root context menus when `side` is not specified and `align` is not
+	 * `'center'`. Otherwise, it defaults to `0`.
+	 */
+	alignOffset?: MenuPositionerProps['alignOffset'] | undefined;
+	/**
+	 * Minimum distance to maintain between the arrow and the edges of the popup.
+	 *
+	 * Root context menus always use `0`. Submenus default to `5`.
+	 */
+	arrowPadding?: MenuPositionerProps['arrowPadding'] | undefined;
+}

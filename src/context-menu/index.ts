@@ -1,67 +1,19 @@
-import Root from './context-menu-root.svelte';
-import Trigger from './context-menu-trigger.svelte';
-import Portal from './context-menu-portal.svelte';
-import Backdrop from './context-menu-backdrop.svelte';
-import Positioner from './context-menu-positioner.svelte';
-import Popup from './context-menu-popup.svelte';
-import Arrow from './context-menu-arrow.svelte';
-import Viewport from './context-menu-viewport.svelte';
-import Item from './context-menu-item.svelte';
-import LinkItem from './context-menu-link-item.svelte';
-import SubmenuRoot from './context-menu-submenu-root.svelte';
-import SubmenuTrigger from './context-menu-submenu-trigger.svelte';
-import CheckboxItem from './context-menu-checkbox-item.svelte';
-import CheckboxItemIndicator from './context-menu-checkbox-item-indicator.svelte';
-import RadioGroup from './context-menu-radio-group.svelte';
-import RadioItem from './context-menu-radio-item.svelte';
-import RadioItemIndicator from './context-menu-radio-item-indicator.svelte';
-import Separator from './context-menu-separator.svelte';
-import Group from './context-menu-group.svelte';
-import GroupLabel from './context-menu-group-label.svelte';
+// Ported from packages/react/src/context-menu/index.ts (Base UI 1.9.0).
+export * as ContextMenu from './index.parts.js';
 
-export const ContextMenu = {
-	Root,
-	Trigger,
-	Portal,
-	Backdrop,
-	Positioner,
-	Popup,
-	Arrow,
-	Viewport,
-	Item,
-	LinkItem,
-	SubmenuRoot,
-	SubmenuTrigger,
-	CheckboxItem,
-	CheckboxItemIndicator,
-	RadioGroup,
-	RadioItem,
-	RadioItemIndicator,
-	Separator,
-	Group,
-	GroupLabel,
-};
+export type * from './types.js';
 
-export type {
-	ContextMenuRootProps,
-	ContextMenuTriggerProps,
-	ContextMenuPortalProps,
-	ContextMenuBackdropProps,
-	ContextMenuPositionerProps,
-	ContextMenuPopupProps,
-	ContextMenuArrowProps,
-	ContextMenuViewportProps,
-	ContextMenuItemProps,
-	ContextMenuLinkItemProps,
-	ContextMenuSubmenuRootProps,
-	ContextMenuSubmenuTriggerProps,
-	ContextMenuCheckboxItemProps,
-	ContextMenuCheckboxItemIndicatorProps,
-	ContextMenuRadioGroupProps,
-	ContextMenuRadioItemProps,
-	ContextMenuRadioItemIndicatorProps,
-	ContextMenuSeparatorProps,
-	ContextMenuGroupProps,
-	ContextMenuGroupLabelProps,
-	ContextMenuContext,
-} from './types.js';
+export * as ContextMenuTriggerDataAttributes from '../base/react/context-menu/trigger/ContextMenuTriggerDataAttributes.js';
+export * as ContextMenuBackdropDataAttributes from '../base/react/menu/backdrop/MenuBackdropDataAttributes.js';
+export * as ContextMenuPositionerCssVariables from '../base/react/menu/positioner/MenuPositionerCssVars.js';
+export * as ContextMenuPositionerDataAttributes from '../base/react/menu/positioner/MenuPositionerDataAttributes.js';
+export * as ContextMenuPopupDataAttributes from '../base/react/menu/popup/MenuPopupDataAttributes.js';
+export * as ContextMenuArrowDataAttributes from '../base/react/menu/arrow/MenuArrowDataAttributes.js';
+export * as ContextMenuItemDataAttributes from '../base/react/menu/item/MenuItemDataAttributes.js';
+export * as ContextMenuCheckboxItemDataAttributes from '../base/react/menu/checkbox-item/MenuCheckboxItemDataAttributes.js';
+export * as ContextMenuCheckboxItemIndicatorDataAttributes from '../base/react/menu/checkbox-item-indicator/MenuCheckboxItemIndicatorDataAttributes.js';
+export * as ContextMenuLinkItemDataAttributes from '../base/react/menu/link-item/MenuLinkItemDataAttributes.js';
+export * as ContextMenuRadioItemDataAttributes from '../base/react/menu/radio-item/MenuRadioItemDataAttributes.js';
+export * as ContextMenuRadioItemIndicatorDataAttributes from '../base/react/menu/radio-item-indicator/MenuRadioItemIndicatorDataAttributes.js';
+export * as ContextMenuSubmenuTriggerDataAttributes from '../base/react/menu/submenu-trigger/MenuSubmenuTriggerDataAttributes.js';
+export * as ContextMenuSeparatorDataAttributes from '../base/react/separator/SeparatorDataAttributes.js';

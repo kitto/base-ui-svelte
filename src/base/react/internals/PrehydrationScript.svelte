@@ -9,11 +9,11 @@
 -->
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { useNonce } from '../../../csp-provider/use-nonce.js';
+	import { useCSPContext } from './csp-context/CSPContext.js';
 
 	let { script }: { script: string } = $props();
 
-	const nonce = useNonce();
+	const csp = useCSPContext();
 
 	let isHydrating = $state(true);
 
@@ -27,7 +27,7 @@
 
 	// Split so the component's own markup never contains a closing script tag.
 	const html = $derived(
-		`<script${nonce ? ` nonce="${escapeAttribute(nonce)}"` : ''}>${script}</` + 'script>',
+		`<script${csp.nonce ? ` nonce="${escapeAttribute(csp.nonce)}"` : ''}>${script}</` + 'script>',
 	);
 </script>
 

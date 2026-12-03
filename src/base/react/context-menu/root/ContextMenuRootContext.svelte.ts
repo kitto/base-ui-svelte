@@ -1,6 +1,5 @@
 // Svelte port of packages/react/src/context-menu/root/ContextMenuRootContext.ts @ v1.9.0
-// PORT: `ContextMenu.Root` is not ported yet, so nothing sets this context and Menu reads
-// `undefined`. The ported root will set it with getters for its reactive fields.
+// Svelte: `ContextMenu.Root` sets it with a getter for `anchor`, its one reactive field.
 import { getContext, setContext } from 'svelte';
 import type * as React from '../../../shims/react.js';
 import type { BaseUIChangeEventDetails } from '../../internals/createBaseUIEventDetails.js';

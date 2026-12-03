@@ -42,7 +42,7 @@
 
 <script lang="ts">
 	import { useTimeout } from '../base/utils/useTimeout.js';
-	import { useNonce } from '../csp-provider/use-nonce.js';
+	import { useCSPContext } from '../base/react/internals/csp-context/CSPContext.js';
 	import { setScrollAreaRootContext } from '../base/react/scroll-area/root/ScrollAreaRootContext.svelte.js';
 	import { SCROLL_TIMEOUT } from '../base/react/scroll-area/constants.js';
 	import { getOffset } from '../base/react/scroll-area/utils/getOffset.js';
@@ -74,9 +74,7 @@
 	const scrollYTimeout = useTimeout();
 	const scrollXTimeout = useTimeout();
 
-	// PENDING(csp-provider): Base UI's CSPProvider also has `disableStyleElements`, which skips the
-	// style element. The snapshot CspProvider only carries `nonce`.
-	const nonce = useNonce();
+	const csp = useCSPContext();
 
 	let hovering = $state(false);
 	let scrollingX = $state(false);
@@ -371,7 +369,9 @@
 	});
 </script>
 
-<DisableScrollbarStyle {nonce} />
+{#if !csp.disableStyleElements}
+	<DisableScrollbarStyle nonce={csp.nonce} />
+{/if}
 <RenderElement
 	tag="div"
 	{render}

@@ -1,17 +1,24 @@
+<!-- Ported from mui/base-ui packages/react/src/csp-provider/CSPProvider.tsx @ v1.9.0 -->
 <script lang="ts">
-	import { setContext } from 'svelte';
-	import { CSP_CONTEXT } from '../internal/context-keys.js';
-	import type { CspContext, CspProviderProps } from './types.js';
+	import { setCSPContext } from '../base/react/internals/csp-context/CSPContext.js';
+	import type { CSPProviderProps } from './types.js';
 
-	let { nonce, children }: CspProviderProps = $props();
+	/**
+	 * Provides a default Content Security Policy (CSP) configuration for Base UI components that
+	 * require inline `<style>` or `<script>` tags.
+	 *
+	 * Documentation: [Base UI CSP Provider](https://base-ui.com/react/utils/csp-provider)
+	 */
+	let { children, nonce, disableStyleElements }: CSPProviderProps = $props();
 
-	setContext(CSP_CONTEXT, {
+	setCSPContext({
 		get nonce() {
 			return nonce;
 		},
-	} satisfies CspContext);
+		get disableStyleElements() {
+			return disableStyleElements;
+		},
+	});
 </script>
 
-{#if children}
-	{@render children()}
-{/if}
+{@render children?.()}

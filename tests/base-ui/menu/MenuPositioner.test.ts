@@ -94,17 +94,76 @@ describe('<Menu.Positioner />', () => {
 		refInstanceof: window.HTMLDivElement,
 	}));
 
-	// PENDING(context-menu): ContextMenu is still the inherited snapshot, which does not render
-	// through the ported Menu parts.
 	describe('layout viewport', () => {
-		// oxlint-disable-next-line vitest/no-disabled-tests
-		it.skip('uses the layout viewport for a root context menu', async () => {});
-		// oxlint-disable-next-line vitest/no-disabled-tests
-		it.skip('disables cross-axis shifting when side collision avoidance is flip', async () => {});
-		// oxlint-disable-next-line vitest/no-disabled-tests
-		it.skip('preserves explicit context-menu placement and offsets', async () => {});
-		// oxlint-disable-next-line vitest/no-disabled-tests
-		it.skip('uses the visual viewport for a context menu submenu', async () => {});
+		it('uses the layout viewport for a root context menu', async () => {
+			await render(svelte`
+				<ContextMenu.Root open>
+					<ContextMenu.Portal>
+						<ContextMenu.Positioner>
+							<ContextMenu.Popup>Popup</ContextMenu.Popup>
+						</ContextMenu.Positioner>
+					</ContextMenu.Portal>
+				</ContextMenu.Root>
+			`);
+
+			expect(useAnchorPositioningSpy.mock.lastCall?.[0].shift).toEqual({
+				crossAxis: true,
+				rootBoundary: 'layoutViewport',
+			});
+		});
+
+		it('disables cross-axis shifting when side collision avoidance is flip', async () => {
+			await render(svelte`
+				<ContextMenu.Root open>
+					<ContextMenu.Portal>
+						<ContextMenu.Positioner collisionAvoidance={{ side: 'flip' }}>
+							<ContextMenu.Popup>Popup</ContextMenu.Popup>
+						</ContextMenu.Positioner>
+					</ContextMenu.Portal>
+				</ContextMenu.Root>
+			`);
+
+			expect(useAnchorPositioningSpy.mock.lastCall?.[0].shift).toEqual({
+				crossAxis: false,
+				rootBoundary: 'layoutViewport',
+			});
+		});
+
+		it('preserves explicit context-menu placement and offsets', async () => {
+			await render(svelte`
+				<ContextMenu.Root open>
+					<ContextMenu.Portal>
+						<ContextMenu.Positioner side="right" align="center" sideOffset={11} alignOffset={13}>
+							<ContextMenu.Popup>Popup</ContextMenu.Popup>
+						</ContextMenu.Positioner>
+					</ContextMenu.Portal>
+				</ContextMenu.Root>
+			`);
+
+			expect(useAnchorPositioningSpy.mock.lastCall?.[0]).toMatchObject({
+				side: 'right',
+				align: 'center',
+				sideOffset: 11,
+				alignOffset: 13,
+			});
+		});
+
+		it('uses the visual viewport for a context menu submenu', async () => {
+			await render(svelte`
+				<ContextMenu.Root open>
+					<ContextMenu.SubmenuRoot defaultOpen>
+						<ContextMenu.Portal>
+							<ContextMenu.Positioner>
+								<ContextMenu.Popup>Popup</ContextMenu.Popup>
+							</ContextMenu.Positioner>
+						</ContextMenu.Portal>
+					</ContextMenu.SubmenuRoot>
+				</ContextMenu.Root>
+			`);
+
+			expect(useAnchorPositioningSpy).toHaveBeenCalled();
+			expect(useAnchorPositioningSpy.mock.lastCall?.[0].shift).toBe(undefined);
+		});
 	});
 
 	it('closes an open submenu with a sibling reason when its controlled parent closes', async () => {
@@ -495,12 +554,75 @@ describe('<Menu.Positioner />', () => {
 		});
 	});
 
-	// PENDING(menubar): Menubar is still the inherited snapshot.
+	// Svelte: upstream's `triggerStyle` and `popupStyle` objects are inline style strings here.
 	describe.skipIf(isJSDOM)('Menubar parent', () => {
-		// oxlint-disable-next-line vitest/no-disabled-tests
-		it.skip('uses bottom as the default side when the menubar is horizontal', async () => {});
-		// oxlint-disable-next-line vitest/no-disabled-tests
-		it.skip('uses inline-end as the default side when the menubar is vertical', async () => {});
+		it('uses bottom as the default side when the menubar is horizontal', async () => {
+			let side = 'none';
+
+			await render(
+				svelte`
+					<script lang="ts">let { onSide } = $props();</script>
+					<Menubar>
+						<Menu.Root open>
+							<Menu.Trigger render="div" nativeButton={false} style="width: 72px; height: 36px">File</Menu.Trigger>
+							<Menu.Portal>
+								<Menu.Positioner
+									sideOffset={(data) => {
+										onSide(data.side);
+										return 0;
+									}}
+								>
+									<Menu.Popup style="width: 52px; height: 24px">Open</Menu.Popup>
+								</Menu.Positioner>
+							</Menu.Portal>
+						</Menu.Root>
+					</Menubar>
+				`,
+				{
+					props: {
+						onSide: (value: string) => {
+							side = value;
+						},
+					},
+				},
+			);
+
+			expect(side).toBe('bottom');
+		});
+
+		it('uses inline-end as the default side when the menubar is vertical', async () => {
+			let side = 'none';
+
+			await render(
+				svelte`
+					<script lang="ts">let { onSide } = $props();</script>
+					<Menubar orientation="vertical">
+						<Menu.Root open>
+							<Menu.Trigger render="div" nativeButton={false} style="width: 72px; height: 36px">File</Menu.Trigger>
+							<Menu.Portal>
+								<Menu.Positioner
+									sideOffset={(data) => {
+										onSide(data.side);
+										return 0;
+									}}
+								>
+									<Menu.Popup style="width: 52px; height: 24px">Open</Menu.Popup>
+								</Menu.Positioner>
+							</Menu.Portal>
+						</Menu.Root>
+					</Menubar>
+				`,
+				{
+					props: {
+						onSide: (value: string) => {
+							side = value;
+						},
+					},
+				},
+			);
+
+			expect(side).toBe('inline-end');
+		});
 	});
 
 	positionerConformanceTests({

@@ -162,22 +162,32 @@ export type {
 	ComboboxItemsProp,
 } from './combobox/index.js';
 
-export { ContextMenu } from './context-menu/index.js';
-export type {
-	ContextMenuRootProps,
-	ContextMenuTriggerProps,
-	ContextMenuPortalProps,
-	ContextMenuPositionerProps,
-	ContextMenuPopupProps,
-	ContextMenuItemProps,
-	ContextMenuSeparatorProps,
-	ContextMenuGroupProps,
-	ContextMenuGroupLabelProps,
-	ContextMenuContext,
+export {
+	ContextMenu,
+	ContextMenuTriggerDataAttributes,
+	ContextMenuBackdropDataAttributes,
+	ContextMenuPositionerCssVariables,
+	ContextMenuPositionerDataAttributes,
+	ContextMenuPopupDataAttributes,
+	ContextMenuArrowDataAttributes,
+	ContextMenuItemDataAttributes,
+	ContextMenuCheckboxItemDataAttributes,
+	ContextMenuCheckboxItemIndicatorDataAttributes,
+	ContextMenuLinkItemDataAttributes,
+	ContextMenuRadioItemDataAttributes,
+	ContextMenuRadioItemIndicatorDataAttributes,
+	ContextMenuSubmenuTriggerDataAttributes,
+	ContextMenuSeparatorDataAttributes,
 } from './context-menu/index.js';
+export type * from './context-menu/types.js';
 
-export { CspProvider, useNonce } from './csp-provider/index.js';
-export type { CspContext, CspProviderProps } from './csp-provider/index.js';
+export { CSPProvider, CspProvider, useNonce } from './csp-provider/index.js';
+export type {
+	CSPProviderProps,
+	CSPProviderState,
+	CspContext,
+	CspProviderProps,
+} from './csp-provider/index.js';
 
 export { Dialog } from './dialog/index.js';
 export type {
@@ -209,6 +219,7 @@ export type {
 	TextDirection,
 	DirectionContext,
 	DirectionProviderProps,
+	DirectionProviderState,
 } from './direction-provider/index.js';
 
 export { Drawer } from './drawer/index.js';
@@ -342,8 +353,8 @@ export type {
 	MenuSubmenuTriggerState,
 } from './menu/index.js';
 
-export { Menubar } from './menubar/index.js';
-export type { MenubarProps, MenubarContext, MenubarOrientation } from './menubar/index.js';
+export { Menubar, MenubarDataAttributes } from './menubar/index.js';
+export type { MenubarProps, MenubarState, MenubarOrientation } from './menubar/index.js';
 
 export { mergeProps } from './merge-props/index.js';
 export type { BaseUIEvent } from './merge-props/index.js';
