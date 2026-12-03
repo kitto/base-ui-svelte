@@ -62,6 +62,16 @@ The API parity script reads this file.
 
 - `SeparatorOrientation` is also exported, as an alias of `Orientation`. Kept for base-ui-svelte compatibility.
 
+## Slider
+
+- `Slider.Root` `value` is bindable (PORTING.md). On change the new value is also written to the prop unless `onValueChange` cancels it; Base UI leaves the prop to the parent.
+- `Slider.Thumb` forwards `onfocus`, `onblur`, `onkeydown` and `tabindex` (Svelte's DOM prop names) to its nested input, where Base UI takes `onFocus`, `onBlur`, `onKeyDown` and `tabIndex`. React's `onChange` on that input is the DOM `input` event.
+- `Slider.Thumb` `inputRef` is a bindable element, not a React ref.
+- `Slider.Value` `children` is a snippet that receives `(formattedValues, values)`, as Base UI's render function does. base-ui-svelte passed `(formattedValue, value)`.
+- `Slider.Thumb` and `Slider.Indicator` treat the render before mount as hydrating, in place of React's `useIsHydrating`. With `thumbAlignment="edge"` a client-only mount keeps the thumb and indicator hidden until mount, where Base UI shows them on the first client render; both end visible at the same position.
+- `SliderContext` is also exported: the root context type. Its base-ui-svelte shape (`percentage`, `claimThumbIndex`, `setThumbValue`, …) is gone. `SliderOrientation` and `SliderValue` stay as type aliases.
+- base-ui-svelte's parts differed and now follow Base UI: the thumb is a `<div>` around an `input type="range"` that carries the slider semantics (was a `<span role="slider">`), `Slider.Value` is an `<output>` (was a `<span>`), `Slider.Label` is a `<div>`, the root no longer sets `dir`, and `thumbCollisionBehavior` defaults to `push` (was `none`).
+
 ## Switch
 
 - `Switch.Root` `checked` is bindable (PORTING.md). On change the new value is also written to the prop unless `onCheckedChange` cancels it; Base UI leaves the prop to the parent.
@@ -117,6 +127,14 @@ The API parity script reads this file.
 - `Tabs.Indicator` `renderBeforeHydration` renders its inline script until the component mounts, so it is in the server HTML and in the first client render, then removed. Base UI stubs the script body out of client bundles through a `browser` export condition; here the script text ships to the client too (about 1.3 kB).
 - `Tabs.Tab` ignores `click` events from the secondary mouse button. React drops these before `onClick` runs, so Base UI never sees them; Svelte handlers do, so the tab checks `event.button` itself.
 
+## OTPField
+
+- `OTPField.Root` `value` is bindable (PORTING.md). On change the new value is also written to the prop unless `onValueChange` cancels it; Base UI leaves the prop to the parent. A parent that passes `value` without binding it and never mirrors `onValueChange` sees the change stick, so completion and focus follow it where Base UI waits for the parent.
+- `OTPField.Root` `autoComplete` and `inputMode` keep Base UI's camelCase names; the slots and hidden input render them as `autocomplete` and `inputmode`.
+- `OTPField.Input` handlers are Svelte's DOM event props, and React's `onChange` is `oninput`. `focus` and `blur` are not cancelable DOM events, so a consumer's `preventDefault()` in `onfocus`/`onblur` does not stop the part's own handling as it does through React's synthetic events; `event.preventBaseUIHandler()` does.
+- `OTPFieldContext` is also exported: the root context type. Its base-ui-svelte shape (`slots`, `registerInput`, `setSlot`, …) is gone, as are the base-ui-svelte type names `OtpFieldRootProps`, `OtpFieldInputProps` and `OtpFieldSeparatorProps`.
+- base-ui-svelte's API differed and now follows Base UI: `length` is required (was 6 by default), `onComplete` is `onValueComplete`, `onValueChange` and `onValueInvalid` take `(value, eventDetails)`, `validationType` defaults to `numeric` and adds `alpha`, `mask` is a boolean, the `type`, `pattern` and `autoFocus` root props and the `Input` `index` prop are gone, the named hidden input is a visually hidden `type="text"` input (was `type="hidden"`), and `OTPField.Separator` is the shared `Separator` (no default `-` content, no `aria-hidden`).
+
 ## Popover
 
 - `Popover.Root` `children` is a snippet that receives `{ payload }`, in place of Base UI's payload render function.
@@ -135,6 +153,24 @@ The API parity script reads this file.
 - `disableStyleElements` from the CSP provider is not read yet: the style element always renders. PENDING(csp-provider).
 - `ScrollAreaContext` is also exported: the root context type. Kept for base-ui-svelte compatibility. `ScrollAreaOrientation` is kept for the same reason.
 - `ScrollArea.Root` hover tracking listens for the native `pointerenter`, so a dispatched `pointerover` alone does not set `data-hovering`. React derives `onPointerEnter` from `pointerover`.
+
+## NumberField
+
+- `NumberField.Root` `value` is bindable (PORTING.md). On change the new value is also written to the prop unless `onValueChange` cancels it; Base UI leaves the prop to the parent. A parent that passes `value` without binding it and never mirrors `onValueChange` sees typed text stick, so blur reports no further change where Base UI reports the typed value again.
+- `NumberField.Root` `inputRef` is a bindable element, not a React ref.
+- `NumberField.Root` `children` is a snippet that receives the root state.
+- `NumberField.Root` `defaultValue` also takes `null`, as base-ui-svelte did. It means the same as leaving it out.
+- `NumberField.Input` handlers are Svelte's DOM event props, and React's `onChange` is `oninput`. `focus` and `blur` are not cancelable DOM events, so a consumer's `preventDefault()` in `onfocus`/`onblur` does not stop the part's own handling as it does through React's synthetic events; `event.preventBaseUIHandler()` does.
+- `NumberField.ScrubAreaCursor` is moved into the owner document's `body` by a ref, in place of `ReactDOM.createPortal`.
+- `NumberFieldContext` is also exported: the root context type. Its base-ui-svelte shape (`increment`, `startScrub`, `canIncrement`, …) is gone.
+- base-ui-svelte's defaults differed and now follow Base UI: `smallStep` is 0.1 (was 1), `snapOnStep` is `false` (was `true`), the hidden input is `type="number"` (was `type="hidden"`), and the input's `inputmode` is `numeric` except on iOS (was `decimal`).
+
+## Toolbar
+
+- `Toolbar.Root` `children` is a snippet that receives the root state (`{ disabled, orientation }`), as base-ui-svelte passed `{ orientation }`.
+- `Toolbar.Input` `value` is bindable, as in base-ui-svelte. Base UI's input takes only the native `value` attribute. base-ui-svelte's `onValueChange` is removed: Base UI has none, and `oninput` covers it.
+- `Toolbar.Button` with a `render` snippet forwards `disabled` only when it is `true`. React drops `disabled={false}` on a DOM element; a Svelte spread would write `disabled="false"` onto a custom element, which makes it unfocusable.
+- `ToolbarContext` is also exported: the root context type (`{ disabled, orientation }`). Its base-ui-svelte shape (item registry, `moveFocus`, `getTabIndex`) is gone, since navigation runs through the composite root as in Base UI.
 
 ## Tooltip
 

@@ -1,283 +1,441 @@
-<script lang="ts">
-	import { getContext, hasContext, setContext } from 'svelte';
-	import { createControllableSliderValue, useId } from '../internal/controllable.svelte.js';
-	import { DIRECTION_CONTEXT, SLIDER_CONTEXT } from '../internal/context-keys.js';
-	import { legacyMergeProps as mergeProps } from '../internal/legacy-merge-props.js';
-	import type { DirectionContext } from '../direction-provider/types.js';
-	import type { SliderContext, SliderRootProps, SliderValue } from './types.js';
+<!--
+	Ported from mui/base-ui packages/react/src/slider/root/SliderRoot.tsx @ v1.9.0
+-->
+<script lang="ts" module>
+	import { areArraysEqual } from '../base/utils/areArraysEqual.js';
 
+	function areValuesEqual(
+		newValue: number | readonly number[],
+		oldValue: number | readonly number[],
+	) {
+		return (
+			newValue === oldValue ||
+			(Array.isArray(newValue) && Array.isArray(oldValue) && areArraysEqual(newValue, oldValue))
+		);
+	}
+</script>
+
+<script lang="ts" generics="Value extends number | readonly number[]">
+	import { ownerDocument } from '../base/utils/owner.js';
+	import { useControlled } from '../base/utils/useControlled.svelte.js';
+	import { useIsoLayoutEffect } from '../base/utils/useIsoLayoutEffect.svelte.js';
+	import { warn } from '../base/utils/warn.js';
+	import { clamp } from '../base/utils/clamp.js';
+	import { activeElement, contains } from '../base/react/floating-ui-react/utils.js';
+	import {
+		createChangeEventDetails,
+		createGenericEventDetails,
+	} from '../base/react/internals/createBaseUIEventDetails.js';
+	import { useValueChanged } from '../base/react/internals/useValueChanged.svelte.js';
+	import { useBaseUiId } from '../base/react/internals/useBaseUiId.js';
+	import CompositeList, {
+		type CompositeMetadata,
+	} from '../base/react/internals/composite/list/CompositeList.svelte';
+	import { useFieldRootContext } from '../base/react/internals/field-root-context/FieldRootContext.svelte.js';
+	import { useRegisterFieldControl } from '../base/react/internals/field-register-control/useRegisterFieldControl.svelte.js';
+	import { useFormContext } from '../base/react/internals/form-context/FormContext.js';
+	import { useLabelableContext } from '../base/react/internals/labelable-provider/LabelableContext.js';
+	import {
+		resolveAriaLabelledBy,
+		getDefaultLabelId,
+	} from '../base/react/utils/resolveAriaLabelledBy.js';
+	import { asc } from '../base/react/slider/utils/asc.js';
+	import { getSliderValue } from '../base/react/slider/utils/getSliderValue.js';
+	import { validateMinimumDistance } from '../base/react/slider/utils/validateMinimumDistance.js';
+	import { sliderStateAttributesMapping } from '../base/react/slider/root/stateAttributesMapping.js';
+	import { setSliderRootContext } from '../base/react/slider/root/SliderRootContext.js';
+	import { REASONS } from '../base/react/internals/reasons.js';
+	import { mergeProps } from '../internal/merge-props.js';
+	import RenderElement from '../internal/render-element.svelte';
+	import type {
+		SliderRootChangeEventDetails,
+		SliderRootChangeEventReason,
+		SliderRootCommitEventDetails,
+		SliderRootProps,
+		SliderRootState,
+		SliderThumbMetadata,
+	} from './types.js';
+
+	/**
+	 * Groups all parts of the slider.
+	 * Renders a `<div>` element.
+	 *
+	 * Documentation: [Base UI Slider](https://base-ui.com/react/components/slider)
+	 */
 	let {
-		value = $bindable(undefined),
-		defaultValue = 0,
-		min = 0,
-		max = 100,
-		step = 1,
-		disabled = false,
-		orientation = 'horizontal',
-		name,
-		format,
-		locale,
-		onValueChange,
-		onValueCommitted,
-		largeStep = 10,
-		minStepsBetweenValues = 0,
-		thumbAlignment = 'center',
-		thumbCollisionBehavior = 'none',
-		form,
+		'aria-labelledby': ariaLabelledByProp,
 		class: className,
+		defaultValue,
+		disabled: disabledProp = false,
+		id: idProp,
+		format,
+		largeStep = 10,
+		locale,
+		render,
+		max = 100,
+		min = 0,
+		minStepsBetweenValues = 0,
+		form,
+		name: nameProp,
+		onValueChange: onValueChangeProp,
+		onValueCommitted: onValueCommittedProp,
+		orientation = 'horizontal',
+		step = 1,
+		thumbCollisionBehavior = 'push',
+		thumbAlignment = 'center',
+		value: valueProp = $bindable(),
 		style,
-		id,
+		ref = $bindable(null),
 		children,
-		...rest
-	}: SliderRootProps = $props();
+		...elementProps
+	}: SliderRootProps<Value> = $props();
 
-	const labelId = useId('slider-label');
-	const rootThumbId = useId('slider-thumb');
-	const directionContext = hasContext(DIRECTION_CONTEXT)
-		? getContext<DirectionContext>(DIRECTION_CONTEXT)
-		: undefined;
+	const uid = $props.id();
 
-	let activeThumbIndex = $state(0);
-	let nextThumbClaim = $state(0);
-	const thumbIds = new Map<number, string>();
+	const id = $derived(useBaseUiId(idProp ?? undefined, uid));
+	const defaultLabelId = $derived(getDefaultLabelId(id));
 
-	const valueState = createControllableSliderValue({
-		getValue: () => value,
-		getDefaultValue: () => defaultValue,
-		onValueChange: (next, event) => {
-			onValueChange?.(next, event);
-		},
-		setValueProp: (next) => {
-			value = next;
-		},
+	function onValueChange(value: number | number[], eventDetails: SliderRootChangeEventDetails) {
+		(
+			onValueChangeProp as
+				| ((value: number | number[], eventDetails: SliderRootChangeEventDetails) => void)
+				| undefined
+		)?.(value, eventDetails);
+	}
+
+	function onValueCommitted(
+		value: number | readonly number[],
+		eventDetails: SliderRootCommitEventDetails,
+	) {
+		(
+			onValueCommittedProp as
+				| ((value: number | readonly number[], eventDetails: SliderRootCommitEventDetails) => void)
+				| undefined
+		)?.(value, eventDetails);
+	}
+
+	const { clearErrors } = useFormContext();
+	const field = useFieldRootContext();
+	const { setTouched, setDirty, validation } = field;
+	const labelable = useLabelableContext();
+	let labelId = $state<string | undefined>();
+
+	const ariaLabelledby = $derived(
+		ariaLabelledByProp ?? resolveAriaLabelledBy(labelable.labelId, labelId),
+	);
+	const disabled = $derived(Boolean(field.disabled || disabledProp));
+	const name = $derived(field.name ?? nameProp);
+
+	// The internal value is potentially unsorted, e.g. to support frozen arrays
+	// https://github.com/mui/material-ui/pull/28472
+	const valueState = useControlled<number | readonly number[]>({
+		controlled: () => valueProp,
+		default: () => defaultValue ?? min,
+		name: 'Slider',
+		state: 'value',
 	});
+	const valueUnwrapped = $derived(valueState.value);
 
-	const range = $derived(Array.isArray(valueState.value));
+	const sliderRef: { current: HTMLElement | null } = { current: null };
+	const controlRef: { current: HTMLElement | null } = { current: null };
+	const thumbRefs: { current: (HTMLElement | null)[] } = { current: [] };
+	// The px distance between the pointer and the center of a pressed thumb.
+	const pressedThumbCenterOffsetRef: { current: number | null } = { current: null };
+	// The index of the pressed thumb, or the closest thumb if the `Control` was pressed.
+	// This is updated on pointerdown, which is sooner than the `active/activeIndex`
+	// state which is updated later when the nested `input` receives focus.
+	const pressedThumbIndexRef = { current: -1 };
+	// The values when the current drag interaction started.
+	const pressedValuesRef: { current: readonly number[] | null } = { current: null };
+	const lastChangeReasonRef: { current: SliderRootChangeEventReason } = {
+		current: REASONS.none,
+	};
 
-	const values = $derived.by((): number[] => {
-		const raw = valueState.value;
-		if (Array.isArray(raw)) {
-			return raw.map((item) => Math.min(max, Math.max(min, item)));
+	// We can't use the :active browser pseudo-classes.
+	// - The active state isn't triggered when clicking on the rail.
+	// - The active state isn't transferred when inversing a range slider.
+	let active = $state(-1);
+	let lastUsedThumbIndex = $state(-1);
+	let dragging = $state(false);
+	let thumbMap = $state.raw(new Map<Node, CompositeMetadata<SliderThumbMetadata>>());
+	let indicatorPosition = $state.raw<(number | undefined)[]>([undefined, undefined]);
+
+	function setActive(value: number) {
+		active = value;
+
+		if (value !== -1) {
+			lastUsedThumbIndex = value;
 		}
-		return [Math.min(max, Math.max(min, raw))];
+	}
+
+	function registerFieldControlRef(element: HTMLElement | null) {
+		if (element) {
+			controlRef.current = element;
+		}
+	}
+
+	const range = $derived(Array.isArray(valueUnwrapped));
+
+	const values: readonly number[] = $derived.by(() => {
+		if (!Array.isArray(valueUnwrapped)) {
+			return [clamp(valueUnwrapped as number, min, max)];
+		}
+		return valueUnwrapped.map((value) => clamp(value, min, max)).sort(asc);
 	});
 
-	function snap(next: number): number {
-		const clamped = Math.min(max, Math.max(min, next));
-		if (step <= 0) return clamped;
-		const stepped = Math.round((clamped - min) / step) * step + min;
-		return Math.min(max, Math.max(min, Number(stepped.toFixed(10))));
-	}
+	const fieldValue = $derived(range ? values : values[0]);
 
-	function toOutput(nextValues: number[]): SliderValue {
-		return range ? nextValues : nextValues[0]!;
-	}
+	useRegisterFieldControl(validation.inputRef, () => ({
+		id,
+		value: fieldValue,
+		enabled: !disabled,
+		name: nameProp,
+	}));
 
-	function minimumGap(): number {
-		return minStepsBetweenValues * step;
-	}
+	useValueChanged(
+		() => fieldValue,
+		() => {
+			clearErrors(name);
 
-	function setThumbValue(index: number, next: number, event: Event): void {
-		if (disabled) return;
-		const snapped = snap(next);
-		const nextValues = [...values];
-		if (index < 0 || index >= nextValues.length) return;
+			validation.change(fieldValue);
 
-		if (range) {
-			const gap = minimumGap();
-			if (thumbCollisionBehavior === 'none') {
-				const lower = index > 0 ? nextValues[index - 1]! + gap : min;
-				const upper = index < nextValues.length - 1 ? nextValues[index + 1]! - gap : max;
-				nextValues[index] = Math.min(upper, Math.max(lower, snapped));
-			} else if (thumbCollisionBehavior === 'push') {
-				nextValues[index] = Math.min(max, Math.max(min, snapped));
-				// Push neighbors to maintain gap
-				for (let i = index - 1; i >= 0; i -= 1) {
-					nextValues[i] = Math.min(nextValues[i]!, nextValues[i + 1]! - gap);
-					nextValues[i] = Math.max(min, nextValues[i]!);
-				}
-				for (let i = index + 1; i < nextValues.length; i += 1) {
-					nextValues[i] = Math.max(nextValues[i]!, nextValues[i - 1]! + gap);
-					nextValues[i] = Math.min(max, nextValues[i]!);
-				}
+			const initialValue = field.validityData.initialValue as
+				| number
+				| readonly number[]
+				| undefined;
+			let isDirty: boolean;
+			if (Array.isArray(fieldValue) && Array.isArray(initialValue)) {
+				isDirty = !areArraysEqual(fieldValue, initialValue);
 			} else {
-				// swap: allow crossing, then sort
-				nextValues[index] = Math.min(max, Math.max(min, snapped));
-				nextValues.sort((a, b) => a - b);
-				// Enforce gap after sort by expanding from moved thumb position approximately
-				for (let i = 1; i < nextValues.length; i += 1) {
-					if (nextValues[i]! - nextValues[i - 1]! < gap) {
-						nextValues[i] = Math.min(max, nextValues[i - 1]! + gap);
-					}
-				}
+				isDirty = fieldValue !== initialValue;
 			}
-		} else {
-			nextValues[0] = snapped;
+			setDirty(isDirty);
+		},
+	);
+
+	function setValue(newValue: number | number[], details: SliderRootChangeEventDetails) {
+		if (Number.isNaN(newValue) || areValuesEqual(newValue, valueUnwrapped)) {
+			return false;
 		}
 
-		valueState.setValue(toOutput(nextValues), event);
-	}
+		// Redefine target to allow name and value to be read.
+		// This allows seamless integration with the most popular form libraries.
+		// https://github.com/mui/material-ui/issues/13485#issuecomment-676048492
+		// Clone the event to not override `target` of the original event.
+		const nativeEvent = details.event;
+		const EventConstructor = nativeEvent.constructor as typeof Event;
+		const clonedEvent = new EventConstructor(nativeEvent.type, nativeEvent);
 
-	function commitValue(event: Event): void {
-		onValueCommitted?.(toOutput([...values]), event);
-	}
+		Object.defineProperty(clonedEvent, 'target', {
+			writable: true,
+			value: { value: newValue, name },
+		});
 
-	function closestThumbIndex(pointerValue: number, preferredIndex?: number): number {
-		if (preferredIndex != null && preferredIndex >= 0 && preferredIndex < values.length) {
-			return preferredIndex;
+		details.event = clonedEvent;
+
+		onValueChange(newValue, details);
+
+		if (details.isCanceled) {
+			return false;
 		}
-		let bestIndex = 0;
-		let bestDistance = Number.POSITIVE_INFINITY;
-		for (let i = 0; i < values.length; i += 1) {
-			const distance = Math.abs(values[i]! - pointerValue);
-			if (distance < bestDistance) {
-				bestDistance = distance;
-				bestIndex = i;
+
+		lastChangeReasonRef.current = details.reason;
+
+		valueState.setValue(newValue);
+		// DIVERGENCE: `value` is bindable (PORTING.md), so a controlled slider writes the new value
+		// back to the parent's binding.
+		if (valueProp !== undefined) {
+			valueProp = newValue as Value;
+		}
+
+		return true;
+	}
+
+	function handleInputChange(valueInput: number, index: number, event: KeyboardEvent | Event) {
+		const newValue = getSliderValue(valueInput, index, min, max, range, values);
+
+		if (validateMinimumDistance(newValue, step, minStepsBetweenValues)) {
+			const reason = 'key' in event ? REASONS.keyboard : REASONS.inputChange;
+			const applied = setValue(
+				newValue,
+				createChangeEventDetails(reason, event, undefined, {
+					activeThumbIndex: index,
+				}),
+			);
+			setTouched(true);
+
+			if (applied) {
+				onValueCommitted(newValue, createGenericEventDetails(reason, event));
 			}
 		}
-		return bestIndex;
 	}
 
-	function setValueFromPointer(pointerValue: number, event: Event, preferredIndex?: number): void {
-		if (disabled) return;
-		const index = closestThumbIndex(pointerValue, preferredIndex);
-		activeThumbIndex = index;
-		setThumbValue(index, pointerValue, event);
+	if (process.env.NODE_ENV !== 'production') {
+		$effect.pre(() => {
+			if (min >= max) {
+				warn('Slider `max` must be greater than `min`.');
+			}
+		});
 	}
 
-	function claimThumbIndex(explicit?: number | undefined): number {
-		if (explicit != null) {
-			nextThumbClaim = Math.max(nextThumbClaim, explicit + 1);
-			return explicit;
-		}
-		const claimed = nextThumbClaim;
-		nextThumbClaim += 1;
-		return claimed;
-	}
+	useIsoLayoutEffect(
+		() => {
+			if (!disabled) {
+				return;
+			}
 
-	function getThumbId(index: number): string {
-		const existing = thumbIds.get(index);
-		if (existing) return existing;
-		const idValue = index === 0 ? rootThumbId : `${rootThumbId}-${index}`;
-		thumbIds.set(index, idValue);
-		return idValue;
-	}
+			const activeEl = activeElement(ownerDocument(sliderRef.current));
+			if (contains(sliderRef.current, activeEl)) {
+				// This is necessary because Firefox and Safari will keep focus
+				// on a disabled element:
+				// https://codesandbox.io/p/sandbox/mui-pr-22247-forked-h151h?file=/src/App.js
+				(activeEl as HTMLElement).blur();
+			}
 
-	function percentageFor(valueAt: number): number {
-		return max === min ? 0 : ((valueAt - min) / (max - min)) * 100;
-	}
-
-	const percentages = $derived(values.map((item) => percentageFor(item)));
-	const percentage = $derived(percentages[0] ?? 0);
-	const percentageStart = $derived(range ? Math.min(...percentages) : 0);
-	const percentageEnd = $derived(range ? Math.max(...percentages) : percentage);
-
-	const formatter = $derived(new Intl.NumberFormat(locale, format));
-	const formattedValues = $derived(values.map((item) => formatter.format(item)));
-	const formattedValue = $derived(range ? formattedValues.join(' – ') : (formattedValues[0] ?? ''));
-
-	setContext(SLIDER_CONTEXT, {
-		get values() {
-			return values;
+			if (active !== -1) {
+				setActive(-1);
+			}
 		},
-		get value() {
-			return values[0] ?? min;
+		() => [active, disabled],
+	);
+
+	const rootState: SliderRootState = $derived({
+		...field.state,
+		activeThumbIndex: active,
+		disabled,
+		dragging,
+		orientation,
+		max,
+		min,
+		minStepsBetweenValues,
+		step,
+		values,
+	});
+
+	setSliderRootContext({
+		get active() {
+			return active;
 		},
-		get range() {
+		controlRef,
+		get disabled() {
+			return disabled;
+		},
+		get dragging() {
+			return dragging;
+		},
+		validation,
+		get format() {
+			return format;
+		},
+		handleInputChange,
+		get indicatorPosition() {
+			return indicatorPosition;
+		},
+		get inset() {
+			return thumbAlignment !== 'center';
+		},
+		get isArrayValue() {
 			return range;
 		},
-		get min() {
-			return min;
+		get labelId() {
+			return ariaLabelledby;
+		},
+		get rootLabelId() {
+			return defaultLabelId;
+		},
+		get largeStep() {
+			return largeStep;
+		},
+		get lastUsedThumbIndex() {
+			return lastUsedThumbIndex;
+		},
+		lastChangeReasonRef,
+		get form() {
+			return form;
+		},
+		get locale() {
+			return locale;
 		},
 		get max() {
 			return max;
 		},
-		get step() {
-			return step;
-		},
-		get disabled() {
-			return disabled;
-		},
-		get orientation() {
-			return orientation;
-		},
-		get direction() {
-			return directionContext?.direction ?? 'ltr';
-		},
-		get labelId() {
-			return labelId;
-		},
-		get thumbId() {
-			return getThumbId(0);
-		},
-		get percentage() {
-			return percentage;
-		},
-		get percentages() {
-			return percentages;
-		},
-		get percentageStart() {
-			return percentageStart;
-		},
-		get percentageEnd() {
-			return percentageEnd;
-		},
-		get formattedValue() {
-			return formattedValue;
-		},
-		get formattedValues() {
-			return formattedValues;
-		},
-		get activeThumbIndex() {
-			return activeThumbIndex;
-		},
-		claimThumbIndex,
-		getThumbId,
-		setActiveThumbIndex: (index: number) => {
-			activeThumbIndex = index;
-		},
-		setThumbValue,
-		setValueFromPointer,
-		commitValue,
-		get largeStep() {
-			return largeStep;
+		get min() {
+			return min;
 		},
 		get minStepsBetweenValues() {
 			return minStepsBetweenValues;
 		},
+		get name() {
+			return name;
+		},
+		onValueCommitted,
+		get orientation() {
+			return orientation;
+		},
+		pressedThumbCenterOffsetRef,
+		pressedThumbIndexRef,
+		pressedValuesRef,
+		registerFieldControlRef,
+		get renderBeforeHydration() {
+			return thumbAlignment === 'edge';
+		},
+		setActive,
+		setDragging(next: boolean) {
+			dragging = next;
+		},
+		setIndicatorPosition(update) {
+			indicatorPosition = update(indicatorPosition);
+		},
+		setLabelId(next) {
+			labelId = typeof next === 'function' ? next(labelId) : next;
+		},
+		setValue,
+		get state() {
+			return rootState;
+		},
+		get step() {
+			return step;
+		},
 		get thumbCollisionBehavior() {
 			return thumbCollisionBehavior;
 		},
-		get form() {
-			return form;
+		get thumbMap() {
+			return thumbMap;
 		},
-	} satisfies SliderContext);
+		thumbRefs,
+		get values() {
+			return values;
+		},
+	});
 
-	const rootProps: Record<string, unknown> = $derived(
-		mergeProps(rest, {
-			id,
-			class: className,
-			style,
-			dir: directionContext?.direction,
-			role: range ? 'group' : undefined,
-			'data-disabled': disabled ? '' : undefined,
-			'data-orientation': orientation,
-			'data-thumb-alignment': thumbAlignment,
-		}),
+	const rootProps = $derived(
+		mergeProps(
+			{
+				'aria-labelledby': ariaLabelledby,
+				id,
+				role: 'group',
+			},
+			elementProps,
+			(props) => validation.getValidationProps(disabled, props as Record<string, unknown>),
+		),
 	);
+
+	function handleMapChange(map: Map<Element, CompositeMetadata<SliderThumbMetadata>>) {
+		thumbMap = map;
+	}
 </script>
 
-<div {...rootProps}>
-	{#if children}
-		{@render children()}
-	{/if}
-	{#if name && !disabled}
-		{#if range}
-			{#each values as item, i (i)}
-				<input type="hidden" name={`${name}[${i}]`} value={item} {form} />
-			{/each}
-		{:else}
-			<input type="hidden" {name} value={values[0]} {form} />
-		{/if}
-	{/if}
-</div>
+<CompositeList elementsRef={thumbRefs} onMapChange={handleMapChange}>
+	<RenderElement
+		tag="div"
+		{render}
+		class={className}
+		{style}
+		state={rootState}
+		bind:ref
+		refs={[sliderRef]}
+		stateAttributesMapping={sliderStateAttributesMapping}
+		props={rootProps}
+		{children}
+	/>
+</CompositeList>

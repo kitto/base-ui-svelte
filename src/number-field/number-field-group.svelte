@@ -1,25 +1,37 @@
+<!-- Ported from mui/base-ui packages/react/src/number-field/group/NumberFieldGroup.tsx @ v1.9.0 -->
 <script lang="ts">
-	import { getContext } from 'svelte';
-	import { NUMBER_FIELD_CONTEXT } from '../internal/context-keys.js';
-	import { legacyMergeProps as mergeProps } from '../internal/legacy-merge-props.js';
-	import type { NumberFieldContext, NumberFieldGroupProps } from './types.js';
+	import { useNumberFieldRootContext } from '../base/react/number-field/root/NumberFieldRootContext.js';
+	import { stateAttributesMapping } from '../base/react/number-field/utils/stateAttributesMapping.js';
+	import { mergeProps } from '../internal/merge-props.js';
+	import RenderElement from '../internal/render-element.svelte';
+	import type { NumberFieldGroupProps } from './types.js';
 
-	let { class: className, style, children, ...rest }: NumberFieldGroupProps = $props();
+	/**
+	 * Groups the input with the increment and decrement buttons.
+	 * Renders a `<div>` element.
+	 *
+	 * Documentation: [Base UI Number Field](https://base-ui.com/react/components/number-field)
+	 */
+	let {
+		render,
+		class: className,
+		style,
+		ref = $bindable(null),
+		children,
+		...elementProps
+	}: NumberFieldGroupProps = $props();
 
-	const ctx = getContext<NumberFieldContext>(NUMBER_FIELD_CONTEXT);
-
-	const mergedProps: Record<string, unknown> = $derived(
-		mergeProps(rest, {
-			role: 'group',
-			class: className,
-			style,
-			'data-disabled': ctx.disabled ? '' : undefined,
-		}),
-	);
+	const context = useNumberFieldRootContext();
 </script>
 
-<div {...mergedProps} style={typeof mergedProps.style === 'string' ? mergedProps.style : undefined}>
-	{#if children}
-		{@render children()}
-	{/if}
-</div>
+<RenderElement
+	tag="div"
+	{render}
+	class={className}
+	{style}
+	state={context.state}
+	bind:ref
+	{stateAttributesMapping}
+	props={mergeProps({ role: 'group' }, elementProps)}
+	{children}
+/>

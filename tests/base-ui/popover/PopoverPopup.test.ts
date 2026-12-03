@@ -173,10 +173,7 @@ describe('<Popover.Popup />', () => {
 
 		// The popup is portaled but still bubbles React events up to `Toolbar.Root`, whose composite
 		// handler would move the roving highlight and pull focus out of the open popup.
-		// PENDING(toolbar): the inherited Toolbar.Button has no `render` prop yet, so it cannot render
-		// a Popover.Trigger.
-		// oxlint-disable-next-line vitest/no-disabled-tests
-		it.skip('does not relay composite keys from the popup to the toolbar', async () => {
+		it('does not relay composite keys from the popup to the toolbar', async () => {
 			const { user } = await render(svelte`
 				<script lang="ts">import ToolbarPopover from './fixtures/ToolbarPopover.svelte';</script>
 				<ToolbarPopover>
@@ -209,10 +206,7 @@ describe('<Popover.Popup />', () => {
 
 		// Shielding the toolbar must not disable the keys inside the popup: only propagation is
 		// stopped, so native caret movement in popup content keeps working.
-		// PENDING(toolbar): the inherited Toolbar.Button has no `render` prop yet, so it cannot render
-		// a Popover.Trigger.
-		// oxlint-disable-next-line vitest/no-disabled-tests
-		it.skip('keeps composite keys working inside the popup content', async () => {
+		it('keeps composite keys working inside the popup content', async () => {
 			const { user } = await render(svelte`
 				<script lang="ts">import ToolbarPopover from './fixtures/ToolbarPopover.svelte';</script>
 				<ToolbarPopover>

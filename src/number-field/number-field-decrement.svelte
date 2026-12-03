@@ -1,45 +1,40 @@
+<!-- Ported from mui/base-ui packages/react/src/number-field/decrement/NumberFieldDecrement.tsx @ v1.9.0 -->
 <script lang="ts">
-	import { getContext } from 'svelte';
-	import { NUMBER_FIELD_CONTEXT } from '../internal/context-keys.js';
-	import { legacyMergeProps as mergeProps } from '../internal/legacy-merge-props.js';
-	import type { NumberFieldContext, NumberFieldDecrementProps } from './types.js';
+	import { useNumberFieldStepperButton } from '../base/react/number-field/root/useNumberFieldStepperButton.svelte.js';
+	import { stateAttributesMapping } from '../base/react/number-field/utils/stateAttributesMapping.js';
+	import { mergeProps } from '../internal/merge-props.js';
+	import RenderElement from '../internal/render-element.svelte';
+	import type { NumberFieldDecrementProps } from './types.js';
 
+	/**
+	 * A stepper button that decreases the field value when clicked.
+	 * Renders a `<button>` element.
+	 *
+	 * Documentation: [Base UI Number Field](https://base-ui.com/react/components/number-field)
+	 */
 	let {
-		disabled = false,
+		render,
 		class: className,
+		disabled = false,
+		nativeButton = true,
 		style,
+		ref = $bindable(null),
 		children,
-		...rest
+		...elementProps
 	}: NumberFieldDecrementProps = $props();
 
-	const ctx = getContext<NumberFieldContext>(NUMBER_FIELD_CONTEXT);
-
-	const isDisabled = $derived(Boolean(disabled || !ctx.canDecrement));
-
-	const mergedProps: Record<string, unknown> = $derived(
-		mergeProps(rest, {
-			type: 'button',
-			class: className,
-			style,
-			disabled: isDisabled || undefined,
-			'aria-label': 'Decrement',
-			'aria-controls': ctx.inputId,
-			'data-disabled': isDisabled ? '' : undefined,
-			onclick: (event: MouseEvent) => {
-				if (isDisabled) return;
-				ctx.decrement(event);
-			},
-		}),
-	);
+	const stepper = useNumberFieldStepperButton(() => ({ disabled, nativeButton }), false);
 </script>
 
-<button
-	{...mergedProps}
-	style={typeof mergedProps.style === 'string' ? mergedProps.style : undefined}
->
-	{#if children}
-		{@render children()}
-	{:else}
-		−
-	{/if}
-</button>
+<RenderElement
+	tag="button"
+	{render}
+	class={className}
+	{style}
+	state={stepper.state}
+	bind:ref
+	refs={[stepper.buttonRef]}
+	{stateAttributesMapping}
+	props={mergeProps(stepper.props, elementProps, stepper.getButtonProps)}
+	{children}
+/>

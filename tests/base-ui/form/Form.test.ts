@@ -1075,9 +1075,36 @@ describe('<Form />', () => {
 	});
 
 	describe('prop: onFormSubmit', () => {
-		// PENDING(number-field): the NumberField snapshot does not register with Field yet.
-		// oxlint-disable-next-line vitest/no-disabled-tests
-		it.skip('runs when the form is submitted', () => {});
+		it('runs when the form is submitted', async () => {
+			const submitSpy = vi.fn((formValues, eventDetails) => ({ formValues, eventDetails }));
+
+			await render(
+				svelte`
+					<script lang="ts">let { submitSpy } = $props();</script>
+					<Form onFormSubmit={submitSpy}>
+						<Field.Root name="username">
+							<Field.Control defaultValue="alice132" />
+						</Field.Root>
+						<Field.Root name="quantity">
+							<NumberField.Root defaultValue={5}>
+								<NumberField.Input />
+							</NumberField.Root>
+						</Field.Root>
+						<button type="submit">submit</button>
+					</Form>
+				`,
+				{ props: { submitSpy } },
+			);
+
+			fireEvent.click(screen.getByText('submit'));
+
+			expect(submitSpy.mock.calls.length).toBe(1);
+			expect(submitSpy.mock.results.at(-1)?.value.formValues).toEqual({
+				username: 'alice132',
+				quantity: 5,
+			});
+			expect(submitSpy.mock.results.at(-1)?.value.eventDetails.event.defaultPrevented).toBe(true);
+		});
 
 		it('does not run when the form is invalid', async () => {
 			const submitSpy = vi.fn();
@@ -1165,13 +1192,71 @@ describe('<Form />', () => {
 			expect(actionsRef.current).toBe(null);
 		});
 
-		// PENDING(number-field): the NumberField snapshot does not register with Field yet.
-		// oxlint-disable-next-line vitest/no-disabled-tests
-		it.skip('validates the form when the `validate` method is called', () => {});
+		it('validates the form when the `validate` method is called', async () => {
+			const { user } = await render(svelte`
+				<script lang="ts">
+					const actionsRef: { current: { validate: (name?: string) => void } | null } = {
+						current: null,
+					};
+				</script>
+				<div>
+					<Form {actionsRef}>
+						<Field.Root name="username">
+							<Field.Control defaultValue="" required />
+							<Field.Error data-testid="error" />
+						</Field.Root>
+						<Field.Root name="quantity" validate={() => 'error'}>
+							<NumberField.Root defaultValue={5}>
+								<NumberField.Input />
+							</NumberField.Root>
+							<Field.Error data-testid="error" />
+						</Field.Root>
+						<button type="submit">submit</button>
+					</Form>
+					<button type="button" onclick={() => actionsRef.current?.validate()}>validate</button>
+				</div>
+			`);
 
-		// PENDING(number-field): the NumberField snapshot does not register with Field yet.
-		// oxlint-disable-next-line vitest/no-disabled-tests
-		it.skip('validates a field when the `validate` method is called with the field name', () => {});
+			expect(screen.queryByTestId('error')).toBe(null);
+
+			await user.click(screen.getByText('validate'));
+
+			await expect(screen.queryAllByTestId('error').length).toBe(2);
+		});
+
+		it('validates a field when the `validate` method is called with the field name', async () => {
+			const { user } = await render(svelte`
+				<script lang="ts">
+					const actionsRef: { current: { validate: (name?: string) => void } | null } = {
+						current: null,
+					};
+				</script>
+				<div>
+					<Form {actionsRef}>
+						<Field.Root name="username">
+							<Field.Control defaultValue="" required />
+							<Field.Error data-testid="error" />
+						</Field.Root>
+						<Field.Root name="quantity" validate={() => 'number field error'}>
+							<NumberField.Root defaultValue={5}>
+								<NumberField.Input />
+							</NumberField.Root>
+							<Field.Error data-testid="error" />
+						</Field.Root>
+						<button type="submit">submit</button>
+					</Form>
+					<button type="button" onclick={() => actionsRef.current?.validate('quantity')}>
+						validate
+					</button>
+				</div>
+			`);
+
+			expect(screen.queryByTestId('error')).toBe(null);
+
+			await user.click(screen.getByText('validate'));
+
+			await expect(screen.queryByTestId('error')).toHaveTextContent('number field error');
+		});
 
 		// Svelte has no Strict Mode; the test still covers name, id and control replacement.
 		it('targets only the current Strict Mode registration after name, id, and control replacement', async () => {

@@ -1,6 +1,4 @@
 // Ported from mui/base-ui packages/react/src/toolbar/group/ToolbarGroupContext.ts @ v1.9.0
-// PORT: `Toolbar.Group` is not ported yet, so nothing sets this context and ToggleGroup reads
-// `undefined`.
 import { getContext, setContext } from 'svelte';
 
 export interface ToolbarGroupContext {

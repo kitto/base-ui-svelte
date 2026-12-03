@@ -1,79 +1,85 @@
+<!-- Ported from mui/base-ui packages/react/src/toolbar/input/ToolbarInput.tsx @ v1.9.0 -->
 <script lang="ts">
-	import { getContext } from 'svelte';
-	import { useId } from '../internal/controllable.svelte.js';
-	import { TOOLBAR_CONTEXT } from '../internal/context-keys.js';
-	import { legacyMergeProps as mergeProps } from '../internal/legacy-merge-props.js';
-	import type { ToolbarContext, ToolbarInputProps } from './types.js';
+	import CompositeItem from '../base/react/internals/composite/item/CompositeItem.svelte';
+	import { useFocusableWhenDisabled } from '../base/react/utils/useFocusableWhenDisabled.js';
+	import { useToolbarRootContext } from '../base/react/toolbar/root/ToolbarRootContext.svelte.js';
+	import { useToolbarGroupContext } from '../base/react/toolbar/group/ToolbarGroupContext.js';
+	import type { ToolbarInputProps, ToolbarInputState } from './types.js';
 
+	/**
+	 * A native input element that integrates with Toolbar keyboard navigation.
+	 * Renders an `<input>` element.
+	 *
+	 * Documentation: [Base UI Toolbar](https://base-ui.com/react/components/toolbar)
+	 */
 	let {
-		disabled = false,
-		focusableWhenDisabled = true,
-		value = $bindable(undefined),
-		defaultValue = '',
-		onValueChange,
 		class: className,
+		focusableWhenDisabled = true,
+		render,
+		disabled: disabledProp = false,
 		style,
-		id: idProp,
-		...rest
+		ref = $bindable(null),
+		value = $bindable(),
+		...elementProps
 	}: ToolbarInputProps = $props();
 
-	const fallbackId = useId('toolbar-input');
-	const id = $derived(idProp ?? fallbackId);
+	const toolbarContext = useToolbarRootContext();
 
-	const ctx = getContext<ToolbarContext>(TOOLBAR_CONTEXT);
+	const groupContext = useToolbarGroupContext();
 
-	let uncontrolled = $state<string | undefined>(undefined);
-	const isControlled = $derived(value !== undefined);
-	const currentValue = $derived(
-		isControlled ? String(value ?? '') : (uncontrolled ?? defaultValue),
+	const disabled = $derived(
+		toolbarContext.disabled || (groupContext?.disabled ?? false) || disabledProp,
 	);
 
-	const isFocusable = $derived(!disabled || focusableWhenDisabled);
-	const useAriaDisabled = $derived(disabled && focusableWhenDisabled);
-	const nativeDisabled = $derived(disabled && !focusableWhenDisabled);
+	const itemMetadata = $derived({ disabled, focusableWhenDisabled });
 
-	function setValue(next: string, event: Event): void {
-		if (isControlled) {
-			value = next;
-		} else {
-			uncontrolled = next;
-		}
-		onValueChange?.(next, event);
-	}
-
-	const mergedProps: Record<string, unknown> = $derived(
-		mergeProps(rest, {
-			id,
-			type: 'text',
-			class: className,
-			style,
-			value: currentValue,
-			disabled: nativeDisabled || undefined,
-			'aria-disabled': useAriaDisabled ? true : undefined,
-			tabindex: isFocusable ? ctx.getTabIndex(id) : -1,
-			'data-disabled': disabled ? '' : undefined,
-			'data-orientation': ctx.orientation,
-			onfocus: () => {
-				if (isFocusable) ctx.setActiveId(id);
-			},
-			oninput: (event: Event) => {
-				if (disabled) return;
-				const target = event.currentTarget as HTMLInputElement;
-				setValue(target.value, event);
-			},
-		}),
-	);
-</script>
-
-<input
-	{...mergedProps}
-	{@attach (element) =>
-		ctx.registerItem({
-			id,
-			element,
-			kind: 'input',
+	const focusableWhenDisabledProps = $derived(
+		useFocusableWhenDisabled({
+			composite: true,
 			disabled,
 			focusableWhenDisabled,
-		})}
-	style={typeof mergedProps.style === 'string' ? mergedProps.style : undefined}
+			isNativeButton: false,
+		}).props,
+	);
+
+	const state: ToolbarInputState = $derived({
+		disabled,
+		orientation: toolbarContext.orientation,
+		focusable: focusableWhenDisabled,
+	});
+
+	function preventWhenDisabled(event: Event) {
+		if (disabled) {
+			event.preventDefault();
+		}
+	}
+
+	// DIVERGENCE: `value` is bindable, as in base-ui-svelte (PORTING.md). Base UI's input takes the
+	// native `value` attribute. The binding is only written while the parent passes a value.
+	const valueProps = $derived(
+		value === undefined
+			? {}
+			: {
+					value,
+					oninput(event: Event) {
+						value = (event.currentTarget as HTMLInputElement).value;
+					},
+				},
+	);
+
+	const defaultProps = {
+		onclick: preventWhenDisabled,
+		onpointerdown: preventWhenDisabled,
+	};
+</script>
+
+<CompositeItem
+	tag="input"
+	{render}
+	class={className}
+	{style}
+	metadata={itemMetadata}
+	{state}
+	bind:ref
+	props={[defaultProps, valueProps, elementProps, focusableWhenDisabledProps]}
 />

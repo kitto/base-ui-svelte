@@ -1,6 +1,7 @@
 <!--
 	Render snippets used by describeConformance. Snippets cannot be declared in TypeScript, so the
-	suite imports them from here. `Element` in Base UI's suite is 'div', 'button', 'label' or 'span';
+	suite imports them from here. `Element` in Base UI's suite is 'div', 'button', 'label', 'span', 'a'
+	or 'input' (a void element, so it renders no children);
 	each snippet comes in every form.
 -->
 <script module lang="ts">
@@ -46,6 +47,18 @@
 		classSpan,
 		styleLabel,
 		styleSpan,
+		customRootA,
+		customRootInput,
+		wrappedA,
+		wrappedInput,
+		wrappedNoWrapperA,
+		wrappedNoWrapperInput,
+		refCaptureA,
+		refCaptureInput,
+		classA,
+		classInput,
+		styleA,
+		styleInput,
 	};
 </script>
 
@@ -173,4 +186,62 @@
 	<span {...mergeProps(rest, { style: 'color: green' })} data-testid="custom-root">
 		{@render children?.()}
 	</span>
+{/snippet}
+{#snippet customRootA(props: RenderProps)}
+	{@const { children, rest } = withoutChildren(props)}
+	<a {...rest} data-testid="custom-root">{@render children?.()}</a>
+{/snippet}
+{#snippet wrappedA(props: RenderProps)}
+	{@const { children, rest } = withoutChildren(props)}
+	<div data-testid="base-ui-wrapper">
+		<a {...rest} data-testid="wrapped">{@render children?.()}</a>
+	</div>
+{/snippet}
+{#snippet wrappedNoWrapperA(props: RenderProps)}
+	{@const { children, rest } = withoutChildren(props)}
+	<a {...rest} data-testid="wrapped">{@render children?.()}</a>
+{/snippet}
+{#snippet refCaptureA(props: RenderProps)}
+	{@const { children, rest } = withoutChildren(props)}
+	<div data-testid="base-ui-wrapper">
+		<a {...rest} {@attach captureRenderRef}>{@render children?.()}</a>
+	</div>
+{/snippet}
+{#snippet classA(props: RenderProps)}
+	{@const { children, rest } = withoutChildren(props)}
+	<a {...mergeProps(rest, { class: 'render-prop-classname' })}>{@render children?.()}</a>
+{/snippet}
+{#snippet styleA(props: RenderProps)}
+	{@const { children, rest } = withoutChildren(props)}
+	<a {...mergeProps(rest, { style: 'color: green' })} data-testid="custom-root"
+		>{@render children?.()}</a
+	>
+{/snippet}
+{#snippet customRootInput(props: RenderProps)}
+	{@const { rest } = withoutChildren(props)}
+	<input {...rest} data-testid="custom-root" />
+{/snippet}
+{#snippet wrappedInput(props: RenderProps)}
+	{@const { rest } = withoutChildren(props)}
+	<div data-testid="base-ui-wrapper">
+		<input {...rest} data-testid="wrapped" />
+	</div>
+{/snippet}
+{#snippet wrappedNoWrapperInput(props: RenderProps)}
+	{@const { rest } = withoutChildren(props)}
+	<input {...rest} data-testid="wrapped" />
+{/snippet}
+{#snippet refCaptureInput(props: RenderProps)}
+	{@const { rest } = withoutChildren(props)}
+	<div data-testid="base-ui-wrapper">
+		<input {...rest} {@attach captureRenderRef} />
+	</div>
+{/snippet}
+{#snippet classInput(props: RenderProps)}
+	{@const { rest } = withoutChildren(props)}
+	<input {...mergeProps(rest, { class: 'render-prop-classname' })} />
+{/snippet}
+{#snippet styleInput(props: RenderProps)}
+	{@const { rest } = withoutChildren(props)}
+	<input {...mergeProps(rest, { style: 'color: green' })} data-testid="custom-root" />
 {/snippet}

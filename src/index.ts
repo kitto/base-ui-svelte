@@ -383,24 +383,57 @@ export type {
 	NavigationMenuOrientation,
 } from './navigation-menu/index.js';
 
-export { NumberField } from './number-field/index.js';
+export {
+	NumberField,
+	NumberFieldRootDataAttributes,
+	NumberFieldGroupDataAttributes,
+	NumberFieldIncrementDataAttributes,
+	NumberFieldDecrementDataAttributes,
+	NumberFieldInputDataAttributes,
+	NumberFieldScrubAreaDataAttributes,
+	NumberFieldScrubAreaCursorDataAttributes,
+} from './number-field/index.js';
 export type {
-	NumberFieldRootProps,
-	NumberFieldGroupProps,
-	NumberFieldDecrementProps,
-	NumberFieldInputProps,
-	NumberFieldIncrementProps,
-	NumberFieldScrubAreaProps,
-	NumberFieldScrubAreaCursorProps,
 	NumberFieldContext,
+	NumberFieldRootState,
+	NumberFieldRootProps,
+	NumberFieldRootChangeEventReason,
+	NumberFieldRootChangeEventDetails,
+	NumberFieldRootCommitEventReason,
+	NumberFieldRootCommitEventDetails,
+	NumberFieldGroupState,
+	NumberFieldGroupProps,
+	NumberFieldIncrementState,
+	NumberFieldIncrementProps,
+	NumberFieldDecrementState,
+	NumberFieldDecrementProps,
+	NumberFieldInputState,
+	NumberFieldInputProps,
+	NumberFieldScrubAreaState,
+	NumberFieldScrubAreaProps,
+	NumberFieldScrubAreaCursorState,
+	NumberFieldScrubAreaCursorProps,
 } from './number-field/index.js';
 
-export { OTPField } from './otp-field/index.js';
+export {
+	OTPField,
+	OTPFieldRootDataAttributes,
+	OTPFieldInputDataAttributes,
+	OTPFieldSeparatorDataAttributes,
+} from './otp-field/index.js';
 export type {
-	OtpFieldRootProps,
-	OtpFieldInputProps,
-	OtpFieldSeparatorProps,
-	OtpFieldContext,
+	OTPFieldContext,
+	OTPFieldRootState,
+	OTPFieldRootProps,
+	OTPFieldRootValidationType,
+	OTPFieldRootChangeEventReason,
+	OTPFieldRootChangeEventDetails,
+	OTPFieldRootInvalidEventReason,
+	OTPFieldRootInvalidEventDetails,
+	OTPFieldRootCompleteEventReason,
+	OTPFieldRootCompleteEventDetails,
+	OTPFieldInputState,
+	OTPFieldInputProps,
 } from './otp-field/index.js';
 
 export {
@@ -577,18 +610,39 @@ export type {
 export { Separator, SeparatorDataAttributes } from './separator/index.js';
 export type { SeparatorProps, SeparatorState, SeparatorOrientation } from './separator/index.js';
 
-export { Slider } from './slider/index.js';
+export {
+	Slider,
+	SliderRootDataAttributes,
+	SliderValueDataAttributes,
+	SliderControlDataAttributes,
+	SliderTrackDataAttributes,
+	SliderThumbDataAttributes,
+	SliderIndicatorDataAttributes,
+} from './slider/index.js';
 export type {
-	SliderRootProps,
-	SliderLabelProps,
-	SliderValueProps,
-	SliderControlProps,
-	SliderTrackProps,
-	SliderIndicatorProps,
-	SliderThumbProps,
 	SliderContext,
 	SliderOrientation,
 	SliderValue,
+	SliderRootState,
+	SliderRootProps,
+	SliderRootChangeEventReason,
+	SliderRootChangeEventDetails,
+	SliderRootCommitEventReason,
+	SliderRootCommitEventDetails,
+	SliderLabelState,
+	SliderLabelProps,
+	SliderValueState,
+	SliderValueProps,
+	SliderControlState,
+	SliderControlProps,
+	SliderTrackState,
+	SliderTrackProps,
+	SliderThumbState,
+	SliderThumbProps,
+	SliderIndicatorState,
+	SliderIndicatorProps,
+	SliderRootChangeEventCustomProperties,
+	SliderThumbMetadata,
 } from './slider/index.js';
 
 export { Switch, SwitchRootDataAttributes, SwitchThumbDataAttributes } from './switch/index.js';
@@ -677,16 +731,33 @@ export type {
 	ToggleGroupOrientation,
 } from './toggle-group/index.js';
 
-export { Toolbar } from './toolbar/index.js';
+export {
+	Toolbar,
+	ToolbarSeparatorDataAttributes,
+	ToolbarRootDataAttributes,
+	ToolbarGroupDataAttributes,
+	ToolbarButtonDataAttributes,
+	ToolbarLinkDataAttributes,
+	ToolbarInputDataAttributes,
+} from './toolbar/index.js';
 export type {
 	ToolbarRootProps,
+	ToolbarRootState,
+	ToolbarRootOrientation,
+	ToolbarRootItemMetadata,
 	ToolbarButtonProps,
+	ToolbarButtonState,
 	ToolbarLinkProps,
+	ToolbarLinkState,
 	ToolbarSeparatorProps,
+	ToolbarSeparatorState,
 	ToolbarGroupProps,
+	ToolbarGroupState,
 	ToolbarInputProps,
+	ToolbarInputState,
 	ToolbarContext,
 	ToolbarOrientation,
+	Orientation,
 } from './toolbar/index.js';
 
 export {

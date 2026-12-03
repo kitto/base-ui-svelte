@@ -1,0 +1,102 @@
+// Ported from mui/base-ui packages/react/src/number-field/decrement/NumberFieldDecrement.test.tsx @ v1.9.0
+// React's `onChange` on a text control is the DOM `input` event, so `fireEvent.change` is `fireEvent.input`.
+import { expect, describe, it } from 'vitest';
+import { NumberField } from '../../../src/index.js';
+import {
+	createRenderer,
+	describeConformance,
+	screen,
+	fireEvent,
+	svelte,
+} from '../../utils/index.js';
+
+describe('<NumberField.Decrement />', () => {
+	const { render } = createRenderer();
+
+	describeConformance(NumberField.Decrement, () => ({
+		refInstanceof: window.HTMLButtonElement,
+		testRenderPropWith: 'button',
+		button: true,
+		render,
+		wrapper: svelte`
+			<script lang="ts">
+				let { Part, partProps, ref = $bindable() } = $props();
+			</script>
+			<NumberField.Root>
+				<Part {...partProps} bind:ref />
+			</NumberField.Root>
+		`,
+	}));
+
+	describe('prop: snapOnStep', () => {
+		it('should decrement by exact step without rounding when snapOnStep is false', async () => {
+			await render(
+				svelte`
+						<NumberField.Root defaultValue={2.7} step={2} snapOnStep={false}>
+							<NumberField.Decrement />
+							<NumberField.Input />
+						</NumberField.Root>
+				`,
+			);
+
+			const button = screen.getByRole('button');
+			fireEvent.click(button);
+
+			expect(screen.getByRole('textbox')).toHaveValue((0.7).toLocaleString());
+		});
+
+		it('should snap on decrement when snapOnStep is true', async () => {
+			await render(
+				svelte`
+						<NumberField.Root defaultValue={1.3} snapOnStep>
+							<NumberField.Decrement />
+							<NumberField.Input />
+						</NumberField.Root>
+				`,
+			);
+
+			const button = screen.getByRole('button');
+			fireEvent.click(button);
+
+			expect(screen.getByRole('textbox')).toHaveValue('1');
+
+			fireEvent.input(screen.getByRole('textbox'), { target: { value: '1.9' } });
+			fireEvent.click(button);
+
+			expect(screen.getByRole('textbox')).toHaveValue('1');
+
+			fireEvent.input(screen.getByRole('textbox'), { target: { value: '-0.2' } });
+			fireEvent.click(button);
+
+			expect(screen.getByRole('textbox')).toHaveValue('-1');
+		});
+
+		it('should decrement with respect to the min value', async () => {
+			await render(
+				svelte`
+						<NumberField.Root defaultValue={8} min={1} step={2} snapOnStep>
+							<NumberField.Decrement />
+							<NumberField.Input />
+						</NumberField.Root>
+				`,
+			);
+
+			const button = screen.getByRole('button');
+			const input = screen.getByRole('textbox');
+
+			fireEvent.click(button);
+			expect(input).toHaveValue('7');
+
+			fireEvent.click(button);
+			expect(input).toHaveValue('5');
+
+			fireEvent.input(input, { target: { value: '9.112' } });
+			fireEvent.click(button);
+			expect(input).toHaveValue('9');
+
+			fireEvent.input(input, { target: { value: '1.112' } });
+			fireEvent.click(button);
+			expect(input).toHaveValue('1');
+		});
+	});
+});

@@ -31,7 +31,7 @@ export interface ConformanceOptions {
 	render: RenderFn;
 	refInstanceof: abstract new (...args: never[]) => unknown;
 	/** @default 'div' */
-	testRenderPropWith?: 'div' | 'button' | 'label' | 'span';
+	testRenderPropWith?: RenderElementName;
 	button?: boolean;
 	/** @default true */
 	wrappingAllowed?: boolean;
@@ -45,7 +45,9 @@ function randomStringValue() {
 
 type AnySnippet = Snippet<[Record<string | symbol, unknown>, unknown]>;
 
-function snippetFor(name: string, element: 'div' | 'button' | 'label' | 'span'): AnySnippet {
+type RenderElementName = 'div' | 'button' | 'label' | 'span' | 'a' | 'input';
+
+function snippetFor(name: string, element: RenderElementName): AnySnippet {
 	const key = `${name}${element[0].toUpperCase()}${element.slice(1)}` as keyof typeof fixtures;
 	return fixtures[key] as unknown as AnySnippet;
 }

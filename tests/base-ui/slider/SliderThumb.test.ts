@@ -1,0 +1,1281 @@
+// Ported from mui/base-ui packages/react/src/slider/thumb/SliderThumb.test.tsx @ v1.9.0
+// React's `onChange` on a range input is the DOM `input` event, so `fireEvent.change` is `fireEvent.input`.
+import { expect, vi, describe, it } from 'vitest';
+import { Slider } from '../../../src/index.js';
+import {
+	createRenderer,
+	describeConformance,
+	screen,
+	fireEvent,
+	act,
+	waitFor,
+	isJSDOM,
+	svelte,
+} from '../../utils/index.js';
+import { platform } from '../../../src/base/utils/platform/index.js';
+import { createTouches, getHorizontalSliderRect } from './utils/test-utils.js';
+
+const isWebKit = platform.engine.webkit;
+
+describe('<Slider.Thumb />', () => {
+	const { render } = createRenderer();
+
+	describeConformance(Slider.Thumb, () => ({
+		render,
+		wrapper: svelte`
+			<script lang="ts">
+				let { Part, partProps, ref = $bindable() } = $props();
+			</script>
+			<Slider.Root>
+				<Part {...partProps} bind:ref />
+			</Slider.Root>
+		`,
+		refInstanceof: window.HTMLDivElement,
+	}));
+
+	it('sets the thumb index data attribute', async () => {
+		await render(
+			svelte`
+					<Slider.Root defaultValue={50}>
+						<Slider.Control>
+							<Slider.Thumb data-testid="thumb" />
+						</Slider.Control>
+					</Slider.Root>
+			`,
+		);
+
+		expect(screen.getByTestId('thumb')).toHaveAttribute('data-index', '0');
+	});
+
+	it('settles when the rendered component recreates its merged ref', async () => {
+		await render(
+			svelte`
+					<script lang="ts">import UnstableRefThumb from './fixtures/UnstableRefThumb.svelte';</script>
+					{#snippet unstable(props)}<UnstableRefThumb {props} />{/snippet}
+					<Slider.Root defaultValue={50}>
+						<Slider.Control>
+							<Slider.Thumb render={unstable} />
+						</Slider.Control>
+					</Slider.Root>
+			`,
+		);
+
+		expect(screen.getByRole('slider')).toBeInTheDocument();
+	});
+
+	describe('ARIA attributes', () => {
+		it.each([
+			{ attr: 'aria-label' },
+			{ attr: 'aria-labelledby' },
+			{ attr: 'aria-describedby' },
+			{ attr: 'aria-valuetext' },
+		])('forwards $attr to the input', async ({ attr }) => {
+			await render(
+				svelte`
+						<script lang="ts">let { attr } = $props();</script>
+						<Slider.Root defaultValue={50}>
+							<Slider.Control>
+								<Slider.Thumb {...{
+										[attr]: 'test',
+									}} />
+							</Slider.Control>
+						</Slider.Root>
+				`,
+				{ props: { attr } },
+			);
+			expect(screen.getByRole('slider')).toHaveAttribute(attr, 'test');
+		});
+
+		it('prefers getAriaValueText over a direct aria-valuetext prop', async () => {
+			await render(
+				svelte`
+						<Slider.Root defaultValue={50}>
+							<Slider.Control>
+								<Slider.Thumb aria-valuetext="ignored" getAriaValueText={(formatted) => formatted + ' percent'} />
+							</Slider.Control>
+						</Slider.Root>
+				`,
+			);
+			expect(screen.getByRole('slider')).toHaveAttribute('aria-valuetext', '50 percent');
+		});
+	});
+
+	describe('prop: onKeyDown', () => {
+		it('forwards key events that the slider does not handle', async () => {
+			const handleKeyDown = vi.fn();
+			await render(
+				svelte`
+						<script lang="ts">let { handleKeyDown } = $props();</script>
+						<Slider.Root defaultValue={50}>
+							<Slider.Control>
+								<Slider.Thumb onkeydown={handleKeyDown} />
+							</Slider.Control>
+						</Slider.Root>
+				`,
+				{ props: { handleKeyDown } },
+			);
+
+			const slider = screen.getByRole('slider');
+			await act(async () => {
+				slider.focus();
+			});
+			fireEvent.keyDown(slider, { key: 'Enter' });
+			expect(handleKeyDown).toHaveBeenCalledTimes(1);
+		});
+
+		it.each([{ key: 'ArrowRight' }, { key: 'PageUp' }])(
+			'forwards handled $key key events',
+			async ({ key }) => {
+				const handleKeyDown = vi.fn();
+				await render(
+					svelte`
+							<script lang="ts">let { handleKeyDown } = $props();</script>
+							<Slider.Root defaultValue={50}>
+								<Slider.Control>
+									<Slider.Thumb onkeydown={handleKeyDown} />
+								</Slider.Control>
+							</Slider.Root>
+					`,
+					{ props: { handleKeyDown } },
+				);
+
+				const slider = screen.getByRole('slider');
+				await act(async () => {
+					slider.focus();
+				});
+				fireEvent.keyDown(slider, { key });
+
+				expect(handleKeyDown).toHaveBeenCalledTimes(1);
+			},
+		);
+
+		it('allows preventing the internal key handling', async () => {
+			const handleKeyDown = vi.fn((event: KeyboardEvent) => {
+				event.preventDefault();
+			});
+
+			await render(
+				svelte`
+						<script lang="ts">let { handleKeyDown } = $props();</script>
+						<Slider.Root defaultValue={50}>
+							<Slider.Control>
+								<Slider.Thumb onkeydown={handleKeyDown} />
+							</Slider.Control>
+						</Slider.Root>
+				`,
+				{ props: { handleKeyDown } },
+			);
+
+			const slider = screen.getByRole('slider');
+			await act(async () => {
+				slider.focus();
+			});
+			fireEvent.keyDown(slider, { key: 'ArrowRight' });
+
+			expect(handleKeyDown).toHaveBeenCalledTimes(1);
+			expect(slider).toHaveAttribute('aria-valuenow', '50');
+		});
+
+		it('does not commit NaN when more thumbs are rendered than values', async () => {
+			const onValueChange = vi.fn();
+			const onValueCommitted = vi.fn();
+
+			await render(
+				svelte`
+						<script lang="ts">let { onValueChange, onValueCommitted } = $props();</script>
+						<Slider.Root defaultValue={[10, 20]} {onValueChange} {onValueCommitted}>
+							<Slider.Control>
+								<Slider.Thumb />
+								<Slider.Thumb />
+								<Slider.Thumb />
+							</Slider.Control>
+						</Slider.Root>
+				`,
+				{ props: { onValueChange, onValueCommitted } },
+			);
+
+			const extraThumb = screen.getAllByRole('slider')[2];
+			await act(async () => {
+				extraThumb.focus();
+			});
+			fireEvent.keyDown(extraThumb, { key: 'ArrowRight' });
+
+			expect(onValueChange).not.toHaveBeenCalled();
+			expect(onValueCommitted).not.toHaveBeenCalled();
+		});
+	});
+
+	// AT (e.g. Android Talkback) may use increase/decrease actions to interact
+	// with the slider which works on `input type="range"` via change events, but
+	// not pure ARIA implementations using `div role="slider"`. The `input`
+	// element(s) must be the only focusable element(s).
+	// See:
+	// - https://issues.chromium.org/issues/40816094
+	// - https://github.com/mui/material-ui/issues/23506
+	describe('events', () => {
+		describe.skipIf(isJSDOM)('focus and blur', () => {
+			it('single thumb', async () => {
+				const focusAndBlurSpy = vi.fn((event) => event.target);
+				const { user } = await render(
+					svelte`
+							<script lang="ts">let { focusAndBlurSpy } = $props();</script>
+							<Slider.Root defaultValue={50}>
+								<Slider.Control>
+									<Slider.Thumb onfocus={focusAndBlurSpy} onblur={focusAndBlurSpy} />
+								</Slider.Control>
+							</Slider.Root>
+					`,
+					{ props: { focusAndBlurSpy } },
+				);
+				expect(document.body).toHaveFocus();
+				const input = screen.getByRole('slider');
+				expect(input.tagName).toBe('INPUT');
+				expect(input).toHaveAttribute('type', 'range');
+
+				await user.keyboard('[Tab]');
+				// We assert above that the tabbable elements of the slider are
+				// input[type="range"] because TalkBack doesn't simulate keyboard events for increments
+				// or decrements (proof: https://issues.chromium.org/issues/40816094). Instead, it triggers change events on those native slider inputs.
+				expect(input).toHaveFocus();
+				expect(focusAndBlurSpy.mock.calls.length).toBe(1);
+				expect(focusAndBlurSpy.mock.results[0]?.value).toBe(input);
+
+				await user.keyboard('[Tab]');
+				expect(document.body).toHaveFocus();
+				expect(focusAndBlurSpy.mock.calls.length).toBe(2);
+				expect(focusAndBlurSpy.mock.results.at(-1)?.value).toBe(input);
+			});
+
+			it('multiple thumbs', async () => {
+				const focusSpy = vi.fn((event) => event.target);
+				const blurSpy = vi.fn((event) => event.target);
+				const { user } = await render(
+					svelte`
+							<script lang="ts">let { focusSpy, blurSpy } = $props();</script>
+							<Slider.Root defaultValue={[50, 70]}>
+								<Slider.Control>
+									<Slider.Thumb onfocus={focusSpy} onblur={blurSpy} />
+									<Slider.Thumb onfocus={focusSpy} onblur={blurSpy} />
+								</Slider.Control>
+							</Slider.Root>
+					`,
+					{ props: { focusSpy, blurSpy } },
+				);
+				expect(document.body).toHaveFocus();
+				const [slider1, slider2] = screen.getAllByRole('slider');
+				expect(slider1).toHaveProperty('tagName', 'INPUT');
+				expect(slider1).toHaveAttribute('type', 'range');
+				expect(slider2).toHaveProperty('tagName', 'INPUT');
+				expect(slider2).toHaveAttribute('type', 'range');
+
+				await user.keyboard('[Tab]');
+				expect(slider1).toHaveFocus();
+				expect(focusSpy.mock.calls.length).toBe(1);
+				expect(focusSpy.mock.results.at(-1)?.value).toBe(slider1);
+
+				await user.keyboard('[Tab]');
+				expect(blurSpy.mock.calls.length).toBe(1);
+				expect(blurSpy.mock.results.at(-1)?.value).toBe(slider1);
+				expect(slider2).toHaveFocus();
+				expect(focusSpy.mock.calls.length).toBe(2);
+				expect(focusSpy.mock.results.at(-1)?.value).toBe(slider2);
+
+				await user.keyboard('[Tab]');
+				expect(blurSpy.mock.calls.length).toBe(2);
+				expect(blurSpy.mock.results.at(-1)?.value).toBe(slider2);
+				expect(document.body).toHaveFocus();
+			});
+
+			it('does not emit extra blur and focus events when restoring focus-visible', async () => {
+				const focusSpy = vi.fn((event) => event.target);
+				const blurSpy = vi.fn((event) => event.target);
+
+				await render(
+					svelte`
+							<script lang="ts">let { focusSpy, blurSpy } = $props();</script>
+							<Slider.Root defaultValue={40}>
+								<Slider.Control data-testid="control">
+									<Slider.Thumb onfocus={focusSpy} onblur={blurSpy} />
+								</Slider.Control>
+							</Slider.Root>
+					`,
+					{ props: { focusSpy, blurSpy } },
+				);
+
+				const sliderControl = screen.getByTestId('control');
+				vi.spyOn(sliderControl, 'getBoundingClientRect').mockImplementation(
+					getHorizontalSliderRect,
+				);
+
+				const slider = screen.getByRole('slider');
+
+				fireEvent.pointerDown(sliderControl, {
+					pointerId: 1,
+					pointerType: 'mouse',
+					button: 0,
+					buttons: 1,
+					clientX: 40,
+					clientY: 0,
+				});
+
+				await waitFor(() => {
+					expect(slider).toHaveFocus();
+				});
+				expect(focusSpy).toHaveBeenCalledTimes(1);
+				expect(focusSpy.mock.results[0]?.value).toBe(slider);
+				expect(blurSpy).not.toHaveBeenCalled();
+
+				fireEvent.keyDown(slider, { key: 'ArrowRight' });
+
+				expect(focusSpy).toHaveBeenCalledTimes(1);
+				expect(blurSpy).not.toHaveBeenCalled();
+			});
+
+			it('forwards focus and blur to the input so `currentTarget` is the input', async () => {
+				const focusSpy = vi.fn();
+				const blurSpy = vi.fn();
+				const { user } = await render(
+					svelte`
+							<script lang="ts">let { focusSpy, blurSpy } = $props();</script>
+							<Slider.Root defaultValue={50}>
+								<Slider.Control>
+									<Slider.Thumb onfocus={(event) => focusSpy(event.currentTarget)} onblur={(event) => blurSpy(event.currentTarget)} />
+								</Slider.Control>
+							</Slider.Root>
+					`,
+					{ props: { focusSpy, blurSpy } },
+				);
+
+				await user.keyboard('[Tab]');
+				expect(focusSpy).toHaveBeenCalledTimes(1);
+				expect(focusSpy.mock.calls[0][0]).toHaveProperty('tagName', 'INPUT');
+
+				await user.keyboard('[Tab]');
+				expect(blurSpy).toHaveBeenCalledTimes(1);
+				expect(blurSpy.mock.calls[0][0]).toHaveProperty('tagName', 'INPUT');
+			});
+
+			it('does not commit field validation when moving focus between range thumbs', async () => {
+				const validateSpy = vi.fn(() => null);
+				const { user } = await render(
+					svelte`
+							<script lang="ts">let { validateSpy } = $props();</script>
+							<Field.Root validationMode="onBlur" validate={validateSpy}>
+								<Slider.Root defaultValue={[20, 50]}>
+									<Slider.Control>
+										<Slider.Thumb index={0} />
+										<Slider.Thumb index={1} />
+									</Slider.Control>
+								</Slider.Root>
+							</Field.Root>
+					`,
+					{ props: { validateSpy } },
+				);
+
+				const [thumb0, thumb1] = screen.getAllByRole('slider');
+
+				await user.keyboard('[Tab]');
+				expect(thumb0).toHaveFocus();
+
+				validateSpy.mockClear();
+
+				await user.keyboard('[Tab]');
+				expect(thumb1).toHaveFocus();
+				expect(validateSpy).not.toHaveBeenCalled();
+
+				await user.keyboard('[Tab]');
+				expect(thumb1).not.toHaveFocus();
+				await waitFor(() => {
+					expect(validateSpy).toHaveBeenCalledTimes(1);
+				});
+			});
+
+			it.skipIf(isJSDOM)(
+				'commits field validation when focus moves from a thumb to an arbitrary Control child',
+				async () => {
+					const validateSpy = vi.fn(() => null);
+					const { user } = await render(
+						svelte`
+								<script lang="ts">let { validateSpy } = $props();</script>
+									<Field.Root validationMode="onBlur" validate={validateSpy} data-testid="field">
+										<Slider.Root defaultValue={[20, 50]}>
+											<Slider.Control>
+												<Slider.Thumb index={0} />
+												<Slider.Thumb index={1} />
+												<button type="button">Help</button>
+											</Slider.Control>
+										</Slider.Root>
+									</Field.Root>
+									<button type="button">Outside</button>
+						`,
+						{ props: { validateSpy } },
+					);
+
+					const [thumb0, thumb1] = screen.getAllByRole('slider');
+
+					await user.keyboard('[Tab]');
+					expect(thumb0).toHaveFocus();
+					validateSpy.mockClear();
+
+					await user.keyboard('[Tab]');
+					expect(thumb1).toHaveFocus();
+					expect(validateSpy).not.toHaveBeenCalled();
+
+					await user.keyboard('[Tab]');
+					expect(screen.getByRole('button', { name: 'Help' })).toHaveFocus();
+					await waitFor(() => {
+						expect(validateSpy).toHaveBeenCalledTimes(1);
+					});
+					expect(screen.getByTestId('field')).toHaveAttribute('data-touched');
+					expect(screen.getByTestId('field')).not.toHaveAttribute('data-focused');
+
+					await user.keyboard('[Tab]');
+					expect(screen.getByRole('button', { name: 'Outside' })).toHaveFocus();
+					expect(validateSpy).toHaveBeenCalledTimes(1);
+				},
+			);
+		});
+
+		describe('change', () => {
+			it('handles change events', async () => {
+				const handleValueChange = vi.fn();
+				await render(
+					svelte`
+							<script lang="ts">let { handleValueChange } = $props();</script>
+							<Slider.Root defaultValue={50} onValueChange={handleValueChange}>
+								<Slider.Control>
+									<Slider.Thumb />
+								</Slider.Control>
+							</Slider.Root>
+					`,
+					{ props: { handleValueChange } },
+				);
+
+				const slider = screen.getByRole('slider');
+				expect(slider).toHaveAttribute('aria-valuenow', '50');
+				fireEvent.input(slider, { target: { value: '51' } });
+				expect(handleValueChange.mock.calls.length).toBe(1);
+				expect(slider).toHaveAttribute('aria-valuenow', '51');
+			});
+
+			it('does not change the value beyond min and max', async () => {
+				const handleValueChange = vi.fn();
+				await render(
+					svelte`
+							<script lang="ts">let { handleValueChange } = $props();</script>
+							<Slider.Root defaultValue={50} min={40} max={60} onValueChange={handleValueChange}>
+								<Slider.Control>
+									<Slider.Thumb />
+								</Slider.Control>
+							</Slider.Root>
+					`,
+					{ props: { handleValueChange } },
+				);
+
+				const slider = screen.getByRole('slider');
+				expect(slider).toHaveAttribute('aria-valuenow', '50');
+
+				fireEvent.input(slider, { target: { value: '30' } });
+				expect(slider).toHaveAttribute('aria-valuenow', '40');
+				expect(handleValueChange.mock.calls.length).toBe(1);
+				fireEvent.input(slider, { target: { value: '30' } });
+				expect(handleValueChange.mock.calls.length).toBe(1);
+
+				fireEvent.input(slider, { target: { value: '70' } });
+				expect(slider).toHaveAttribute('aria-valuenow', '60');
+				expect(handleValueChange.mock.calls.length).toBe(2);
+				fireEvent.input(slider, { target: { value: '70' } });
+				expect(handleValueChange.mock.calls.length).toBe(2);
+			});
+
+			it('handles non-integer values', async () => {
+				const handleValueChange = vi.fn();
+				await render(
+					svelte`
+							<script lang="ts">let { handleValueChange } = $props();</script>
+							<Slider.Root defaultValue={50} min={-100} max={100} step={0.00000001} onValueChange={handleValueChange}>
+								<Slider.Control>
+									<Slider.Thumb />
+								</Slider.Control>
+							</Slider.Root>
+					`,
+					{ props: { handleValueChange } },
+				);
+
+				const slider = screen.getByRole('slider');
+				expect(slider).toHaveAttribute('aria-valuenow', '50');
+				expect(slider).toHaveAttribute('step', '1e-8');
+
+				fireEvent.input(slider, { target: { value: '51.1' } });
+				expect(slider).toHaveAttribute('aria-valuenow', '51.1');
+
+				fireEvent.input(slider, { target: { value: '0.00000005' } });
+				expect(slider).toHaveAttribute('aria-valuenow', '5e-8');
+
+				fireEvent.input(slider, { target: { value: '1e-7' } });
+				expect(slider).toHaveAttribute('aria-valuenow', '1e-7');
+			});
+
+			// Svelte: React writes a controlled input's value back after a rejected change. Svelte
+			// writes `value` only when it changes, so the thumb puts it back itself.
+			it('restores the input value when the change is canceled', async () => {
+				await render(svelte`
+					<Slider.Root defaultValue={50} onValueChange={(_value, details) => details.cancel()}>
+						<Slider.Control>
+							<Slider.Thumb />
+						</Slider.Control>
+					</Slider.Root>
+				`);
+
+				const slider = screen.getByRole<HTMLInputElement>('slider');
+				fireEvent.input(slider, { target: { value: '60' } });
+				expect(slider).toHaveAttribute('aria-valuenow', '50');
+				expect(slider.value).toBe('50');
+			});
+		});
+	});
+
+	describe('prop: tabIndex', () => {
+		it('does not apply tabIndex to the thumb element by default', async () => {
+			await render(
+				svelte`
+						<Slider.Root defaultValue={50}>
+							<Slider.Control>
+								<Slider.Thumb data-testid="thumb" />
+							</Slider.Control>
+						</Slider.Root>
+				`,
+			);
+
+			expect(screen.getByTestId('thumb')).not.toHaveAttribute('tabindex');
+			expect(screen.getByRole('slider')).toHaveProperty('tabIndex', 0);
+		});
+
+		it('can be removed from the tab sequence', async () => {
+			const { user } = await render(
+				svelte`
+						<Slider.Root defaultValue={50}>
+							<Slider.Control>
+								<Slider.Thumb tabindex={-1} />
+							</Slider.Control>
+						</Slider.Root>
+				`,
+			);
+
+			expect(screen.getByRole('slider')).toHaveProperty('tabIndex', -1);
+			expect(document.body).toHaveFocus();
+			await user.keyboard('[Tab]');
+			expect(document.body).toHaveFocus();
+		});
+	});
+
+	describe('prop: children', () => {
+		it('renders the nested input as a sibling to children', async () => {
+			await render(
+				svelte`
+						<Slider.Root defaultValue={50}>
+							<Slider.Control>
+								<Slider.Thumb data-testid="thumb">
+									<span data-testid="child"></span>
+								</Slider.Thumb>
+							</Slider.Control>
+						</Slider.Root>
+				`,
+			);
+
+			const thumb = screen.getByTestId('thumb');
+			expect(thumb.querySelector('input[type="range"]')).toBe(screen.getByRole('slider'));
+			expect(thumb.querySelector('[data-testid="child"]')).toBe(screen.getByTestId('child'));
+		});
+
+		it('renders the nested input when using the short form render prop', async () => {
+			await render(
+				svelte`
+						<Slider.Root defaultValue={50}>
+							<Slider.Control>
+								<Slider.Thumb render="div" data-testid="thumb">
+									<span data-testid="child"></span>
+								</Slider.Thumb>
+							</Slider.Control>
+						</Slider.Root>
+				`,
+			);
+
+			const thumb = screen.getByTestId('thumb');
+			expect(thumb.querySelector('input[type="range"]')).toBe(screen.getByRole('slider'));
+			expect(thumb.querySelector('[data-testid="child"]')).toBe(screen.getByTestId('child'));
+		});
+
+		it('renders the nested input when using the long form render prop', async () => {
+			await render(
+				svelte`
+						{#snippet thumbDiv(props)}<div data-testid="thumb" {...props}>{@render props.children?.()}</div>{/snippet}
+						<Slider.Root defaultValue={50}>
+							<Slider.Control>
+								<Slider.Thumb render={thumbDiv}>
+									<span data-testid="child"></span>
+								</Slider.Thumb>
+							</Slider.Control>
+						</Slider.Root>
+				`,
+			);
+
+			const thumb = screen.getByTestId('thumb');
+			expect(thumb.querySelector('input[type="range"]')).toBe(screen.getByRole('slider'));
+			expect(thumb.querySelector('[data-testid="child"]')).toBe(screen.getByTestId('child'));
+		});
+	});
+
+	describe('prop: inputRef', () => {
+		it('can focus the input element', async () => {
+			const { user } = await render(
+				svelte`
+					<script lang="ts">
+						let inputRef = $state<HTMLInputElement | null>(null);
+					</script>
+						<Slider.Root defaultValue={50}>
+							<Slider.Control>
+								<Slider.Thumb bind:inputRef={inputRef} />
+							</Slider.Control>
+						</Slider.Root>
+						<button
+							onclick={() => {
+								if (inputRef) {
+									inputRef.focus();
+								}
+							}}
+						>
+							Button
+						</button>
+				`,
+			);
+
+			expect(document.body).toHaveFocus();
+			await user.click(screen.getByText('Button'));
+			expect(screen.getByRole('slider')).toHaveFocus();
+		});
+	});
+
+	it('preserves the grab offset when dragging a vertical thumb', async () => {
+		const onValueChange = vi.fn();
+
+		await render(
+			svelte`
+					<script lang="ts">let { onValueChange } = $props();</script>
+					<Slider.Root defaultValue={50} orientation="vertical" {onValueChange}>
+						<Slider.Control data-testid="control">
+							<Slider.Thumb data-testid="thumb" />
+						</Slider.Control>
+					</Slider.Root>
+			`,
+			{ props: { onValueChange } },
+		);
+
+		const control = screen.getByTestId('control');
+		const thumb = screen.getByTestId('thumb');
+		vi.spyOn(control, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 10, 100));
+		vi.spyOn(thumb, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 40, 10, 20));
+
+		fireEvent.pointerDown(thumb, { button: 0, buttons: 1, clientX: 5, clientY: 60 });
+		fireEvent.pointerMove(document.body, { buttons: 1, clientX: 5, clientY: 80 });
+
+		expect(onValueChange).toHaveBeenLastCalledWith(
+			30,
+			expect.objectContaining({ activeThumbIndex: 0, reason: 'drag' }),
+		);
+	});
+
+	describe('stacking order', () => {
+		it('relies on DOM order before any thumb is used', async () => {
+			await render(
+				svelte`
+						<Slider.Root defaultValue={[20, 20]}>
+							<Slider.Control>
+								<Slider.Thumb data-testid="thumb-0" />
+								<Slider.Thumb data-testid="thumb-1" />
+							</Slider.Control>
+						</Slider.Root>
+				`,
+			);
+
+			expect(screen.getByTestId('thumb-0').style.zIndex).toBe('');
+			expect(screen.getByTestId('thumb-1').style.zIndex).toBe('');
+		});
+
+		it('keeps the most recently active thumb on top after focus moves away', async () => {
+			const { user } = await render(
+				svelte`
+						<Slider.Root defaultValue={[20, 20]}>
+							<Slider.Control>
+								<Slider.Thumb data-testid="thumb-0" />
+								<Slider.Thumb data-testid="thumb-1" />
+							</Slider.Control>
+						</Slider.Root>
+				`,
+			);
+
+			const [thumb0, thumb1] = [screen.getByTestId('thumb-0'), screen.getByTestId('thumb-1')];
+
+			await user.keyboard('[Tab]');
+			expect(screen.getAllByRole('slider')[0]).toHaveFocus();
+			expect(thumb0.style.zIndex).toBe('2');
+
+			await user.keyboard('[Tab]');
+			expect(screen.getAllByRole('slider')[1]).toHaveFocus();
+			expect(thumb1.style.zIndex).toBe('2');
+
+			await user.keyboard('[Tab]');
+			expect(document.body).toHaveFocus();
+			expect(thumb1.style.zIndex).toBe('1');
+			expect(thumb0.style.zIndex).toBe('');
+		});
+	});
+
+	describe('prop: thumbAlignment', () => {
+		it.skipIf(isJSDOM)('recomputes inset positions when the slider becomes visible', async () => {
+			const { user } = await render(
+				svelte`
+					<script lang="ts">
+						let visible = $state(false);
+					</script>
+						<button type="button" onclick={() => (visible = true)}>
+							show
+						</button>
+						<div style:display={visible ? 'block' : 'none'}>
+							<Slider.Root defaultValue={30} thumbAlignment="edge" style={{ width: '100px' }}>
+								<Slider.Control
+									data-testid="control"
+									style={{ position: 'relative', width: '100%', height: '10px' }}
+								>
+									<Slider.Track style={{ position: 'relative', width: '100%', height: '10px' }}>
+										<Slider.Indicator data-testid="indicator" />
+										<Slider.Thumb data-testid="thumb" style={{ width: '10px', height: '10px' }} />
+									</Slider.Track>
+								</Slider.Control>
+							</Slider.Root>
+						</div>
+				`,
+			);
+
+			const thumb = screen.getByTestId('thumb');
+			const indicator = screen.getByTestId('indicator');
+			// Read the thumb and indicator together so each poll checks one consistent snapshot.
+			const getInsetStyles = () => ({
+				thumbVisibility: thumb.style.visibility,
+				thumbPosition: thumb.style.getPropertyValue('--position'),
+				indicatorVisibility: indicator.style.visibility,
+				indicatorStartPosition: indicator.style.getPropertyValue('--start-position'),
+			});
+
+			await waitFor(() => {
+				expect(getInsetStyles()).toEqual({
+					thumbVisibility: 'hidden',
+					thumbPosition: '0%',
+					indicatorVisibility: 'hidden',
+					indicatorStartPosition: '0%',
+				});
+			});
+
+			await user.click(screen.getByRole('button', { name: 'show' }));
+
+			await waitFor(() => {
+				expect(getInsetStyles()).toEqual({
+					thumbVisibility: '',
+					thumbPosition: '32%',
+					indicatorVisibility: '',
+					indicatorStartPosition: '32%',
+				});
+			});
+		});
+
+		it.skipIf(isJSDOM)(
+			'recomputes range inset positions when the slider becomes visible',
+			async () => {
+				const { user } = await render(
+					svelte`
+						<script lang="ts">
+							let visible = $state(false);
+						</script>
+							<button type="button" onclick={() => (visible = true)}>
+								show
+							</button>
+							<div style:display={visible ? 'block' : 'none'}>
+								<Slider.Root
+									defaultValue={[30, 70]}
+									thumbAlignment="edge"
+									style={{ width: '100px' }}
+								>
+									<Slider.Control
+										data-testid="control"
+										style={{ position: 'relative', width: '100%', height: '10px' }}
+									>
+										<Slider.Track style={{ position: 'relative', width: '100%', height: '10px' }}>
+											<Slider.Indicator data-testid="indicator" />
+											<Slider.Thumb
+												data-testid="start-thumb"
+												style={{ width: '10px', height: '10px' }}
+											/>
+											<Slider.Thumb
+												data-testid="end-thumb"
+												style={{ width: '10px', height: '10px' }}
+											/>
+										</Slider.Track>
+									</Slider.Control>
+								</Slider.Root>
+							</div>
+					`,
+				);
+
+				const startThumb = screen.getByTestId('start-thumb');
+				const endThumb = screen.getByTestId('end-thumb');
+				const indicator = screen.getByTestId('indicator');
+				// Read the thumbs and indicator together so each poll checks one consistent snapshot.
+				const getInsetStyles = () => ({
+					startThumbVisibility: startThumb.style.visibility,
+					startThumbPosition: startThumb.style.getPropertyValue('--position'),
+					endThumbVisibility: endThumb.style.visibility,
+					endThumbPosition: endThumb.style.getPropertyValue('--position'),
+					indicatorVisibility: indicator.style.visibility,
+					indicatorStartPosition: indicator.style.getPropertyValue('--start-position'),
+					indicatorRelativeSize: indicator.style.getPropertyValue('--relative-size'),
+				});
+
+				await waitFor(() => {
+					expect(getInsetStyles()).toEqual({
+						startThumbVisibility: 'hidden',
+						startThumbPosition: '0%',
+						endThumbVisibility: 'hidden',
+						endThumbPosition: '0%',
+						indicatorVisibility: 'hidden',
+						indicatorStartPosition: '0%',
+						indicatorRelativeSize: '0%',
+					});
+				});
+
+				await user.click(screen.getByRole('button', { name: 'show' }));
+
+				await waitFor(() => {
+					expect(getInsetStyles()).toEqual({
+						startThumbVisibility: '',
+						startThumbPosition: '32%',
+						endThumbVisibility: '',
+						endThumbPosition: '68%',
+						indicatorVisibility: '',
+						indicatorStartPosition: '32%',
+						indicatorRelativeSize: '36%',
+					});
+				});
+			},
+		);
+	});
+
+	/**
+	 * Browser tests render with 1024px width by default, so most tests here set
+	 * the component to `width: 100px` to make the asserted values more readable.
+	 */
+	describe.skipIf(isJSDOM || isWebKit || typeof Touch === 'undefined')('positioning styles', () => {
+		describe('positions the thumb when dragged', () => {
+			it('single thumb', async () => {
+				await render(
+					svelte`
+							<Slider.Root style={{
+									width: '1000px',
+								}}>
+								<Slider.Control data-testid="control">
+									<Slider.Track>
+										<Slider.Indicator />
+										<Slider.Thumb data-testid="thumb" />
+									</Slider.Track>
+								</Slider.Control>
+							</Slider.Root>
+					`,
+				);
+
+				const sliderControl = screen.getByTestId('control');
+
+				const thumbStyles = getComputedStyle(screen.getByTestId('thumb'));
+
+				vi.spyOn(sliderControl, 'getBoundingClientRect').mockImplementation(() =>
+					getHorizontalSliderRect(1000),
+				);
+
+				fireEvent.touchStart(
+					sliderControl,
+					createTouches([{ identifier: 1, clientX: 20, clientY: 0 }]),
+				);
+				fireEvent.touchMove(
+					document.body,
+					createTouches([{ identifier: 1, clientX: 199, clientY: 0 }]),
+				);
+				fireEvent.touchMove(
+					document.body,
+					createTouches([{ identifier: 1, clientX: 199, clientY: 0 }]),
+				);
+
+				fireEvent.touchMove(
+					document.body,
+					createTouches([{ identifier: 1, clientX: 199, clientY: 0 }]),
+				);
+
+				expect(thumbStyles.getPropertyValue('left')).toBe('200px');
+				fireEvent.touchEnd(
+					document.body,
+					createTouches([{ identifier: 1, clientX: 0, clientY: 0 }]),
+				);
+				expect(thumbStyles.getPropertyValue('left')).toBe('200px');
+			});
+
+			it('multiple thumbs', async () => {
+				await render(
+					svelte`
+							<Slider.Root defaultValue={[20, 40]} style={{
+									width: '1000px',
+								}}>
+								<Slider.Control data-testid="control">
+									<Slider.Track>
+										<Slider.Indicator />
+										<Slider.Thumb data-testid="thumb" />
+										<Slider.Thumb data-testid="thumb" />
+									</Slider.Track>
+								</Slider.Control>
+							</Slider.Root>
+					`,
+				);
+
+				const sliderControl = screen.getByTestId('control');
+
+				const computedStyles = {
+					thumb1: getComputedStyle(screen.getAllByTestId('thumb')[0]),
+					thumb2: getComputedStyle(screen.getAllByTestId('thumb')[1]),
+				};
+
+				vi.spyOn(sliderControl, 'getBoundingClientRect').mockImplementation(() =>
+					getHorizontalSliderRect(1000),
+				);
+
+				fireEvent.touchStart(
+					sliderControl,
+					createTouches([{ identifier: 1, clientX: 400, clientY: 0 }]),
+				);
+				fireEvent.touchMove(
+					document.body,
+					createTouches([{ identifier: 1, clientX: 699, clientY: 0 }]),
+				);
+				fireEvent.touchMove(
+					document.body,
+					createTouches([{ identifier: 1, clientX: 699, clientY: 0 }]),
+				);
+
+				fireEvent.touchMove(
+					document.body,
+					createTouches([{ identifier: 1, clientX: 699, clientY: 0 }]),
+				);
+
+				expect(computedStyles.thumb2.getPropertyValue('left')).toBe('700px');
+				fireEvent.touchEnd(
+					document.body,
+					createTouches([{ identifier: 1, clientX: 0, clientY: 0 }]),
+				);
+				expect(computedStyles.thumb1.getPropertyValue('left')).toBe('200px');
+				expect(computedStyles.thumb2.getPropertyValue('left')).toBe('700px');
+			});
+
+			describe('prop: thumbCollisionBehavior', () => {
+				function getSliderValues() {
+					return screen
+						.getAllByRole('slider')
+						.map((input) => Number(input.getAttribute('aria-valuenow')));
+				}
+
+				it('prevents thumbs from passing each other when set to "none"', async () => {
+					await render(
+						svelte`
+								<Slider.Root defaultValue={[20, 40]} thumbCollisionBehavior="none" style={{
+										width: '1000px',
+									}}>
+									<Slider.Control data-testid="control">
+										<Slider.Track>
+											<Slider.Indicator />
+											<Slider.Thumb index={0} data-testid="thumb1" />
+											<Slider.Thumb index={1} />
+										</Slider.Track>
+									</Slider.Control>
+								</Slider.Root>
+						`,
+					);
+
+					const sliderControl = screen.getByTestId('control');
+
+					vi.spyOn(sliderControl, 'getBoundingClientRect').mockImplementation(() =>
+						getHorizontalSliderRect(1000),
+					);
+
+					fireEvent.touchStart(
+						sliderControl,
+						createTouches([{ identifier: 1, clientX: 200, clientY: 0 }]),
+					);
+					fireEvent.touchMove(
+						document.body,
+						createTouches([{ identifier: 1, clientX: 600, clientY: 0 }]),
+					);
+					fireEvent.touchEnd(
+						document.body,
+						createTouches([{ identifier: 1, clientX: 600, clientY: 0 }]),
+					);
+
+					expect(getSliderValues()).toEqual([40, 40]);
+				});
+
+				it('pushes adjacent thumbs forward when set to "push"', async () => {
+					await render(
+						svelte`
+								<Slider.Root defaultValue={[20, 40]} thumbCollisionBehavior="push" style={{
+										width: '1000px',
+									}}>
+									<Slider.Control data-testid="control">
+										<Slider.Track>
+											<Slider.Indicator />
+											<Slider.Thumb index={0} data-testid="thumb1" />
+											<Slider.Thumb index={1} />
+										</Slider.Track>
+									</Slider.Control>
+								</Slider.Root>
+						`,
+					);
+
+					const sliderControl = screen.getByTestId('control');
+
+					vi.spyOn(sliderControl, 'getBoundingClientRect').mockImplementation(() =>
+						getHorizontalSliderRect(1000),
+					);
+
+					fireEvent.touchStart(
+						sliderControl,
+						createTouches([{ identifier: 1, clientX: 200, clientY: 0 }]),
+					);
+					fireEvent.touchMove(
+						document.body,
+						createTouches([{ identifier: 1, clientX: 650, clientY: 0 }]),
+					);
+					fireEvent.touchEnd(
+						document.body,
+						createTouches([{ identifier: 1, clientX: 650, clientY: 0 }]),
+					);
+
+					expect(getSliderValues()).toEqual([65, 65]);
+				});
+
+				it('allows thumbs to swap when set to "swap"', async () => {
+					await render(
+						svelte`
+								<Slider.Root defaultValue={[20, 40]} thumbCollisionBehavior="swap" style={{
+										width: '1000px',
+									}}>
+									<Slider.Control data-testid="control">
+										<Slider.Track>
+											<Slider.Indicator />
+											<Slider.Thumb index={0} data-testid="thumb1" />
+											<Slider.Thumb index={1} />
+										</Slider.Track>
+									</Slider.Control>
+								</Slider.Root>
+						`,
+					);
+
+					const sliderControl = screen.getByTestId('control');
+
+					vi.spyOn(sliderControl, 'getBoundingClientRect').mockImplementation(() =>
+						getHorizontalSliderRect(1000),
+					);
+
+					fireEvent.touchStart(
+						sliderControl,
+						createTouches([{ identifier: 1, clientX: 200, clientY: 0 }]),
+					);
+					fireEvent.touchMove(
+						document.body,
+						createTouches([{ identifier: 1, clientX: 700, clientY: 0 }]),
+					);
+					fireEvent.touchEnd(
+						document.body,
+						createTouches([{ identifier: 1, clientX: 700, clientY: 0 }]),
+					);
+
+					expect(getSliderValues()).toEqual([40, 70]);
+				});
+
+				it('maintains minimum steps between values when swapping', async () => {
+					await render(
+						svelte`
+								<Slider.Root defaultValue={[20, 40, 60]} minStepsBetweenValues={10} thumbCollisionBehavior="swap" style={{
+										width: '1000px',
+									}}>
+									<Slider.Control data-testid="control">
+										<Slider.Track>
+											<Slider.Indicator />
+											<Slider.Thumb index={0} data-testid="thumb1" />
+											<Slider.Thumb index={1} />
+											<Slider.Thumb index={2} />
+										</Slider.Track>
+									</Slider.Control>
+								</Slider.Root>
+						`,
+					);
+
+					const sliderControl = screen.getByTestId('control');
+
+					vi.spyOn(sliderControl, 'getBoundingClientRect').mockImplementation(() =>
+						getHorizontalSliderRect(1000),
+					);
+
+					fireEvent.touchStart(
+						sliderControl,
+						createTouches([{ identifier: 1, clientX: 200, clientY: 0 }]),
+					);
+					fireEvent.touchMove(
+						sliderControl,
+						createTouches([{ identifier: 1, clientX: 500, clientY: 0 }]),
+					);
+					fireEvent.touchMove(
+						sliderControl,
+						createTouches([{ identifier: 1, clientX: 550, clientY: 0 }]),
+					);
+					fireEvent.touchMove(
+						sliderControl,
+						createTouches([{ identifier: 1, clientX: 800, clientY: 0 }]),
+					);
+					fireEvent.touchEnd(
+						sliderControl,
+						createTouches([{ identifier: 1, clientX: 800, clientY: 0 }]),
+					);
+
+					expect(getSliderValues()).toEqual([30, 50, 80]);
+				});
+			});
+		});
+
+		describe('positions the thumb when the controlled value changes externally', () => {
+			it('single thumb', async () => {
+				await render(
+					svelte`
+						<script lang="ts">
+							let val = $state(20);
+						</script>
+							<button onclick={() => (val = 55)}></button>
+							<Slider.Root
+								value={val}
+								onValueChange={(newVal) => (val = newVal as number)}
+								style={{
+									width: '100px',
+								}}
+							>
+								<Slider.Control data-testid="control">
+									<Slider.Track>
+										<Slider.Indicator />
+										<Slider.Thumb data-testid="thumb" />
+									</Slider.Track>
+								</Slider.Control>
+							</Slider.Root>
+					`,
+				);
+
+				const thumbStyles = getComputedStyle(screen.getByTestId('thumb'));
+				expect(thumbStyles.getPropertyValue('left')).toBe('20px');
+
+				fireEvent.click(screen.getByRole('button'));
+				expect(thumbStyles.getPropertyValue('left')).toBe('55px');
+			});
+
+			it('multiple thumbs', async () => {
+				await render(
+					svelte`
+						<script lang="ts">
+							let val = $state([20, 50]);
+						</script>
+							<button onclick={() => (val = [33, 72])}></button>
+							<Slider.Root
+								value={val}
+								onValueChange={(newVal) => (val = newVal as number[])}
+								style={{
+									width: '100px',
+								}}
+							>
+								<Slider.Control data-testid="control">
+									<Slider.Track>
+										<Slider.Indicator />
+										<Slider.Thumb data-testid="thumb" />
+										<Slider.Thumb data-testid="thumb" />
+									</Slider.Track>
+								</Slider.Control>
+							</Slider.Root>
+					`,
+				);
+
+				const computedStyles = {
+					thumb1: getComputedStyle(screen.getAllByTestId('thumb')[0]),
+					thumb2: getComputedStyle(screen.getAllByTestId('thumb')[1]),
+				};
+
+				expect(computedStyles.thumb1.getPropertyValue('left')).toBe('20px');
+				expect(computedStyles.thumb2.getPropertyValue('left')).toBe('50px');
+
+				fireEvent.click(screen.getByRole('button'));
+				expect(computedStyles.thumb1.getPropertyValue('left')).toBe('33px');
+				expect(computedStyles.thumb2.getPropertyValue('left')).toBe('72px');
+			});
+		});
+
+		it('thumb should not go out of bounds when the controlled value goes out of bounds', async () => {
+			const { user } = await render(
+				svelte`
+					<script lang="ts">
+						let val = $state(50);
+					</script>
+						<button onclick={() => (val = 119.9)}>max</button>
+						<button onclick={() => (val = -7.31)}>min</button>
+						<Slider.Root
+							value={val}
+							onValueChange={(v) => (val = v)}
+							min={0}
+							max={100}
+							style={{ width: '100px' }}
+						>
+							<Slider.Control data-testid="control">
+								<Slider.Track>
+									<Slider.Indicator />
+									<Slider.Thumb data-testid="thumb" />
+								</Slider.Track>
+							</Slider.Control>
+						</Slider.Root>
+				`,
+			);
+
+			const thumbStyles = getComputedStyle(screen.getByTestId('thumb'));
+			expect(thumbStyles.getPropertyValue('left')).toBe('50px');
+
+			await user.click(screen.getByRole('button', { name: 'max' }));
+			expect(thumbStyles.getPropertyValue('left')).toBe('100px');
+
+			await user.click(screen.getByRole('button', { name: 'min' }));
+			expect(thumbStyles.getPropertyValue('left')).toBe('0px');
+		});
+	});
+
+	describe('server-side rendering', () => {
+		// PENDING(ssr-harness): needs a renderToString/hydrate helper in tests/utils.
+		// oxlint-disable-next-line vitest/no-disabled-tests
+		it.skip('single thumb', () => {});
+
+		// PENDING(ssr-harness): needs a renderToString/hydrate helper in tests/utils.
+		// oxlint-disable-next-line vitest/no-disabled-tests
+		it.skip('renders the inline pre-hydration script for edge-aligned thumbs', () => {});
+
+		// PENDING(ssr-harness): needs a renderToString/hydrate helper in tests/utils.
+		// oxlint-disable-next-line vitest/no-disabled-tests
+		it.skip('renders a single pre-hydration script with the last thumb', () => {});
+
+		// PENDING(ssr-harness): needs a renderToString/hydrate helper in tests/utils.
+		// oxlint-disable-next-line vitest/no-disabled-tests
+		it.skip('multiple thumbs', () => {});
+	});
+});

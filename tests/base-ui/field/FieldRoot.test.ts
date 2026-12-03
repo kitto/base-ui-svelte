@@ -4,7 +4,8 @@
 // Not ported (React-only, `React.Activity`): "preserves label association without looping when a
 // control is unmounted and remounted", "preserves a non-native label association when a control is
 // unmounted and remounted", "keeps an explicit control id while the subtree is hidden", "keeps the
-// group label suppressed while its subtree is hidden".
+// group label suppressed while its subtree is hidden". Also "captures the baseline only once in
+// StrictMode" (React-only, `StrictMode`).
 import { vi, expect, describe, it } from 'vitest';
 import { Field, type FieldValidityState } from '../../../src/index.js';
 import {
@@ -808,8 +809,7 @@ describe('<Field.Root />', () => {
 			expect(control).toHaveAttribute('aria-invalid', 'true');
 		});
 
-		// PENDING(number-field), PENDING(select), PENDING(slider): needs those modules
-		// at 1.9 with Field integration.
+		// PENDING(select): needs Select at 1.9 with Field integration.
 		// oxlint-disable-next-line vitest/no-disabled-tests
 		it.skip('receives all form values as the 2nd argument', async () => {
 			const validateSpy = vi.fn();
@@ -945,7 +945,7 @@ describe('<Field.Root />', () => {
 			expect(onSubmit).toHaveBeenCalledTimes(2);
 		});
 
-		// PENDING(select), PENDING(slider): needs Select and Slider at 1.9 with Field integration.
+		// PENDING(select): needs Select at 1.9 with Field integration.
 		// oxlint-disable-next-line vitest/no-disabled-tests
 		it.skip('submits the replacement control value when swapping field-aware controls', async () => {
 			const handleSubmit = vi.fn();
@@ -1123,9 +1123,7 @@ describe('<Field.Root />', () => {
 			expect(screen.getByTestId('default-error')).toHaveTextContent('Email is already taken');
 		});
 
-		// PENDING(number-field): needs NumberField at 1.9 with Field integration.
-		// oxlint-disable-next-line vitest/no-disabled-tests
-		it.skip('updates field-aware control name fallbacks when the name changes', async () => {
+		it('updates field-aware control name fallbacks when the name changes', async () => {
 			const handleSubmit = vi.fn();
 
 			await render(
@@ -2422,9 +2420,30 @@ describe('<Field.Root />', () => {
 				expect(description).not.toHaveAttribute('data-dirty');
 			});
 
-			// PENDING(number-field): the NumberField snapshot does not register with Field yet.
-			// oxlint-disable-next-line vitest/no-disabled-tests
-			it.skip('should clear [data-dirty] when a null-valued control returns to its empty initial value', () => {});
+			it('should clear [data-dirty] when a null-valued control returns to its empty initial value', async () => {
+				await render(svelte`
+					<Field.Root data-testid="root">
+						<NumberField.Root>
+							<NumberField.Input data-testid="control" />
+						</NumberField.Root>
+					</Field.Root>
+				`);
+
+				const root = screen.getByTestId('root');
+				const control = screen.getByTestId('control');
+
+				expect(root).not.toHaveAttribute('data-dirty');
+
+				fireEvent.input(control, { target: { value: '5' } });
+				await waitFor(() => {
+					expect(root).toHaveAttribute('data-dirty', '');
+				});
+
+				fireEvent.input(control, { target: { value: '' } });
+				await waitFor(() => {
+					expect(root).not.toHaveAttribute('data-dirty');
+				});
+			});
 
 			// PENDING(select): the Select snapshot does not register with Field yet.
 			// oxlint-disable-next-line vitest/no-disabled-tests
@@ -2465,9 +2484,36 @@ describe('<Field.Root />', () => {
 		});
 
 		describe('control remount', () => {
-			// PENDING(number-field): the NumberField snapshot does not register with Field yet.
-			// oxlint-disable-next-line vitest/no-disabled-tests
-			it.skip('clears dirty after an empty text control returns to empty following a null-valued control', () => {});
+			it('clears dirty after an empty text control returns to empty following a null-valued control', async () => {
+				await render(svelte`
+					<script lang="ts">
+						let swapped = $state(false);
+					</script>
+					<div>
+						<Field.Root data-testid="root">
+							{#if swapped}
+								<Field.Control data-testid="control" defaultValue="" />
+							{:else}
+								<NumberField.Root>
+									<NumberField.Input />
+								</NumberField.Root>
+							{/if}
+						</Field.Root>
+						<button type="button" onclick={() => (swapped = true)}>swap</button>
+					</div>
+				`);
+				const root = screen.getByTestId('root');
+
+				fireEvent.click(screen.getByText('swap'));
+				const control = screen.getByTestId('control');
+				expect(root).not.toHaveAttribute('data-dirty');
+
+				fireEvent.input(control, { target: { value: 'x' } });
+				expect(root).toHaveAttribute('data-dirty', '');
+
+				fireEvent.input(control, { target: { value: '' } });
+				expect(root).not.toHaveAttribute('data-dirty');
+			});
 
 			it('keeps the original baseline when a controlled control remounts', async () => {
 				await render(svelte`
@@ -2534,10 +2580,6 @@ describe('<Field.Root />', () => {
 					expect(root).not.toHaveAttribute('data-dirty');
 				});
 			});
-
-			// PENDING(number-field): the NumberField snapshot does not register with Field yet.
-			// oxlint-disable-next-line vitest/no-disabled-tests
-			it.skip('captures the baseline only once in StrictMode', () => {});
 		});
 
 		describe('filled', () => {

@@ -166,15 +166,15 @@
 			"baseUi": "packages/react/src/number-field",
 			"ours": "src/number-field",
 			"group": "first-20",
-			"status": "snapshot",
-			"baseUiVersion": null
+			"status": "hardening",
+			"baseUiVersion": "1.9.0"
 		},
 		"otp-field": {
 			"baseUi": "packages/react/src/otp-field",
 			"ours": "src/otp-field",
 			"group": "second-20",
-			"status": "snapshot",
-			"baseUiVersion": null
+			"status": "hardening",
+			"baseUiVersion": "1.9.0"
 		},
 		"popover": {
 			"baseUi": "packages/react/src/popover",
@@ -236,8 +236,8 @@
 			"baseUi": "packages/react/src/slider",
 			"ours": "src/slider",
 			"group": "first-20",
-			"status": "snapshot",
-			"baseUiVersion": null
+			"status": "hardening",
+			"baseUiVersion": "1.9.0"
 		},
 		"switch": {
 			"baseUi": "packages/react/src/switch",
@@ -278,8 +278,8 @@
 			"baseUi": "packages/react/src/toolbar",
 			"ours": "src/toolbar",
 			"group": "second-20",
-			"status": "snapshot",
-			"baseUiVersion": null
+			"status": "hardening",
+			"baseUiVersion": "1.9.0"
 		},
 		"tooltip": {
 			"baseUi": "packages/react/src/tooltip",

@@ -4,6 +4,7 @@ import { afterEach, expect, vi } from 'vitest';
 import { toHaveNoViolations } from './tests/utils/axe.js';
 import { toBeInaccessible } from './tests/utils/matchers.js';
 import { resetAnimationFrameScheduler } from './src/base/utils/useAnimationFrame.js';
+import { reset as resetLoggedMessages } from './src/base/utils/createLogOnce.js';
 
 expect.extend({ toHaveNoViolations, toBeInaccessible });
 
@@ -42,6 +43,8 @@ afterEach(async () => {
 	vi.resetAllMocks();
 	globalThis.BASE_UI_ANIMATIONS_DISABLED = true;
 	resetAnimationFrameScheduler();
+	// As Base UI's test setup: each test sees its own once-only warnings and errors.
+	resetLoggedMessages();
 	if (unexpectedConsoleCalls.length > 0) {
 		const calls = unexpectedConsoleCalls.splice(0);
 		throw new Error(`Unexpected console output:\n${calls.join('\n')}`);

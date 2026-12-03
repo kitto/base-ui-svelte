@@ -1,5 +1,4 @@
 // Svelte port of packages/react/src/toolbar/root/ToolbarRootContext.ts @ v1.9.0
-// PORT: `Toolbar.Root` is not ported yet, so nothing sets this context and Menu reads `undefined`.
 import { getContext, setContext } from 'svelte';
 import type { Orientation } from '../../internals/types.js';
 
