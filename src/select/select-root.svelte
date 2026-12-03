@@ -633,8 +633,9 @@
 />
 {#if hiddenInputValues}
 	<!-- PORT: React keys these by the serialized value and only warns on a duplicate. A keyed
-	     each block throws on one, and two values can serialize alike, so these are not keyed. -->
-	{#each hiddenInputValues as hiddenValue}
+	     each block throws on one, and two values can serialize alike, so these are keyed by
+	     position. -->
+	{#each hiddenInputValues as hiddenValue, index (index)}
 		<input type="hidden" {form} {name} value={hiddenValue} {disabled} />
 	{/each}
 {/if}
