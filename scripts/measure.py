@@ -36,6 +36,12 @@ def react_lines(d):
     return total
 
 
+# Svelte files that port a React file without naming it in their header, because they replace it
+# rather than translate it line by line.
+COUNTERPARTS = {
+    'src/internal/render-element.svelte': ['internals/useRenderElement.tsx'],
+}
+
 ported = defaultdict(lambda: [set(), 0])
 for root, _, files in os.walk(os.path.join(ROOT, 'src')):
     for f in files:
@@ -43,7 +49,9 @@ for root, _, files in os.walk(os.path.join(ROOT, 'src')):
             continue
         path = os.path.join(root, f)
         text = open(path, encoding='utf-8').read()
-        sources = re.findall(r'packages/react/src/([\w\-/.]+\.tsx?)', text[:600])
+        sources = COUNTERPARTS.get(os.path.relpath(path, ROOT)) or re.findall(
+            r'packages/react/src/([\w\-/.]+\.tsx?)', text[:600]
+        )
         if not sources:
             # A ported module's `types.ts` holds the prop and state types that Base UI keeps inside
             # its part files, so it counts toward that module with no React file of its own.
