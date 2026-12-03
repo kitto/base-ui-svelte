@@ -54,4 +54,32 @@ describe('relayNestedPopupEvents', () => {
 			popup.remove();
 		}
 	});
+
+	it('hands an event to the nearest popup first, though portaled popups are DOM siblings', () => {
+		const root = document.createElement('div');
+		root.innerHTML =
+			'<div id="outer"><button aria-controls="middle">Open</button></div>' +
+			'<div id="middle"><div id="middle-list"><button aria-controls="inner">More</button></div></div>' +
+			'<div id="inner"><input id="deep" /></div>';
+		document.body.append(root);
+		const calls: string[] = [];
+		// The outer container registers first, as it mounts first.
+		const cleanups = ['outer', 'middle-list'].map((id) =>
+			relayNestedPopupEvents(['keydown'], () => ({
+				keydown: (event) => {
+					calls.push(id);
+					if (id === 'middle-list') event.stopPropagation();
+				},
+			}))(document.getElementById(id)!),
+		);
+		try {
+			document
+				.getElementById('deep')!
+				.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+			expect(calls).toEqual(['middle-list']);
+		} finally {
+			cleanups.forEach((cleanup) => cleanup?.());
+			root.remove();
+		}
+	});
 });
