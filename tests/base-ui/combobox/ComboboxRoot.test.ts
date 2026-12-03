@@ -1545,16 +1545,15 @@ describe('<Combobox.Root />', () => {
 				expect(cherryOption).toHaveAttribute('data-selected', '');
 			});
 
-			// DIVERGENCE: `open` is bindable, so the change is written back to the unbound prop and the
-			// popup takes it. Base UI keeps the prop until the parent updates it.
-			// oxlint-disable-next-line vitest/no-disabled-tests
-			it.skip('should not auto-close popup when open state is controlled', async () => {
+			// DIVERGENCE: `open` is bindable, so an unbound prop takes the root's own change. A function
+			// binding whose setter does nothing keeps the parent's value, as Base UI keeps a controlled prop.
+			it('should not auto-close popup when open state is controlled', async () => {
 				const items = ['apple', 'banana', 'cherry'];
 
 				const { user } = await render(
 					svelte`
           	<script lang="ts"> let { items } = $props(); </script>
-          	<Combobox.Root items={items} open>
+          	<Combobox.Root items={items} bind:open={() => true, () => {}}>
           		<Combobox.Input data-testid="input" />
           		<Combobox.Trigger data-testid="trigger">Open</Combobox.Trigger>
           		<Combobox.Portal>
@@ -2349,14 +2348,13 @@ describe('<Combobox.Root />', () => {
 				},
 			);
 
-			// DIVERGENCE: `open` is bindable, so the change is written back to the unbound prop and the
-			// popup takes it. Base UI keeps the prop until the parent updates it.
-			// oxlint-disable-next-line vitest/no-disabled-tests
-			it.skip('does not navigate kept-mounted items while controlled closed', async () => {
+			// DIVERGENCE: `open` is bindable, so an unbound prop takes the root's own change. A function
+			// binding whose setter does nothing keeps the parent's value, as Base UI keeps a controlled prop.
+			it('does not navigate kept-mounted items while controlled closed', async () => {
 				const { user } = await render(
 					svelte`
           	<script lang="ts"> let { ActiveIndexProbe } = $props(); </script>
-          	<Combobox.Root items={['apple', 'banana']} open={false} autoHighlight>
+          	<Combobox.Root items={['apple', 'banana']} bind:open={() => false, () => {}} autoHighlight>
           		<Combobox.Input data-testid="input" />
           		<ActiveIndexProbe />
           		<Combobox.Portal keepMounted>
@@ -6717,13 +6715,12 @@ describe('<Combobox.Root />', () => {
 			expect(onInputValueChange).not.toHaveBeenCalled();
 		});
 
-		// DIVERGENCE: `open` is bindable, so the change is written back to the unbound prop and the
-		// popup takes it. Base UI keeps the prop until the parent updates it.
-		// oxlint-disable-next-line vitest/no-disabled-tests
-		it.skip('unfreezes filtering when a controlled open ignores the close request (multiple, input outside popup)', async () => {
+		// DIVERGENCE: `open` is bindable, so an unbound prop takes the root's own change. A function
+		// binding whose setter does nothing keeps the parent's value, as Base UI keeps a controlled prop.
+		it('unfreezes filtering when a controlled open ignores the close request (multiple, input outside popup)', async () => {
 			const { user } = await render(
 				svelte`
-        	<Combobox.Root multiple items={['apple', 'apricot', 'banana']} open onOpenChange={() => {}}>
+        	<Combobox.Root multiple items={['apple', 'apricot', 'banana']} bind:open={() => true, () => {}} onOpenChange={() => {}}>
         		<Combobox.Input data-testid="input" />
         		<Combobox.Portal>
         			<Combobox.Positioner>
@@ -9475,6 +9472,9 @@ describe('<Combobox.Root />', () => {
 
 			// DIVERGENCE: `open` is bindable, so the change is written back to the unbound prop and the
 			// popup takes it. Base UI keeps the prop until the parent updates it.
+			// TODO(needs-human): with the parent's value held through a function binding whose setter
+			// does nothing, the option is still highlighted after the controlled open, so the typed
+			// request is not discarded here. Not yet traced.
 			// oxlint-disable-next-line vitest/no-disabled-tests
 			it.skip('discards the request when a rejected typed open is followed by a controlled open', async () => {
 				const { user, setProps } = await render(AsyncCombobox, {
@@ -9568,6 +9568,9 @@ describe('<Combobox.Root />', () => {
 
 			// DIVERGENCE: `open` is bindable, so the change is written back to the unbound prop and the
 			// popup takes it. Base UI keeps the prop until the parent updates it.
+			// TODO(needs-human): with the parent's value held through a function binding whose setter
+			// does nothing, the option is still highlighted after the controlled open, so the typed
+			// request is not discarded here. Not yet traced.
 			// oxlint-disable-next-line vitest/no-disabled-tests
 			it.skip('discards the request when an ignored typed open is followed by another open', async () => {
 				const onOpenChange = vi.fn();
@@ -10859,14 +10862,13 @@ describe('<Combobox.Root />', () => {
 	});
 
 	describe('prop: open', () => {
-		// DIVERGENCE: `open` is bindable, so the change is written back to the unbound prop and the
-		// popup takes it. Base UI keeps the prop until the parent updates it.
-		// oxlint-disable-next-line vitest/no-disabled-tests
-		it.skip('controls the open state', async () => {
+		// DIVERGENCE: `open` is bindable, so an unbound prop takes the root's own change. A function
+		// binding whose setter does nothing keeps the parent's value, as Base UI keeps a controlled prop.
+		it('controls the open state', async () => {
 			const { setProps, user } = await render(
 				svelte`
         	<script lang="ts">let { open } = $props();</script>
-        	<Combobox.Root {open}>
+        	<Combobox.Root bind:open={() => open, () => {}}>
         		<Combobox.Input />
         		<Combobox.Trigger>Open</Combobox.Trigger>
         		<Combobox.Portal>
@@ -10939,17 +10941,16 @@ describe('<Combobox.Root />', () => {
 			});
 		});
 
-		// DIVERGENCE: `open` is bindable, so the change is written back to the unbound prop and the
-		// popup takes it. Base UI keeps the prop until the parent updates it.
-		// oxlint-disable-next-line vitest/no-disabled-tests
-		it.skip('releases filtering when a controlled popup ignores a close request', async () => {
+		// DIVERGENCE: `open` is bindable, so an unbound prop takes the root's own change. A function
+		// binding whose setter does nothing keeps the parent's value, as Base UI keeps a controlled prop.
+		it('releases filtering when a controlled popup ignores a close request', async () => {
 			const items = ['Apple', 'Apricot', 'Banana', 'Grape', 'Orange'];
 			const onOpenChange = vi.fn();
 
 			const { user } = await render(
 				svelte`
         	<script lang="ts"> let { items, onOpenChange } = $props(); </script>
-        	<Combobox.Root items={items} open onOpenChange={onOpenChange}>
+        	<Combobox.Root items={items} bind:open={() => true, () => {}} onOpenChange={onOpenChange}>
         		<Combobox.Trigger>Open</Combobox.Trigger>
         		<Combobox.Portal>
         			<Combobox.Positioner>

@@ -103,10 +103,9 @@ describe('<Menu.RadioItemIndicator />', () => {
 		},
 	);
 
-	// DIVERGENCE: `open` is bindable, so the change is written back to the unbound prop and the
-	// popup takes it. Base UI keeps the prop until the parent updates it.
-	// oxlint-disable-next-line vitest/no-disabled-tests
-	it.skip('should remove the indicator when the animation finishes', async () => {
+	// DIVERGENCE: `open` is bindable, so an unbound prop takes the root's own change. A function
+	// binding whose setter does nothing keeps the parent's value, as Base UI keeps a controlled prop.
+	it.skipIf(isJSDOM)('should remove the indicator when the animation finishes', async () => {
 		globalThis.BASE_UI_ANIMATIONS_DISABLED = false;
 
 		let animationFinished = false;
@@ -123,7 +122,7 @@ describe('<Menu.RadioItemIndicator />', () => {
 				<div>
 					{@html css}
 					<button onclick={() => (value = 'b')}>Close</button>
-					<Menu.Root open modal={false}>
+					<Menu.Root bind:open={() => true, () => {}} modal={false}>
 						<Menu.Portal>
 							<Menu.Positioner>
 								<Menu.Popup>

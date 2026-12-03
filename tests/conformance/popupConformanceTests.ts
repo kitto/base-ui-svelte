@@ -99,11 +99,19 @@ export function popupConformanceTests(config: PopupTestConfig) {
 				expect(getPopup()).toBe(null);
 			});
 
-			// DIVERGENCE: `open` is bindable, so the change is written back to the unbound prop and the
-			// popup takes it. Base UI keeps the prop until the parent updates it.
-			// oxlint-disable-next-line vitest/no-disabled-tests
-			it.skip('is ignored when `open={true}` is passed, so Escape cannot close', async () => {
-				const { user } = await renderPrepared({ root: { defaultOpen: true, open: true } });
+			// DIVERGENCE: `open` is bindable, so an unbound prop takes the root's own change. An
+			// accessor whose setter does nothing binds it the way `bind:open={() => true, () => {}}`
+			// does, so the parent's value holds, as Base UI keeps a controlled prop.
+			it('is ignored when `open={true}` is passed, so Escape cannot close', async () => {
+				const { user } = await renderPrepared({
+					root: {
+						defaultOpen: true,
+						get open() {
+							return true;
+						},
+						set open(_next: boolean) {},
+					},
+				});
 				expect(getPopup()).toBeVisible();
 
 				await user.keyboard('[Escape]');

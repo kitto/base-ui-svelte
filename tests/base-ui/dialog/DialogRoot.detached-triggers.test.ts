@@ -1464,10 +1464,9 @@ describe('<Dialog.Root />', () => {
 			expect(trigger).not.toHaveAttribute('aria-controls');
 		});
 
-		// DIVERGENCE: `open` is bindable, so the change is written back to the unbound prop and the
-		// popup takes it. Base UI keeps the prop until the parent updates it.
-		// oxlint-disable-next-line vitest/no-disabled-tests
-		it.skip('keeps the programmatic payload when a controlled dialog declines a close request', async () => {
+		// DIVERGENCE: `open` is bindable, so an unbound prop takes the root's own change. A function
+		// binding whose setter does nothing keeps the parent's value, as Base UI keeps a controlled prop.
+		it('keeps the programmatic payload when a controlled dialog declines a close request', async () => {
 			const dialog = Dialog.createHandle<string>();
 
 			const { setProps } = await render(
@@ -1482,7 +1481,7 @@ describe('<Dialog.Root />', () => {
 						{/if}
 						<Dialog.Root
 							handle={dialog}
-							{open}
+							bind:open={() => open, () => {}}
 							onOpenChange={(nextOpen: boolean) => {
 								// Accept opens, but keep the dialog open on close requests.
 								if (nextOpen) {
