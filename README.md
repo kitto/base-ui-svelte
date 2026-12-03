@@ -38,8 +38,9 @@ MIT. See [LICENSE](./LICENSE).
 `version` in `package.json`, merge, then push the matching tag (`git tag v0.1.0 && git push origin
 v0.1.0`). The tag has to be on `main`; the workflow refuses one that isn't.
 
-Only a version above the current `latest` becomes `latest`. A prerelease (`0.2.0-rc.1`) is published
-under `next` and a lower version (a backport) under `backport`, and publishes run one at a time.
+Tags only move forward: a version above the current `latest` becomes `latest`, a prerelease
+(`0.2.0-rc.1`) above the current `next` becomes `next`, and anything lower (a backport) goes out as
+`backport`. Publishes run one at a time, and one stops if npm can't say what the tags are now.
 
 It needs an `NPM_TOKEN` repository secret: a granular access token with read and write on the
 `@mattpilott` scope and **Bypass two-factor authentication** ticked, because the workflow can't
