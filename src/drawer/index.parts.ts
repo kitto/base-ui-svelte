@@ -11,7 +11,7 @@ export { default as Provider } from './drawer-provider.svelte';
 export { default as Root } from './drawer-root.svelte';
 export { default as SwipeArea } from './drawer-swipe-area.svelte';
 export { default as Title } from '../dialog/dialog-title.svelte';
-export { default as Trigger } from '../dialog/dialog-trigger.svelte';
+export { default as Trigger } from './drawer-trigger.js';
 export { default as Viewport } from './drawer-viewport.svelte';
 export { default as VirtualKeyboardProvider } from './drawer-virtual-keyboard-provider.svelte';
 export {
