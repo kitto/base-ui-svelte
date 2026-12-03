@@ -2639,6 +2639,35 @@ describe('<Field.Root />', () => {
 			unmount();
 			expect(actionsRef.current).toBe(null);
 		});
+
+		// Svelte: a keyed swap with an outro mounts the new Field before the old one's cleanup runs.
+		// jsdom runs no outro, so the swap is never concurrent there.
+		it.skipIf(isJSDOM)('keeps the actions of a keyed replacement in a shared ref', async () => {
+			const actionsRef: { current: { validate: () => void } | null } = { current: null };
+			const { user } = await render(
+				svelte`
+					<script lang="ts">
+						import { fade } from 'svelte/transition';
+						let { actionsRef } = $props();
+						let version = $state(0);
+					</script>
+					{#key version}
+						<div out:fade={{ duration: 100 }}>
+							<Field.Root {actionsRef}>
+								<Field.Control data-testid="control" />
+							</Field.Root>
+						</div>
+					{/key}
+					<button type="button" onclick={() => (version += 1)}>Replace</button>
+				`,
+				{ props: { actionsRef } },
+			);
+
+			await user.click(screen.getByRole('button', { name: 'Replace' }));
+			await waitFor(() => expect(screen.getAllByTestId('control')).toHaveLength(1));
+
+			expect(actionsRef.current).not.toBe(null);
+		});
 	});
 });
 

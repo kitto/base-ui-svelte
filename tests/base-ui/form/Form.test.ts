@@ -8,6 +8,7 @@ import {
 	describeConformance,
 	fireEvent,
 	flushMicrotasks,
+	isJSDOM,
 	screen,
 	svelte,
 	waitFor,
@@ -76,6 +77,45 @@ describe('<Form />', () => {
 			select.mockRestore();
 		}
 	});
+
+	// Svelte: a keyed `{#key}` swap with an outro mounts the new Field before the old one is torn down, so the old
+	// registration's cleanup must not remove the entry the new one wrote under the same control id.
+	// jsdom runs no outro, so the swap is never concurrent there.
+	it.skipIf(isJSDOM)(
+		'keeps a keyed replacement field registered when its control keeps the same id',
+		async () => {
+			const onFormSubmit = vi.fn();
+
+			const { user } = await render(
+				svelte`
+				<script lang="ts">
+					let { onFormSubmit } = $props();
+					import { fade } from 'svelte/transition';
+					let version = $state(0);
+				</script>
+				<Form {onFormSubmit}>
+					{#key version}
+						<div out:fade={{ duration: 100 }}>
+							<Field.Root name="username">
+								<Field.Control id="username" defaultValue="alice" />
+							</Field.Root>
+						</div>
+					{/key}
+					<button type="button" onclick={() => (version += 1)}>Replace</button>
+					<button type="submit">Submit</button>
+				</Form>
+			`,
+				{ props: { onFormSubmit } },
+			);
+
+			await user.click(screen.getByRole('button', { name: 'Replace' }));
+			await waitFor(() => expect(document.querySelectorAll('#username')).toHaveLength(1));
+			await user.click(screen.getByRole('button', { name: 'Submit' }));
+
+			expect(onFormSubmit).toHaveBeenCalledTimes(1);
+			expect(onFormSubmit.mock.calls[0][0]).toEqual({ username: 'alice' });
+		},
+	);
 
 	// PENDING(checkbox): needs Checkbox.Root at Base UI 1.9.
 	// oxlint-disable-next-line vitest/no-disabled-tests
