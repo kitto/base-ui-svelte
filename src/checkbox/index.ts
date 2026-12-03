@@ -1,9 +1,13 @@
-import Root from './checkbox-root.svelte';
-import Indicator from './checkbox-indicator.svelte';
+export * as Checkbox from './index.parts.js';
 
-export const Checkbox = {
-	Root,
-	Indicator,
-};
+export type {
+	CheckboxRootProps,
+	CheckboxRootState,
+	CheckboxRootChangeEventDetails,
+	CheckboxRootChangeEventReason,
+	CheckboxIndicatorProps,
+	CheckboxIndicatorState,
+} from './types.js';
 
-export type { CheckboxRootProps, CheckboxIndicatorProps, CheckboxContext } from './types.js';
+export * as CheckboxRootDataAttributes from '../base/react/checkbox/root/CheckboxRootDataAttributes.js';
+export * as CheckboxIndicatorDataAttributes from '../base/react/checkbox/indicator/CheckboxIndicatorDataAttributes.js';

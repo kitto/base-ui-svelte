@@ -6,6 +6,38 @@
 import { untrack } from 'svelte';
 import { AnimationFrame } from '../../utils/useAnimationFrame.js';
 
+/**
+ * Svelte: React's `setState` inside a frame callback is a default-priority update, which React
+ * renders in a later task, after the browser has styled that frame. A Svelte state write flushes
+ * in a microtask inside the frame callback, before style is computed, so an element that mounted
+ * since the last frame would lose `data-starting-style` before it was ever styled and no enter
+ * transition would run. Writing in a task posted from the frame callback restores React's order.
+ */
+function afterNextFrame(callback: () => void): () => void {
+	let channel: MessageChannel | null = null;
+	const frame = AnimationFrame.request(() => {
+		if (typeof MessageChannel === 'undefined') {
+			callback();
+			return;
+		}
+		channel = new MessageChannel();
+		channel.port1.onmessage = () => {
+			channel?.port1.close();
+			channel = null;
+			callback();
+		};
+		channel.port2.postMessage(null);
+	});
+	return () => {
+		AnimationFrame.cancel(frame);
+		if (channel) {
+			channel.port1.onmessage = null;
+			channel.port1.close();
+			channel = null;
+		}
+	};
+}
+
 export type TransitionStatus = 'starting' | 'ending' | 'idle' | undefined;
 
 export interface TransitionStatusResult {
@@ -64,10 +96,9 @@ export function useTransitionStatus(
 		if (!open || enableIdleState || transitionStatus === undefined) {
 			return undefined;
 		}
-		const frame = AnimationFrame.request(() => {
+		return afterNextFrame(() => {
 			transitionStatus = undefined;
 		});
-		return () => AnimationFrame.cancel(frame);
 	});
 
 	$effect.pre(() => {
@@ -76,10 +107,9 @@ export function useTransitionStatus(
 		if (open && mounted && untrack(() => transitionStatus) !== 'idle') {
 			transitionStatus = 'starting';
 		}
-		const frame = AnimationFrame.request(() => {
+		return afterNextFrame(() => {
 			transitionStatus = 'idle';
 		});
-		return () => AnimationFrame.cancel(frame);
 	});
 
 	return {

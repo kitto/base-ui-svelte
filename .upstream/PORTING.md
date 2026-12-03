@@ -157,3 +157,12 @@ A snippet that draws a component can spread everything, `children` included:
   cleanup semantics), because Svelte can attach a replacement element before it detaches the old.
 - `ReactDOM.flushSync` is Svelte's `flushSync`. React's synthetic `click` has no `pointerType`, so
   code that reads the type uses the one recorded on `pointerdown`.
+
+### State writes from animation frames
+
+React renders a `setState` made inside a `requestAnimationFrame` callback in a later task, after the
+browser has styled that frame. A Svelte state write flushes before the frame is styled. When the
+port must clear a mount-time attribute (such as `data-starting-style`) on the next frame, write the
+state from a task posted inside the frame callback (`afterNextFrame` in `useTransitionStatus`), or an
+element that mounted since the last frame is never styled with the attribute and its CSS
+transition does not run.

@@ -34,3 +34,21 @@ The API parity script reads this file.
 ## Form
 
 - `onSubmit` is the DOM `onsubmit` prop and `noValidate` is `novalidate`. Svelte's event and attribute names. `onFormSubmit` keeps Base UI's name and signature.
+
+## Checkbox
+
+- `Checkbox.Root` `checked` is bindable (PORTING.md). On change the new value is also written to the prop unless `onCheckedChange` cancels it; Base UI leaves the prop to the parent. A grouped parent checkbox does not write back.
+- `Checkbox.Root` `children` snippet receives the root state. Kept for base-ui-svelte compatibility; Base UI's children take no arguments.
+
+## CheckboxGroup
+
+- `CheckboxGroup` `value` is bindable (PORTING.md). On change the new value is also written to the prop unless `onValueChange` cancels it; Base UI leaves the prop to the parent.
+
+## Radio
+
+- `Radio.Root` `children` snippet receives the root state. Kept for base-ui-svelte compatibility; Base UI's children take no arguments.
+- `Radio.Root` and `RadioGroup` `inputRef` is a bindable element, not a React ref. Swapping an object ref for another, or a callback ref for another, has no counterpart: the binding always holds the current input, and it is `null` once that input unmounts.
+
+## RadioGroup
+
+- `RadioGroup` `value` is bindable (PORTING.md). On change the new value is also written to the prop unless `onValueChange` cancels it; Base UI leaves the prop to the parent. A parent that passes `value` without binding it and then removes the checked radio sees the group keep the written value, so Base UI's "tab stop moves to the checked radio when the highlighted radio is removed" case differs.

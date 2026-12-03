@@ -120,9 +120,7 @@ describe('<Field.Root />', () => {
 		},
 	);
 
-	// PENDING(checkbox): needs Checkbox and CheckboxGroup at 1.9 with Field integration.
-	// oxlint-disable-next-line vitest/no-disabled-tests
-	it.skip('re-associates the label when a CheckboxGroup is replaced by another control', async () => {
+	it('re-associates the label when a CheckboxGroup is replaced by another control', async () => {
 		const { setProps } = await renderNonStrict(
 			svelte`
 				<script lang="ts">let { multi } = $props();</script>
@@ -215,8 +213,8 @@ describe('<Field.Root />', () => {
 		expect(screen.getByTestId('trigger')).not.toHaveAttribute('aria-labelledby');
 	});
 
-	// PENDING(ssr-harness): needs a renderToString/hydrate helper in tests/utils. PENDING(select),
-	// PENDING(checkbox): needs Select and Checkbox at 1.9 with Field integration.
+	// PENDING(ssr-harness): needs a renderToString/hydrate helper in tests/utils. PENDING(select):
+	// needs Select at 1.9 with Field integration.
 	// oxlint-disable-next-line vitest/no-disabled-tests
 	it.skip('keeps `aria-labelledby` valid when toggling from Checkbox.Root to Select.Root after hydration', async () => {
 		const { hydrate } = renderToString(svelte`
@@ -810,8 +808,8 @@ describe('<Field.Root />', () => {
 			expect(control).toHaveAttribute('aria-invalid', 'true');
 		});
 
-		// PENDING(checkbox), PENDING(number-field), PENDING(radio), PENDING(select), PENDING(slider),
-		// PENDING(switch): needs those modules at 1.9 with Field integration.
+		// PENDING(number-field), PENDING(select), PENDING(slider), PENDING(switch): needs those modules
+		// at 1.9 with Field integration.
 		// oxlint-disable-next-line vitest/no-disabled-tests
 		it.skip('receives all form values as the 2nd argument', async () => {
 			const validateSpy = vi.fn();
@@ -996,9 +994,7 @@ describe('<Field.Root />', () => {
 			expect(handleSubmit.mock.lastCall?.[0]).toEqual({ value: 12 });
 		});
 
-		// PENDING(checkbox): needs Checkbox and CheckboxGroup at 1.9 with Field integration.
-		// oxlint-disable-next-line vitest/no-disabled-tests
-		it.skip('excludes registration-gated controls from onFormSubmit when their field name is removed', async () => {
+		it('excludes registration-gated controls from onFormSubmit when their field name is removed', async () => {
 			const handleSubmit = vi.fn();
 
 			await render(
@@ -1685,13 +1681,75 @@ describe('<Field.Root />', () => {
 			expect(screen.queryByText('error')).not.toBe(null);
 		});
 
-		// PENDING(checkbox): needs Checkbox.Root at Base UI 1.9.
-		// oxlint-disable-next-line vitest/no-disabled-tests
-		it.skip('should debounce validation for field-aware controls', () => {});
+		it('should debounce validation for field-aware controls', async () => {
+			const validate = vi.fn((value: unknown) => (value ? 'error' : null));
 
-		// PENDING(radio): needs Radio.Root and RadioGroup at Base UI 1.9.
-		// oxlint-disable-next-line vitest/no-disabled-tests
-		it.skip('should debounce validation for radio groups', () => {});
+			await renderFakeTimers(
+				svelte`
+					<script lang="ts">let { validate } = $props();</script>
+					<Field.Root validationDebounceTime={100} validationMode="onChange" {validate}>
+						<Checkbox.Root />
+						<Field.Error />
+					</Field.Root>
+				`,
+				{ props: { validate } },
+			);
+
+			const control = screen.getByRole('checkbox');
+
+			fireEvent.click(control);
+
+			expect(validate).not.toHaveBeenCalled();
+			expect(control).not.toHaveAttribute('aria-invalid');
+
+			await clock.tick(99);
+
+			expect(validate).not.toHaveBeenCalled();
+			expect(control).not.toHaveAttribute('aria-invalid');
+
+			await clock.tick(1);
+
+			expect(validate).toHaveBeenCalledTimes(1);
+			expect(control).toHaveAttribute('aria-invalid', 'true');
+			expect(screen.queryByText('error')).not.toBe(null);
+		});
+
+		it('should debounce validation for radio groups', async () => {
+			const validate = vi.fn((value: unknown) => (value === 'b' ? 'error' : null));
+
+			await renderFakeTimers(
+				svelte`
+					<script lang="ts">let { validate } = $props();</script>
+					<Field.Root validationDebounceTime={100} validationMode="onChange" {validate}>
+						<RadioGroup>
+							<Radio.Root value="a" data-testid="item-a" />
+							<Radio.Root value="b" data-testid="item-b" />
+						</RadioGroup>
+						<Field.Error />
+					</Field.Root>
+				`,
+				{ props: { validate } },
+			);
+
+			const control = screen.getByRole('radiogroup');
+
+			fireEvent.click(screen.getByTestId('item-b'));
+
+			expect(validate).not.toHaveBeenCalled();
+			expect(control).not.toHaveAttribute('aria-invalid');
+
+			await clock.tick(99);
+
+			expect(validate).not.toHaveBeenCalled();
+			expect(control).not.toHaveAttribute('aria-invalid');
+
+			await clock.tick(1);
+
+			expect(validate).toHaveBeenCalledTimes(1);
+			expect(validate.mock.lastCall?.[0]).toBe('b');
+			expect(control).toHaveAttribute('aria-invalid', 'true');
+			expect(screen.queryByText('error')).not.toBe(null);
+		});
 
 		it('drops a pending debounced validation when the control unmounts', async () => {
 			const validate = vi.fn(() => 'error');
@@ -2151,9 +2209,48 @@ describe('<Field.Root />', () => {
 			expect(control.validationMessage).toBe('');
 		});
 
-		// PENDING(radio): needs Radio.Root and RadioGroup at Base UI 1.9.
-		// oxlint-disable-next-line vitest/no-disabled-tests
-		it.skip('keeps a message set outside the field on another input of the same field', () => {});
+		it('keeps a message set outside the field on another input of the same field', async () => {
+			const handleValidity = vi.fn();
+
+			await render(
+				svelte`
+					<script lang="ts">
+						let { handleValidity } = $props();
+						const actionsRef: { current: { validate: () => void } | null } = { current: null };
+					</script>
+					<div>
+						<Field.Root
+							{actionsRef}
+							validationMode="onBlur"
+							validate={(value) => (value === 'cats' ? 'custom error' : null)}
+						>
+							<RadioGroup defaultValue="cats">
+								<Radio.Root value="cats" data-testid="cats" />
+								<Radio.Root value="dogs" data-testid="dogs" />
+							</RadioGroup>
+							<Field.Validity>
+								{#snippet children(validity)}{handleValidity(validity)}{/snippet}
+							</Field.Validity>
+						</Field.Root>
+						<button type="button" onclick={() => actionsRef.current?.validate()}>validate</button>
+					</div>
+				`,
+				{ props: { handleValidity } },
+			);
+
+			const [cats, dogs] = document.querySelectorAll<HTMLInputElement>('input[type="radio"]');
+
+			fireEvent.click(screen.getByText('validate'));
+			expect(cats.validationMessage).toBe('custom error');
+
+			dogs.setCustomValidity('external error');
+			fireEvent.click(screen.getByTestId('dogs'));
+
+			expect(cats.validationMessage).toBe('');
+			expect(dogs.validationMessage).toBe('external error');
+			expect(handleValidity.mock.lastCall?.[0].validity.customError).toBe(true);
+			expect(handleValidity.mock.lastCall?.[0].errors).toEqual(['external error']);
+		});
 
 		it.skipIf(isJSDOM)(
 			'ignores a message set outside the field on a control barred from validation',
@@ -2295,9 +2392,38 @@ describe('<Field.Root />', () => {
 			// oxlint-disable-next-line vitest/no-disabled-tests
 			it.skip('should clear [data-dirty] when a Select returns to its null initial value', () => {});
 
-			// PENDING(radio): needs Radio.Root and RadioGroup at Base UI 1.9.
-			// oxlint-disable-next-line vitest/no-disabled-tests
-			it.skip('keeps [data-dirty] on a RadioGroup when returning to the first picked value', () => {});
+			it('keeps [data-dirty] on a RadioGroup when returning to the first picked value', async () => {
+				await render(svelte`
+					<script lang="ts">
+						let value = $state<string | null>(null);
+					</script>
+					<div>
+						<Field.Root data-testid="root">
+							<RadioGroup {value} onValueChange={(next) => (value = next as string | null)}>
+								<Radio.Root value="a" />
+								<Radio.Root value="b" />
+							</RadioGroup>
+						</Field.Root>
+						<button type="button" onclick={() => (value = 'a')}>a</button>
+						<button type="button" onclick={() => (value = 'b')}>b</button>
+					</div>
+				`);
+				const root = screen.getByTestId('root');
+
+				expect(root).not.toHaveAttribute('data-dirty');
+
+				fireEvent.click(screen.getByText('a'));
+				await waitFor(() => {
+					expect(root).toHaveAttribute('data-dirty', '');
+				});
+
+				fireEvent.click(screen.getByText('b'));
+				fireEvent.click(screen.getByText('a'));
+
+				await waitFor(() => {
+					expect(root).toHaveAttribute('data-dirty', '');
+				});
+			});
 		});
 
 		describe('control remount', () => {

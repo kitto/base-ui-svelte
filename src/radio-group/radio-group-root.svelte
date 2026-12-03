@@ -1,81 +1,253 @@
-<script lang="ts">
-	import { setContext } from 'svelte';
-	import { useId } from '../internal/controllable.svelte.js';
-	import { RADIO_GROUP_CONTEXT } from '../internal/context-keys.js';
-	import { legacyMergeProps as mergeProps } from '../internal/legacy-merge-props.js';
-	import type { RadioEntry, RadioGroupContext, RadioGroupProps } from './types.js';
+<!--
+	Ported from mui/base-ui packages/react/src/radio-group/RadioGroup.tsx @ v1.9.0
+	Svelte: `inputRef` is a bindable element, so forwarding the representative input writes the
+	prop. React's merged-ref bookkeeping for a changing `inputRef` callback has no counterpart.
+-->
+<script lang="ts" generics="Value">
+	import { useControlled } from '../base/utils/useControlled.svelte.js';
+	import { contains } from '../base/utils/shadowDom.js';
+	import { useBaseUiId } from '../base/react/internals/useBaseUiId.js';
+	import { SHIFT } from '../base/react/internals/composite/composite.js';
+	import CompositeRoot from '../base/react/internals/composite/root/CompositeRoot.svelte';
+	import { useFieldRootContext } from '../base/react/internals/field-root-context/FieldRootContext.svelte.js';
+	import { useRegisterFieldControl } from '../base/react/internals/field-register-control/useRegisterFieldControl.svelte.js';
+	import { fieldValidityMapping } from '../base/react/internals/field-constants/constants.js';
+	import { isEligibleInput } from '../base/react/field/root/useFieldValidation.svelte.js';
+	import { useFieldsetRootContext } from '../base/react/fieldset/root/FieldsetRootContext.js';
+	import { useFormContext } from '../base/react/internals/form-context/FormContext.js';
+	import { useLabelableContext } from '../base/react/internals/labelable-provider/LabelableContext.js';
+	import { useValueChanged } from '../base/react/internals/useValueChanged.svelte.js';
+	import { setRadioGroupContext } from '../base/react/radio-group/RadioGroupContext.js';
+	import type { ModifierKey } from '../base/react/internals/composite/composite.js';
+	import type { RadioGroupChangeEventDetails, RadioGroupProps, RadioGroupState } from './types.js';
+
+	const MODIFIER_KEYS: ModifierKey[] = [SHIFT];
 
 	let {
-		value = $bindable(undefined),
-		defaultValue = '',
-		onValueChange,
-		disabled = false,
-		name,
-		required = false,
+		render,
 		class: className,
 		style,
-		id = useId('radio-group'),
+		ref = $bindable(null),
+		disabled: disabledProp,
+		readOnly,
+		required,
+		onValueChange: onValueChangeProp,
+		value: externalValue = $bindable(),
+		defaultValue,
+		form,
+		name: nameProp,
+		inputRef: inputRefProp = $bindable(),
+		id: idProp,
 		children,
-		...rest
-	}: RadioGroupProps = $props();
+		...elementProps
+	}: RadioGroupProps<Value> = $props();
 
-	let uncontrolled = $state<string | undefined>(undefined);
-	let radios = $state<RadioEntry[]>([]);
+	const uid = $props.id();
 
-	const isControlled = $derived(value !== undefined);
-	const currentValue = $derived(isControlled ? String(value) : (uncontrolled ?? defaultValue));
+	const field = useFieldRootContext();
+	const { setTouched: setFieldTouched, setFocused, validation, setDirty, setFilled } = field;
+	const labelable = useLabelableContext();
+	const { clearErrors, elementRef } = useFormContext();
+	const fieldsetContext = useFieldsetRootContext(true);
 
-	function setValue(next: string, event: Event): void {
-		if (isControlled) {
-			value = next;
-		} else {
-			uncontrolled = next;
+	const disabled = $derived(field.disabled || disabledProp);
+	const name = $derived(field.name ?? nameProp);
+	const id = $derived(useBaseUiId(idProp ?? undefined, uid));
+
+	const checkedValueState = useControlled<Value | undefined>({
+		controlled: () => externalValue,
+		default: () => defaultValue,
+		name: 'RadioGroup',
+		state: 'value',
+	});
+	const checkedValue = $derived(checkedValueState.value);
+	let touched = $state(false);
+
+	function setCheckedValue(value: Value, eventDetails: RadioGroupChangeEventDetails) {
+		onValueChangeProp?.(value, eventDetails);
+
+		if (eventDetails.isCanceled) {
+			return;
 		}
-		onValueChange?.(next, event);
+
+		checkedValueState.setValue(value);
+		// DIVERGENCE: `value` is bindable (PORTING.md), so a controlled group writes the new value
+		// back to the parent's binding.
+		if (externalValue !== undefined) {
+			externalValue = value;
+		}
 	}
 
-	function registerRadio(radioId: string, radioValue: string, element: HTMLElement): () => void {
-		queueMicrotask(() => {
-			if (radios.some((radio) => radio.id === radioId)) return;
-			radios.push({ id: radioId, value: radioValue, element });
-		});
+	const getInputControl = validation.getInputControl;
+	const controlRef = {
+		get current() {
+			return getInputControl();
+		},
+	};
+	const groupInputRef: { current: HTMLInputElement | null } = { current: null };
+	const firstEnabledInputRef: { current: HTMLInputElement | null } = { current: null };
+
+	// Only forwards the public `inputRef` and tracks the current representative for that forwarding.
+	// The registry (`validation.registeredInputs`) is authoritative for validation and form-value
+	// projection, so the group must not write `validation.inputRef`: a stale, unmounted radio left
+	// there would become the Field's fallback once the registry empties and keep blocking submission.
+	function setInputRef(hiddenInput: HTMLInputElement | null) {
+		if (groupInputRef.current === hiddenInput) {
+			return;
+		}
+
+		groupInputRef.current = hiddenInput;
+		inputRefProp = hiddenInput;
+	}
+
+	function registerInputRef(input: HTMLInputElement | null) {
+		if (!input) {
+			return undefined;
+		}
+
+		if (!input.disabled) {
+			if (!firstEnabledInputRef.current) {
+				firstEnabledInputRef.current = input;
+			}
+
+			const currentInput = groupInputRef.current;
+			if (input.checked || currentInput == null || currentInput.disabled) {
+				setInputRef(input);
+			}
+		}
+
+		// Detach when this input unmounts while still forwarded, so consumers don't
+		// keep holding a disconnected node. The input may have become the forwarded
+		// one after attach (via the re-registration effect), so always return this.
 		return () => {
-			radios = radios.filter((radio) => radio.id !== radioId);
+			if (firstEnabledInputRef.current === input) {
+				firstEnabledInputRef.current = null;
+			}
+			if (groupInputRef.current === input) {
+				setInputRef(null);
+			}
 		};
 	}
 
-	setContext(RADIO_GROUP_CONTEXT, {
-		get value() {
-			return currentValue;
+	function getFormValue() {
+		const formElement = elementRef.current;
+		if (!formElement) {
+			return checkedValue ?? null;
+		}
+
+		for (const input of validation.registeredInputs.keys()) {
+			if (input.checked && isEligibleInput(input, formElement)) {
+				return checkedValue ?? null;
+			}
+		}
+
+		return null;
+	}
+
+	useRegisterFieldControl(controlRef, () => ({
+		id,
+		value: checkedValue ?? null,
+		getFormValueOverride: getFormValue,
+		enabled: !disabled,
+		name: nameProp,
+	}));
+
+	useValueChanged(
+		() => checkedValue,
+		() => {
+			clearErrors(name);
+
+			setDirty(checkedValue !== field.validityData.initialValue);
+			setFilled(checkedValue != null);
+
+			validation.change(checkedValue);
+
+			const fallbackInput = firstEnabledInputRef.current;
+			if (checkedValue == null && fallbackInput && !fallbackInput.disabled) {
+				setInputRef(fallbackInput);
+			}
+		},
+	);
+
+	const ariaLabelledby = $derived(labelable.labelId ?? fieldsetContext?.legendId);
+
+	const groupState: RadioGroupState = $derived({
+		...field.state,
+		disabled: disabled ?? false,
+		required: required ?? false,
+		readOnly: readOnly ?? false,
+	});
+
+	setRadioGroupContext<Value>({
+		get checkedValue() {
+			return checkedValue;
 		},
 		get disabled() {
 			return disabled;
 		},
+		get form() {
+			return form;
+		},
+		validation,
 		get name() {
 			return name;
 		},
+		get readOnly() {
+			return readOnly;
+		},
+		registerInputRef,
 		get required() {
 			return required;
 		},
-		setValue,
-		registerRadio,
-		getRadios: () => radios,
-	} satisfies RadioGroupContext);
+		setCheckedValue,
+		setTouched(value: boolean) {
+			touched = value;
+		},
+		get touched() {
+			return touched;
+		},
+	});
 
-	const rootProps: Record<string, unknown> = $derived(
-		mergeProps(rest, {
-			id,
-			role: 'radiogroup',
-			class: className,
-			style,
-			'aria-required': required || undefined,
-			'data-disabled': disabled ? '' : undefined,
-		}),
-	);
+	const defaultProps = $derived({
+		id: idProp,
+		role: 'radiogroup',
+		'aria-required': required || undefined,
+		'aria-disabled': disabled || undefined,
+		'aria-readonly': readOnly || undefined,
+		'aria-labelledby': ariaLabelledby,
+		// Svelte: React's `onBlur` bubbles (it listens to `focusout`); a DOM `blur` does not.
+		onfocusout(event: FocusEvent) {
+			if (!contains(event.currentTarget as Element, event.relatedTarget as Element | null)) {
+				touched = false;
+				setFieldTouched(true);
+				setFocused(false);
+
+				if (field.validationMode === 'onBlur') {
+					validation.commit(checkedValue);
+				}
+			}
+		},
+		onkeydowncapture(event: KeyboardEvent) {
+			if (event.key.startsWith('Arrow')) {
+				touched = true;
+			}
+		},
+	});
 </script>
 
-<div {...rootProps} style={typeof rootProps.style === 'string' ? rootProps.style : undefined}>
-	{#if children}
-		{@render children({ value: currentValue, disabled })}
-	{/if}
-</div>
+<CompositeRoot
+	{render}
+	class={className}
+	{style}
+	state={groupState}
+	bind:ref
+	props={[
+		defaultProps,
+		elementProps,
+		(props: Record<string, any>) => validation.getValidationProps(disabled ?? false, props),
+	]}
+	stateAttributesMapping={fieldValidityMapping}
+	enableHomeAndEndKeys={false}
+	modifierKeys={MODIFIER_KEYS}
+	{children}
+/>

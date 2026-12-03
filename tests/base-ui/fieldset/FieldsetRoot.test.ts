@@ -71,8 +71,29 @@ describe('<Fieldset.Root />', () => {
 		expect(screen.getByTestId('root')).not.toHaveAttribute('data-disabled');
 	});
 
-	// PENDING(radio): needs RadioGroup, CheckboxGroup and Checkbox at Base UI 1.9, and the Slider
-	// snapshot reading the fieldset context.
-	// oxlint-disable-next-line vitest/no-disabled-tests
-	it.skip('passes disabled to rendered Base UI roots', () => {});
+	it('passes disabled to rendered Base UI roots', async () => {
+		await render(svelte`
+			<div>
+				<Fieldset.Root disabled>
+					{#snippet render(props)}<RadioGroup {...props} data-testid="radio-group" />{/snippet}
+				</Fieldset.Root>
+				<Fieldset.Root disabled>
+					{#snippet render(props)}<CheckboxGroup {...props} />{/snippet}
+					<Checkbox.Root name="apple" data-testid="checkbox" />
+				</Fieldset.Root>
+				<Fieldset.Root disabled>
+					{#snippet render(props)}<Slider.Root {...props} defaultValue={50} />{/snippet}
+					<Slider.Control data-testid="slider-control">
+						<Slider.Track>
+							<Slider.Thumb />
+						</Slider.Track>
+					</Slider.Control>
+				</Fieldset.Root>
+			</div>
+		`);
+
+		expect(screen.getByTestId('radio-group')).toHaveAttribute('aria-disabled', 'true');
+		expect(screen.getByTestId('checkbox')).toHaveAttribute('data-disabled');
+		expect(screen.getByTestId('slider-control')).toHaveAttribute('data-disabled');
+	});
 });

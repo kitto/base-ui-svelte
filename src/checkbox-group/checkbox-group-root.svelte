@@ -1,97 +1,186 @@
+<!--
+	Ported from mui/base-ui packages/react/src/checkbox-group/CheckboxGroup.tsx @ v1.9.0
+-->
 <script lang="ts">
-	import { setContext } from 'svelte';
-	import { useId } from '../internal/controllable.svelte.js';
-	import { CHECKBOX_GROUP_CONTEXT } from '../internal/context-keys.js';
-	import { legacyMergeProps as mergeProps } from '../internal/legacy-merge-props.js';
-	import type { CheckboxGroupContext, CheckboxGroupProps } from './types.js';
+	import { useControlled } from '../base/utils/useControlled.svelte.js';
+	import { useIsoLayoutEffect } from '../base/utils/useIsoLayoutEffect.svelte.js';
+	import { EMPTY_ARRAY } from '../base/utils/empty.js';
+	import { areArraysEqual } from '../base/utils/areArraysEqual.js';
+	import { useBaseUiId } from '../base/react/internals/useBaseUiId.js';
+	import { setCheckboxGroupContext } from '../base/react/checkbox-group/CheckboxGroupContext.js';
+	import { isEligibleInput } from '../base/react/field/root/useFieldValidation.svelte.js';
+	import { useFieldRootContext } from '../base/react/internals/field-root-context/FieldRootContext.svelte.js';
+	import { useRegisterFieldControl } from '../base/react/internals/field-register-control/useRegisterFieldControl.svelte.js';
+	import { useLabelableContext } from '../base/react/internals/labelable-provider/LabelableContext.js';
+	import { useLabelableId } from '../base/react/internals/labelable-provider/useLabelableId.svelte.js';
+	import { fieldValidityMapping } from '../base/react/internals/field-constants/constants.js';
+	import { useCheckboxGroupParent } from '../base/react/checkbox-group/useCheckboxGroupParent.svelte.js';
+	import { useFormContext } from '../base/react/internals/form-context/FormContext.js';
+	import { useValueChanged } from '../base/react/internals/useValueChanged.svelte.js';
+	import { mergeProps } from '../internal/merge-props.js';
+	import RenderElement from '../internal/render-element.svelte';
+	import type {
+		CheckboxGroupChangeEventDetails,
+		CheckboxGroupProps,
+		CheckboxGroupState,
+	} from './types.js';
 
 	let {
-		value = $bindable(undefined),
-		defaultValue = [],
-		onValueChange,
-		disabled = false,
-		allValues,
+		render,
 		class: className,
 		style,
-		id = useId('checkbox-group'),
+		ref = $bindable(null),
+		allValues,
+		defaultValue: defaultValueProp,
+		disabled: disabledProp = false,
+		id: idProp,
+		onValueChange,
+		value: externalValue = $bindable(),
 		children,
-		...rest
+		...elementProps
 	}: CheckboxGroupProps = $props();
 
-	let uncontrolled = $state<string[] | undefined>(undefined);
+	const uid = $props.id();
 
-	const isControlled = $derived(value !== undefined);
-	const currentValue = $derived(isControlled ? (value ?? []) : (uncontrolled ?? defaultValue));
+	const field = useFieldRootContext();
+	const { validation, setFilled, setDirty } = field;
+	const labelable = useLabelableContext();
+	const { clearErrors, elementRef } = useFormContext();
 
-	function setValue(next: string[], event: Event): void {
-		const nextValue = [...next];
-		if (isControlled) {
-			value = nextValue;
-		} else {
-			uncontrolled = nextValue;
-		}
-		onValueChange?.(nextValue, event);
-	}
+	const disabled = $derived(Boolean(field.disabled || disabledProp));
 
-	function isChecked(val: string): boolean {
-		return currentValue.includes(val);
-	}
+	const valueState = useControlled<string[]>({
+		controlled: () => externalValue,
+		default: () => defaultValueProp ?? EMPTY_ARRAY,
+		name: 'CheckboxGroup',
+		state: 'value',
+	});
+	const value = $derived(valueState.value);
 
-	function toggle(val: string, event: Event): void {
-		if (disabled) return;
-		if (isChecked(val)) {
-			setValue(
-				currentValue.filter((v) => v !== val),
-				event,
-			);
-		} else {
-			setValue([...currentValue, val], event);
-		}
-	}
+	function setValue(v: string[], eventDetails: CheckboxGroupChangeEventDetails) {
+		onValueChange?.(v, eventDetails);
 
-	function setAll(checked: boolean, event: Event): void {
-		if (disabled) return;
-		const targets = allValues ?? [];
-		if (checked) {
-			const merged = new Set([...currentValue, ...targets]);
-			setValue([...merged], event);
+		if (eventDetails.isCanceled) {
 			return;
 		}
-		const remove = new Set(targets);
-		setValue(
-			currentValue.filter((v) => !remove.has(v)),
-			event,
-		);
+
+		valueState.setValue(v);
+		// DIVERGENCE: `value` is bindable (PORTING.md), so a controlled group writes the new value
+		// back to the parent's binding.
+		if (externalValue !== undefined) {
+			externalValue = v;
+		}
 	}
 
-	setContext(CHECKBOX_GROUP_CONTEXT, {
-		get value() {
-			return currentValue;
+	const parent = useCheckboxGroupParent(() => ({
+		allValues,
+		value,
+		onValueChange: setValue,
+	}));
+
+	// The group is the field's control and takes its name from `aria-labelledby`, so `Field.Label`
+	// must not point `htmlFor` at one arbitrary checkbox inside the group.
+	useLabelableId(() => ({ id: null }), `${uid}-control`);
+
+	const id = $derived(useBaseUiId(idProp ?? undefined, uid));
+	const getInputControl = validation.getInputControl;
+
+	const controlRef = {
+		get current() {
+			return getInputControl();
 		},
-		get disabled() {
-			return disabled;
+	};
+
+	function getFormValue() {
+		const formElement = elementRef.current;
+		if (!formElement) {
+			return value;
+		}
+
+		const successfulValues = new Set<string>();
+		for (const [input, registration] of validation.registeredInputs) {
+			if (
+				registration.value !== undefined &&
+				input.checked &&
+				isEligibleInput(input, formElement)
+			) {
+				successfulValues.add(registration.value);
+			}
+		}
+
+		return value.filter((inputValue) => successfulValues.has(inputValue));
+	}
+
+	useRegisterFieldControl(controlRef, () => ({
+		id,
+		value,
+		getFormValueOverride: getFormValue,
+		enabled: !!field.name && !disabled,
+		name: field.name,
+	}));
+
+	useIsoLayoutEffect(
+		() => {
+			setFilled(value.length > 0);
 		},
+		() => [value, setFilled],
+	);
+
+	useValueChanged(
+		() => value,
+		() => {
+			if (field.name) {
+				clearErrors(field.name);
+			}
+
+			const initialValue = Array.isArray(field.validityData.initialValue)
+				? (field.validityData.initialValue as readonly string[])
+				: EMPTY_ARRAY;
+
+			setDirty(!areArraysEqual(value, initialValue));
+
+			validation.change(value);
+		},
+	);
+
+	const groupState: CheckboxGroupState = $derived({
+		...field.state,
+		disabled,
+	});
+
+	setCheckboxGroupContext({
 		get allValues() {
 			return allValues;
 		},
-		isChecked,
-		toggle,
-		setAll,
-	} satisfies CheckboxGroupContext);
-
-	const rootProps: Record<string, unknown> = $derived(
-		mergeProps(rest, {
-			id,
-			role: 'group',
-			class: className,
-			style,
-			'data-disabled': disabled ? '' : undefined,
-		}),
-	);
+		get value() {
+			return value;
+		},
+		setValue,
+		parent,
+		get disabled() {
+			return disabled;
+		},
+		validation,
+		registerControlId: labelable.registerControlId,
+	});
 </script>
 
-<div {...rootProps} style={typeof rootProps.style === 'string' ? rootProps.style : undefined}>
-	{#if children}
-		{@render children({ value: currentValue, disabled })}
-	{/if}
-</div>
+<RenderElement
+	tag="div"
+	{render}
+	class={className}
+	{style}
+	state={groupState}
+	bind:ref
+	stateAttributesMapping={fieldValidityMapping}
+	props={mergeProps(
+		{
+			id: idProp,
+			role: 'group',
+			'aria-labelledby': labelable.labelId,
+		},
+		elementProps,
+		labelable.getDescriptionProps,
+	)}
+	{children}
+/>

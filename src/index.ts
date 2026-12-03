@@ -64,11 +64,27 @@ export type {
 export { Button } from './button/index.js';
 export type { ButtonProps } from './button/index.js';
 
-export { Checkbox } from './checkbox/index.js';
-export type { CheckboxRootProps, CheckboxContext } from './checkbox/index.js';
+export {
+	Checkbox,
+	CheckboxRootDataAttributes,
+	CheckboxIndicatorDataAttributes,
+} from './checkbox/index.js';
+export type {
+	CheckboxRootProps,
+	CheckboxRootState,
+	CheckboxRootChangeEventDetails,
+	CheckboxRootChangeEventReason,
+	CheckboxIndicatorProps,
+	CheckboxIndicatorState,
+} from './checkbox/index.js';
 
-export { CheckboxGroup } from './checkbox-group/index.js';
-export type { CheckboxGroupProps, CheckboxGroupContext } from './checkbox-group/index.js';
+export { CheckboxGroup, CheckboxGroupDataAttributes } from './checkbox-group/index.js';
+export type {
+	CheckboxGroupProps,
+	CheckboxGroupState,
+	CheckboxGroupChangeEventDetails,
+	CheckboxGroupChangeEventReason,
+} from './checkbox-group/index.js';
 
 export { Collapsible } from './collapsible/index.js';
 export type {
@@ -349,11 +365,21 @@ export type {
 	ProgressStatus,
 } from './progress/index.js';
 
-export { Radio } from './radio/index.js';
-export type { RadioRootProps, RadioIndicatorProps, RadioContext } from './radio/index.js';
+export { Radio, RadioRootDataAttributes, RadioIndicatorDataAttributes } from './radio/index.js';
+export type {
+	RadioRootProps,
+	RadioRootState,
+	RadioIndicatorProps,
+	RadioIndicatorState,
+} from './radio/index.js';
 
-export { RadioGroup } from './radio-group/index.js';
-export type { RadioGroupProps, RadioGroupContext, RadioEntry } from './radio-group/index.js';
+export { RadioGroup, RadioGroupDataAttributes } from './radio-group/index.js';
+export type {
+	RadioGroupProps,
+	RadioGroupState,
+	RadioGroupChangeEventDetails,
+	RadioGroupChangeEventReason,
+} from './radio-group/index.js';
 
 export { ScrollArea } from './scroll-area/index.js';
 export type {

@@ -31,20 +31,71 @@ export function useAriaLabelledBy(
 	// Fallback for <span> controls labelled by wrapping/sibling native <label>.
 	// Run after every commit so DOM association changes (e.g. label mount/unmount)
 	// are reflected even when props/state deps are unchanged.
-	// Svelte: there is no "every commit"; the effect re-runs when its inputs change, and the part
-	// calls `refresh` from its own effects for DOM changes it can see.
+	// Svelte: there is no "every commit". The effect re-runs when its inputs change, and while the
+	// fallback is in use a MutationObserver re-runs it when a label or the source's `id` changes,
+	// which covers what React's per-commit run catches: a label that mounts elsewhere, or the
+	// source's `id` attribute updating after this effect ran.
+	let domVersion = $state(0);
+
+	const fallbackEnabled = $derived(
+		!(explicitAriaLabelledBy || labelId || hasAriaLabel || !enableFallback),
+	);
+
 	$effect(() => {
-		const nextAriaLabelledBy =
-			explicitAriaLabelledBy || labelId || hasAriaLabel || !enableFallback
-				? undefined
-				: getAriaLabelledBy(labelSourceRef.current, generatedLabelId);
+		void domVersion;
+		const nextAriaLabelledBy = fallbackEnabled
+			? getAriaLabelledBy(labelSourceRef.current, generatedLabelId)
+			: undefined;
 
 		if (fallbackAriaLabelledBy !== nextAriaLabelledBy) {
 			fallbackAriaLabelledBy = nextAriaLabelledBy;
 		}
 	});
 
+	$effect(() => {
+		const source = labelSourceRef.current;
+		if (!fallbackEnabled || !source || typeof MutationObserver === 'undefined') {
+			return undefined;
+		}
+
+		return observeLabelChanges(source.getRootNode(), () => {
+			domVersion += 1;
+		});
+	});
+
 	return () => ariaLabelledBy;
+}
+
+// Svelte: one observer per document or shadow root, shared by every control that uses the
+// fallback, and one notification per batch of mutations.
+const rootObservers = new WeakMap<Node, { listeners: Set<() => void>; disconnect: () => void }>();
+
+function observeLabelChanges(root: Node, listener: () => void): () => void {
+	let entry = rootObservers.get(root);
+	if (!entry) {
+		const listeners = new Set<() => void>();
+		const observer = new MutationObserver(() => {
+			listeners.forEach((notify) => notify());
+		});
+		observer.observe(root, {
+			childList: true,
+			subtree: true,
+			attributes: true,
+			attributeFilter: ['id', 'for'],
+		});
+		entry = { listeners, disconnect: () => observer.disconnect() };
+		rootObservers.set(root, entry);
+	}
+
+	const current = entry;
+	current.listeners.add(listener);
+	return () => {
+		current.listeners.delete(listener);
+		if (current.listeners.size === 0) {
+			current.disconnect();
+			rootObservers.delete(root);
+		}
+	};
 }
 
 function getAriaLabelledBy(labelSource?: LabelSource | null, generatedLabelId?: string) {
