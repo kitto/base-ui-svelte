@@ -25,7 +25,8 @@ def lines(path):
 def react_lines(d):
     total = 0
     for root, _, files in os.walk(os.path.join(BASE, d)):
-        if '/test' in root:
+        # Only directories under the module count: BASE_UI_DIR itself may be named `test-…`.
+        if any(part.startswith('test') for part in os.path.relpath(root, BASE).split(os.sep)):
             continue
         for f in files:
             if f.endswith(('.ts', '.tsx')) and not re.search(r'\.(test|spec)\.|\.d\.ts$', f):
@@ -72,7 +73,13 @@ hardened = {m for m, v in modules.items() if v.get('baseUiVersion')}
 
 
 def todo(names):
-    return sum(react_lines(m) for m in names if m not in hardened)
+    # A module that is not hardened may already have some files ported; those are in `done`.
+    return sum(
+        react_lines(m)
+        - sum(lines(os.path.join(BASE, s)) for s in ported[m][0] if os.path.exists(os.path.join(BASE, s)))
+        for m in names
+        if m not in hardened
+    )
 
 
 shared_total = sum(react_lines(s) for s in SHARED)
