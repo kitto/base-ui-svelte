@@ -53,6 +53,7 @@ describe('<Tooltip.Positioner />', () => {
 	positionerConformanceTests({
 		render,
 		viewport: true,
+		outsidePressCloses: true,
 		createComponent: svelte`
 			<script lang="ts">let { root, trigger, positioner, popup, viewport } = $props();</script>
 			<Tooltip.Root {...root}>

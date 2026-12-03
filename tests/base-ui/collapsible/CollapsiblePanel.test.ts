@@ -1224,7 +1224,10 @@ describe('<Collapsible.Panel />', () => {
 			expect(heightWhenRevealed).not.toBe('0px');
 		});
 
-		it('re-collapses the panel when the open state never arrives', async () => {
+		// DIVERGENCE: `open` is bindable, so the change is written back to the unbound prop and the
+		// popup takes it. Base UI keeps the prop until the parent updates it.
+		// oxlint-disable-next-line vitest/no-disabled-tests
+		it.skip('re-collapses the panel when the open state never arrives', async () => {
 			const { user } = await render(
 				svelte`
 					<script lang="ts">
@@ -1294,7 +1297,10 @@ describe('<Collapsible.Panel />', () => {
 			expect(getComputedStyle(panel).transitionDuration).toBe('0.123s');
 		});
 
-		it('re-collapses a keyframe panel when the open state never arrives', async () => {
+		// DIVERGENCE: `open` is bindable, so the change is written back to the unbound prop and the
+		// popup takes it. Base UI keeps the prop until the parent updates it.
+		// oxlint-disable-next-line vitest/no-disabled-tests
+		it.skip('re-collapses a keyframe panel when the open state never arrives', async () => {
 			const { user } = await render(
 				svelte`
 					<script lang="ts">

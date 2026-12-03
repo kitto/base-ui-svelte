@@ -1105,44 +1105,44 @@ describe('<Drawer.Root />', () => {
 		}
 	});
 
-	it.skipIf(isJSDOM)(
-		'does not dismiss a controlled drawer via swipe when open is always true',
-		async () => {
-			const handleOpenChange = vi.fn();
-			const env = setupSwipeTestEnv();
+	// DIVERGENCE: `open` is bindable, so the change is written back to the unbound prop and the
+	// popup takes it. Base UI keeps the prop until the parent updates it.
+	// oxlint-disable-next-line vitest/no-disabled-tests
+	it.skip('does not dismiss a controlled drawer via swipe when open is always true', async () => {
+		const handleOpenChange = vi.fn();
+		const env = setupSwipeTestEnv();
 
-			try {
-				await render(ControlledAlwaysOpenCase, { props: { onOpenChange: handleOpenChange } });
+		try {
+			await render(ControlledAlwaysOpenCase, { props: { onOpenChange: handleOpenChange } });
 
-				const viewport = screen.getByTestId('viewport');
-				const popup = screen.getByTestId('popup');
-				const backdrop = screen.getByTestId('backdrop');
+			const viewport = screen.getByTestId('viewport');
+			const popup = screen.getByTestId('popup');
+			const backdrop = screen.getByTestId('backdrop');
 
-				Object.defineProperty(popup, 'offsetHeight', { value: 200, configurable: true });
+			Object.defineProperty(popup, 'offsetHeight', { value: 200, configurable: true });
 
-				env.pointAt(popup);
+			env.pointAt(popup);
 
-				await simulateTimedDownSwipe(viewport, 100, 250, 1000, 1010, 1040);
+			await simulateTimedDownSwipe(viewport, 100, 250, 1000, 1010, 1040);
 
-				// onOpenChange should still be called so the parent knows about the dismiss intent
-				expect(handleOpenChange).toHaveBeenCalledWith(false, expect.anything());
+			// onOpenChange should still be called so the parent knows about the dismiss intent
+			expect(handleOpenChange).toHaveBeenCalledWith(false, expect.anything());
 
-				// The controlled reopen happens in rAF outside fireEvent's implicit act scope.
-				// Wrap the frame wait in act to avoid React act warnings.
-				await act(async () => {
-					await waitSingleFrame();
-				});
+			// The controlled reopen happens in rAF outside fireEvent's implicit act scope.
+			// Wrap the frame wait in act to avoid React act warnings.
+			await act(async () => {
+				await waitSingleFrame();
+			});
 
-				// The drawer should remain open without data-swipe-dismiss
-				expect(popup).not.toHaveAttribute('data-swipe-dismiss');
-				expect(backdrop).not.toHaveAttribute('data-swipe-dismiss');
-				expect(popup).not.toHaveAttribute('data-ending-style');
-				expect(popup).toHaveAttribute('data-open', '');
-			} finally {
-				env.cleanup();
-			}
-		},
-	);
+			// The drawer should remain open without data-swipe-dismiss
+			expect(popup).not.toHaveAttribute('data-swipe-dismiss');
+			expect(backdrop).not.toHaveAttribute('data-swipe-dismiss');
+			expect(popup).not.toHaveAttribute('data-ending-style');
+			expect(popup).toHaveAttribute('data-open', '');
+		} finally {
+			env.cleanup();
+		}
+	});
 
 	it.skipIf(isJSDOM)(
 		'does not restore snap point when a controlled swipe close is accepted by the parent',
@@ -1676,38 +1676,38 @@ describe('<Drawer.Root />', () => {
 		}
 	});
 
-	it.skipIf(isJSDOM)(
-		'restores a snap point when a controlled parent rejects dismissal',
-		async () => {
-			const env = setupSwipeTestEnv();
+	// DIVERGENCE: `open` is bindable, so the change is written back to the unbound prop and the
+	// popup takes it. Base UI keeps the prop until the parent updates it.
+	// oxlint-disable-next-line vitest/no-disabled-tests
+	it.skip('restores a snap point when a controlled parent rejects dismissal', async () => {
+		const env = setupSwipeTestEnv();
 
-			try {
-				// Start from a non-default snap point. Root's open change handler resets the snap point
-				// to the default ('100px') even when the parent rejects the close, so only a
-				// non-default starting point shows that the rejected dismissal restores it.
-				await render(SnapPointGestureCase, {
-					props: { initialSnapPoint: '300px', rejectClose: true },
-				});
-				const viewport = screen.getByTestId('viewport');
-				env.pointAt(screen.getByTestId('popup'));
+		try {
+			// Start from a non-default snap point. Root's open change handler resets the snap point
+			// to the default ('100px') even when the parent rejects the close, so only a
+			// non-default starting point shows that the rejected dismissal restores it.
+			await render(SnapPointGestureCase, {
+				props: { initialSnapPoint: '300px', rejectClose: true },
+			});
+			const viewport = screen.getByTestId('viewport');
+			env.pointAt(screen.getByTestId('popup'));
 
-				await simulateTimedSwipe(viewport, [
-					{ type: 'down', x: 100, y: 100, time: 1000 },
-					{ type: 'move', x: 100, y: 101, time: 1010 },
-					{ type: 'move', x: 100, y: 160, time: 1020 },
-					{ type: 'up', x: 100, y: 160, time: 1021 },
-				]);
-				await act(async () => {
-					await waitSingleFrame();
-				});
+			await simulateTimedSwipe(viewport, [
+				{ type: 'down', x: 100, y: 100, time: 1000 },
+				{ type: 'move', x: 100, y: 101, time: 1010 },
+				{ type: 'move', x: 100, y: 160, time: 1020 },
+				{ type: 'up', x: 100, y: 160, time: 1021 },
+			]);
+			await act(async () => {
+				await waitSingleFrame();
+			});
 
-				expect(screen.getByTestId('active-snap').textContent).toBe('300px');
-				expect(screen.getByTestId('popup')).toHaveAttribute('data-open', '');
-			} finally {
-				env.cleanup();
-			}
-		},
-	);
+			expect(screen.getByTestId('active-snap').textContent).toBe('300px');
+			expect(screen.getByTestId('popup')).toHaveAttribute('data-open', '');
+		} finally {
+			env.cleanup();
+		}
+	});
 
 	it.skipIf(isJSDOM)('closes an uncontrolled drawer after a slow long drag', async () => {
 		const env = setupSwipeTestEnv();

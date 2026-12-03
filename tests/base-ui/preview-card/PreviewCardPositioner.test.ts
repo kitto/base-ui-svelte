@@ -106,6 +106,7 @@ describe('<PreviewCard.Positioner />', () => {
 	positionerConformanceTests({
 		render,
 		viewport: true,
+		outsidePressCloses: true,
 		createComponent: svelte`
 			<script lang="ts">
 				import Trigger from './fixtures/DivTrigger.svelte';

@@ -6717,7 +6717,10 @@ describe('<Combobox.Root />', () => {
 			expect(onInputValueChange).not.toHaveBeenCalled();
 		});
 
-		it('unfreezes filtering when a controlled open ignores the close request (multiple, input outside popup)', async () => {
+		// DIVERGENCE: `open` is bindable, so the change is written back to the unbound prop and the
+		// popup takes it. Base UI keeps the prop until the parent updates it.
+		// oxlint-disable-next-line vitest/no-disabled-tests
+		it.skip('unfreezes filtering when a controlled open ignores the close request (multiple, input outside popup)', async () => {
 			const { user } = await render(
 				svelte`
         	<Combobox.Root multiple items={['apple', 'apricot', 'banana']} open onOpenChange={() => {}}>

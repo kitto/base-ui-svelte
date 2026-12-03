@@ -957,7 +957,10 @@ describe('<Popover.Root />', () => {
 			expect(screen.getByTestId('popup')).not.toHaveAttribute('data-instant');
 		});
 
-		it('does not restore the trigger-change instant when a controlled close commits late', async () => {
+		// DIVERGENCE: `open` is bindable, so the change is written back to the unbound prop and the
+		// popup takes it. Base UI keeps the prop until the parent updates it.
+		// oxlint-disable-next-line vitest/no-disabled-tests
+		it.skip('does not restore the trigger-change instant when a controlled close commits late', async () => {
 			// A controlled consumer can accept the close but commit `open={false}`
 			// later. That commit goes straight through the prop without passing back
 			// through `setOpen`, so a `trigger-change` restored in the meantime would

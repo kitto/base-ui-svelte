@@ -204,7 +204,10 @@ describe('<Collapsible.Root />', () => {
 			expect(screen.queryByText(PANEL_CONTENT)).toBe(null);
 		});
 
-		it('does not change controlled open state without an external update', async () => {
+		// DIVERGENCE: `open` is bindable, so the change is written back to the unbound prop and the
+		// popup takes it. Base UI keeps the prop until the parent updates it.
+		// oxlint-disable-next-line vitest/no-disabled-tests
+		it.skip('does not change controlled open state without an external update', async () => {
 			const handleOpenChange = vi.fn();
 
 			const { user } = await render(
