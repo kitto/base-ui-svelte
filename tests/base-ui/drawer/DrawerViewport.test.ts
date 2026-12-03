@@ -5375,10 +5375,9 @@ describe('<Drawer.Viewport />', () => {
 		}
 	});
 
-	// DIVERGENCE: `open` is bindable, so the change is written back to the unbound prop and the
-	// popup takes it. Base UI keeps the prop until the parent updates it.
-	// oxlint-disable-next-line vitest/no-disabled-tests
-	it.skip('clears nested progress before descendant layout effects when the child closes', async () => {
+	// DIVERGENCE: `open` is bindable, so the fixture vetoes the child's close on the outside press
+	// of "Set nested progress". Base UI keeps a controlled prop until the parent updates it.
+	it('clears nested progress before descendant layout effects when the child closes', async () => {
 		let closePassiveEffectFlushed = false;
 		let clearedBeforePassiveEffect: boolean | null = null;
 
@@ -5417,7 +5416,7 @@ describe('<Drawer.Viewport />', () => {
     		<Drawer.Portal>
     			<Drawer.Viewport>
     				<Drawer.Popup data-testid="parent-popup">
-    					<Drawer.Root open={childOpen} modal={false}>
+    					<Drawer.Root open={childOpen} modal={false} onOpenChange={(_open, details) => details.cancel()}>
     						<Drawer.Portal keepMounted>
     							<Drawer.Viewport>
     								<PassiveEffectBoundary childOpen={childOpen} {closePassiveEffectFlushed} />
@@ -5469,10 +5468,9 @@ describe('<Drawer.Viewport />', () => {
 		}
 	});
 
-	// DIVERGENCE: `open` is bindable, so the change is written back to the unbound prop and the
-	// popup takes it. Base UI keeps the prop until the parent updates it.
-	// oxlint-disable-next-line vitest/no-disabled-tests
-	it.skip('clears provider and backdrop swipe state during layout teardown', async () => {
+	// DIVERGENCE: `open` is bindable, so the fixture vetoes the close on the outside press of "Set
+	// provider state". Base UI keeps a controlled prop until the parent updates it.
+	it('clears provider and backdrop swipe state during layout teardown', async () => {
 		let teardownPassiveEffectFlushed = false;
 		let clearedBeforePassiveEffect: boolean | null = null;
 
@@ -5510,7 +5508,7 @@ describe('<Drawer.Viewport />', () => {
     	<Drawer.Provider>
     		<Drawer.Indent data-testid="indent" />
     		<ProviderStateControl />
-    		<Drawer.Root open modal={false}>
+    		<Drawer.Root open modal={false} onOpenChange={(_open, details) => details.cancel()}>
     			<Drawer.Portal>
     				<Drawer.Backdrop data-testid="backdrop" />
     				{#if showViewport}
