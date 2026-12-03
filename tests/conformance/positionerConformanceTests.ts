@@ -234,32 +234,36 @@ export function positionerConformanceTests(config: PositionerTestConfig) {
 				});
 			});
 
-			// DIVERGENCE: `open` is bindable, so the toggle's outside press is written back to the unbound
-			// prop and the popup closes. Base UI keeps the prop until the parent updates it.
-			// oxlint-disable-next-line vitest/no-disabled-tests
-			it.skipIf(outsidePressCloses)(
-				'updates positioning when Viewport mounts and unmounts',
-				async () => {
-					const { user } = await renderHost(prepareProps({}), { viewportToggle: true });
-					const positioner = screen.getByTestId('positioner');
-					const toggle = screen.getByRole('button', { name: 'Toggle Viewport' });
+			it('updates positioning when Viewport mounts and unmounts', async () => {
+				// Svelte: `open` is bindable, so the toggle's outside press would close the popup
+				// where Base UI keeps the prop until the parent updates it. Vetoing the close keeps
+				// it open, as Base UI's fixture stays.
+				const props = prepareProps({});
+				const root = outsidePressCloses
+					? {
+							...props.root,
+							onOpenChange: (_open: boolean, details: { cancel: () => void }) => details.cancel(),
+						}
+					: props.root;
+				const { user } = await renderHost({ ...props, root }, { viewportToggle: true });
+				const positioner = screen.getByTestId('positioner');
+				const toggle = screen.getByRole('button', { name: 'Toggle Viewport' });
 
+				expect(positioner.style.transform).toBe(`translate(${baselineX}px, ${baselineY}px)`);
+
+				await user.click(toggle);
+				await waitFor(() => {
+					expect(positioner.style.transform).toBe('');
+				});
+				await waitFor(() => {
+					expect(positioner.style.top).toBe(`${baselineY}px`);
+				});
+
+				await user.click(toggle);
+				await waitFor(() => {
 					expect(positioner.style.transform).toBe(`translate(${baselineX}px, ${baselineY}px)`);
-
-					await user.click(toggle);
-					await waitFor(() => {
-						expect(positioner.style.transform).toBe('');
-					});
-					await waitFor(() => {
-						expect(positioner.style.top).toBe(`${baselineY}px`);
-					});
-
-					await user.click(toggle);
-					await waitFor(() => {
-						expect(positioner.style.transform).toBe(`translate(${baselineX}px, ${baselineY}px)`);
-					});
-				},
-			);
+				});
+			});
 		}
 	});
 }
@@ -278,7 +282,7 @@ export interface PositionerTestComponentProps {
 	/**
 	 * Props to spread on the Root part.
 	 */
-	root: { open: boolean };
+	root: { open: boolean; onOpenChange?: (open: boolean, details: { cancel: () => void }) => void };
 	/**
 	 * Props to spread on the element the positioner is anchored to.
 	 */
@@ -315,7 +319,7 @@ export interface PositionerTestConfig {
 	viewport?: boolean;
 	/**
 	 * Svelte-only. Whether pressing outside the open popup closes it. With a bindable `open`, the
-	 * close is written back to the unbound prop, so tests that press outside skip.
+	 * close is written back to the unbound prop, so a test that presses outside vetoes it.
 	 * @default false
 	 */
 	outsidePressCloses?: boolean;
