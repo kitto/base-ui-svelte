@@ -46,7 +46,10 @@ export type {
 	MenuSubmenuTriggerProps as ContextMenuSubmenuTriggerProps,
 	MenuSubmenuTriggerState as ContextMenuSubmenuTriggerState,
 } from '../menu/types.js';
-export type { SeparatorProps as ContextMenuSeparatorProps } from '../separator/index.js';
+export type {
+	SeparatorProps as ContextMenuSeparatorProps,
+	SeparatorState as ContextMenuSeparatorState,
+} from '../separator/index.js';
 
 // oxlint-disable-next-line typescript/no-empty-object-type
 export interface ContextMenuRootState {}

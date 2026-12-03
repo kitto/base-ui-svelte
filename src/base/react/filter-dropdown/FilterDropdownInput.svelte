@@ -45,6 +45,8 @@
 	// IME text isn't committed until the composition ends, so filtering waits for it.
 	let composingValue = $state<string | null>(null);
 	let isComposing = false;
+	// The text the last `compositionend` committed, until the next `input`.
+	let committedComposition: string | null = null;
 
 	function commitValue(nextValue: string, nativeEvent: Event) {
 		// The input keeps focus until the popup unmounts. An edit made while it animates out would
@@ -95,6 +97,7 @@
 			const input = event.currentTarget as HTMLInputElement;
 			isComposing = false;
 			composingValue = null;
+			committedComposition = input.value;
 			commitValue(input.value, event);
 			revertUncommittedValue(input);
 		},
@@ -102,6 +105,18 @@
 			const input = event.currentTarget as HTMLInputElement;
 			if (isComposing) {
 				composingValue = input.value;
+				return;
+			}
+			// Svelte: Chrome follows `compositionend` with a non-composing `input` for the same text.
+			// React's value tracker drops that `onChange` because the value did not change; a native
+			// listener sees it, so skip it here rather than committing the composition twice (or, when a
+			// controlled value refused the commit, the reverted text).
+			const afterComposition = committedComposition;
+			committedComposition = null;
+			if (
+				afterComposition !== null &&
+				(input.value === afterComposition || input.value === value.current)
+			) {
 				return;
 			}
 			try {
