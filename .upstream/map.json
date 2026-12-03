@@ -159,8 +159,8 @@
 			"baseUi": "packages/react/src/navigation-menu",
 			"ours": "src/navigation-menu",
 			"group": "second-20",
-			"status": "snapshot",
-			"baseUiVersion": null
+			"status": "hardening",
+			"baseUiVersion": "1.9.0"
 		},
 		"number-field": {
 			"baseUi": "packages/react/src/number-field",
@@ -257,8 +257,8 @@
 			"baseUi": "packages/react/src/toast",
 			"ours": "src/toast",
 			"group": "second-20",
-			"status": "snapshot",
-			"baseUiVersion": null
+			"status": "hardening",
+			"baseUiVersion": "1.9.0"
 		},
 		"toggle": {
 			"baseUi": "packages/react/src/toggle",

@@ -1,41 +1,46 @@
+<!-- Ported from mui/base-ui packages/react/src/navigation-menu/arrow/NavigationMenuArrow.tsx @ v1.9.0 -->
 <script lang="ts">
-	import { getContext } from 'svelte';
-	import { NAVIGATION_MENU_CONTEXT } from '../internal/context-keys.js';
-	import { legacyMergeProps as mergeProps } from '../internal/legacy-merge-props.js';
-	import type { NavigationMenuArrowProps, NavigationMenuContext } from './types.js';
+	import { useNavigationMenuRootContext } from '../base/react/navigation-menu/root/NavigationMenuRootContext.svelte.js';
+	import { useNavigationMenuPositionerContext } from '../base/react/navigation-menu/positioner/NavigationMenuPositionerContext.svelte.js';
+	import { popupStateMapping } from '../base/react/utils/popupStateMapping.js';
+	import { getDisabledMountTransitionStyles } from '../base/react/internals/getDisabledMountTransitionStyles.js';
+	import { mergeProps } from '../internal/merge-props.js';
+	import RenderElement from '../internal/render-element.svelte';
+	import type { NavigationMenuArrowProps, NavigationMenuArrowState } from './types.js';
 
-	let { class: className, style, children, ...rest }: NavigationMenuArrowProps = $props();
+	let {
+		render,
+		class: className,
+		style,
+		ref = $bindable(null),
+		children,
+		...elementProps
+	}: NavigationMenuArrowProps = $props();
 
-	const ctx = getContext<NavigationMenuContext>(NAVIGATION_MENU_CONTEXT);
+	const root = useNavigationMenuRootContext();
+	const positioner = useNavigationMenuPositionerContext();
 
-	let arrowEl = $state<HTMLElement | null>(null);
-
-	$effect(() => {
-		ctx.refs.arrow = arrowEl;
-		return () => {
-			if (ctx.refs.arrow === arrowEl) {
-				ctx.refs.arrow = null;
-			}
-		};
+	const arrowState: NavigationMenuArrowState = $derived({
+		open: root.open,
+		side: positioner.side,
+		align: positioner.align,
+		uncentered: positioner.arrowUncentered,
 	});
-
-	const mergedProps: Record<string, unknown> = $derived(
-		mergeProps(rest, {
-			class: className,
-			style,
-			'aria-hidden': 'true',
-			'data-open': ctx.open ? '' : undefined,
-			'data-closed': !ctx.open ? '' : undefined,
-		}),
-	);
 </script>
 
-<span
-	{...mergedProps}
-	bind:this={arrowEl}
-	style={typeof mergedProps.style === 'string' ? mergedProps.style : undefined}
->
-	{#if children}
-		{@render children()}
-	{/if}
-</span>
+<RenderElement
+	tag="div"
+	{render}
+	class={className}
+	{style}
+	state={arrowState}
+	bind:ref
+	refs={[positioner.arrowRef as { current: HTMLElement | null }]}
+	stateAttributesMapping={popupStateMapping}
+	props={mergeProps(
+		{ style: positioner.arrowStyles, 'aria-hidden': true },
+		getDisabledMountTransitionStyles(root.transitionStatus),
+		elementProps,
+	)}
+	{children}
+/>

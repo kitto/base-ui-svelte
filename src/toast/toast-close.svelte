@@ -1,32 +1,61 @@
+<!-- Ported from mui/base-ui packages/react/src/toast/close/ToastClose.tsx @ v1.9.0 -->
 <script lang="ts">
-	import { getContext } from 'svelte';
-	import { TOAST_CONTEXT } from '../internal/context-keys.js';
-	import { legacyMergeProps as mergeProps } from '../internal/legacy-merge-props.js';
-	import type { ToastCloseProps, ToastContext } from './types.js';
+	import { useToastProviderContext } from '../base/react/toast/provider/ToastProviderContext.svelte.js';
+	import { useToastRootContext } from '../base/react/toast/root/ToastRootContext.svelte.js';
+	import { useButton } from '../base/react/internals/use-button/useButton.svelte.js';
+	import { mergeProps } from '../internal/merge-props.js';
+	import RenderElement from '../internal/render-element.svelte';
+	import type { ToastCloseProps, ToastCloseState } from './types.js';
 
-	let { class: className, style, children, ...rest }: ToastCloseProps = $props();
+	let {
+		render,
+		class: className,
+		style,
+		ref = $bindable(null),
+		disabled,
+		nativeButton = true,
+		children,
+		...elementProps
+	}: ToastCloseProps = $props();
 
-	const ctx = getContext<ToastContext>(TOAST_CONTEXT);
+	const store = useToastProviderContext();
+	const root = useToastRootContext();
 
-	const closeProps: Record<string, unknown> = $derived(
-		mergeProps(rest, {
-			type: 'button',
-			class: className,
-			style,
-			'aria-label': 'Close',
-			onclick: () => {
-				if (ctx.toast) {
-					ctx.close(ctx.toast.id);
-				}
-			},
-		}),
-	);
+	let hasFocus = $state(false);
+
+	const { getButtonProps, buttonRef } = useButton(() => ({
+		disabled,
+		native: nativeButton,
+	}));
+
+	const partState: ToastCloseState = $derived({
+		type: root.toast.type,
+	});
 </script>
 
-<button {...closeProps}>
-	{#if children}
-		{@render children()}
-	{:else}
-		×
-	{/if}
-</button>
+<RenderElement
+	tag="button"
+	{render}
+	class={className}
+	{style}
+	state={partState}
+	bind:ref
+	refs={[buttonRef]}
+	props={mergeProps(
+		{
+			'aria-hidden': !root.expanded && !hasFocus,
+			onclick() {
+				store.closeToast(root.toast.id);
+			},
+			onfocusin() {
+				hasFocus = true;
+			},
+			onfocusout() {
+				hasFocus = false;
+			},
+		},
+		elementProps,
+		getButtonProps,
+	)}
+	{children}
+/>

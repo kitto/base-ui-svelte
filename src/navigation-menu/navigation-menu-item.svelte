@@ -1,54 +1,37 @@
+<!-- Ported from mui/base-ui packages/react/src/navigation-menu/item/NavigationMenuItem.tsx @ v1.9.0 -->
 <script lang="ts">
-	import { getContext, setContext } from 'svelte';
-	import { useId } from '../internal/controllable.svelte.js';
-	import {
-		NAVIGATION_MENU_CONTEXT,
-		NAVIGATION_MENU_ITEM_CONTEXT,
-	} from '../internal/context-keys.js';
-	import { legacyMergeProps as mergeProps } from '../internal/legacy-merge-props.js';
-	import type {
-		NavigationMenuContext,
-		NavigationMenuItemContext,
-		NavigationMenuItemProps,
-	} from './types.js';
+	import { setNavigationMenuItemContext } from '../base/react/navigation-menu/item/NavigationMenuItemContext.svelte.js';
+	import { useBaseUiId } from '../base/react/internals/useBaseUiId.js';
+	import RenderElement from '../internal/render-element.svelte';
+	import type { NavigationMenuItemProps } from './types.js';
 
-	let { value, class: className, style, id, children, ...rest }: NavigationMenuItemProps = $props();
+	let {
+		render,
+		class: className,
+		style,
+		value: valueProp,
+		ref = $bindable(null),
+		children,
+		...elementProps
+	}: NavigationMenuItemProps = $props();
 
-	const root = getContext<NavigationMenuContext>(NAVIGATION_MENU_CONTEXT);
+	const uid = $props.id();
+	const fallbackValue = useBaseUiId(undefined, uid);
+	const value = $derived(valueProp ?? fallbackValue);
 
-	const open = $derived(root.value === value);
-	const triggerId = useId('navigation-menu-trigger');
-	const contentId = useId('navigation-menu-content');
-
-	setContext(NAVIGATION_MENU_ITEM_CONTEXT, {
+	setNavigationMenuItemContext({
 		get value() {
 			return value;
 		},
-		get open() {
-			return open;
-		},
-		get triggerId() {
-			return triggerId;
-		},
-		get contentId() {
-			return contentId;
-		},
-	} satisfies NavigationMenuItemContext);
-
-	const itemProps: Record<string, unknown> = $derived(
-		mergeProps(rest, {
-			id,
-			role: 'none',
-			class: className,
-			style,
-			'data-open': open ? '' : undefined,
-			'data-closed': !open ? '' : undefined,
-		}),
-	);
+	});
 </script>
 
-<li {...itemProps} style={typeof itemProps.style === 'string' ? itemProps.style : undefined}>
-	{#if children}
-		{@render children({ open })}
-	{/if}
-</li>
+<RenderElement
+	tag="li"
+	{render}
+	class={className}
+	{style}
+	bind:ref
+	props={elementProps}
+	{children}
+/>

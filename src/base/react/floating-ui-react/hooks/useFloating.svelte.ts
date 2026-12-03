@@ -28,7 +28,9 @@ export function useBaseUIFloating(
 ): UseFloatingReturn {
 	const options = $derived(getOptions());
 	const nodeId = $derived(options.nodeId);
-	const store = untrack(() => options.rootContext);
+	// Svelte port: derived, so a caller whose root store changes (Navigation Menu follows the active
+	// trigger's store) is followed as a React re-render with the new `rootContext` would be.
+	const store = $derived(options.rootContext);
 
 	const referenceElement = $derived(store.useState('referenceElement'));
 	const floatingElement = $derived(store.useState('floatingElement'));
@@ -155,6 +157,8 @@ export function useBaseUIFloating(
 		get elements() {
 			return elements;
 		},
-		rootStore: store,
+		get rootStore() {
+			return store;
+		},
 	} as UseFloatingReturn;
 }

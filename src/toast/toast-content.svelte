@@ -1,52 +1,66 @@
+<!-- Ported from mui/base-ui packages/react/src/toast/content/ToastContent.tsx @ v1.9.0 -->
 <script lang="ts">
-	import { getContext } from 'svelte';
-	import { TOAST_CONTEXT } from '../internal/context-keys.js';
-	import { legacyMergeProps as mergeProps } from '../internal/legacy-merge-props.js';
-	import type { ToastContentProps, ToastContext } from './types.js';
+	import { useIsoLayoutEffect } from '../base/utils/useIsoLayoutEffect.svelte.js';
+	import { useToastRootContext } from '../base/react/toast/root/ToastRootContext.svelte.js';
+	import RenderElement from '../internal/render-element.svelte';
+	import type { ToastContentProps, ToastContentState } from './types.js';
 
-	let { class: className, style, children, ...rest }: ToastContentProps = $props();
+	let {
+		render,
+		class: className,
+		style,
+		ref = $bindable(null),
+		children,
+		...elementProps
+	}: ToastContentProps = $props();
 
-	const ctx = getContext<ToastContext>(TOAST_CONTEXT);
+	const root = useToastRootContext();
 
-	let contentEl = $state<HTMLElement | null>(null);
+	let contentElement = $state<HTMLDivElement | null>(null);
 
-	const behind = $derived(ctx.toastVisibleIndex > 0);
-	const expanded = $derived(ctx.expanded);
+	function setContentElement(element: HTMLElement | null) {
+		contentElement = element as HTMLDivElement | null;
+	}
 
-	$effect(() => {
-		const node = contentEl;
-		const toast = ctx.toast;
-		if (!node || !toast) return;
+	useIsoLayoutEffect(
+		() => {
+			root.recalculateHeight();
 
-		ctx.updateHeight(toast.id, node.parentElement?.offsetHeight ?? node.offsetHeight);
+			const node = contentElement;
+			if (!node || typeof ResizeObserver !== 'function' || typeof MutationObserver !== 'function') {
+				return undefined;
+			}
 
-		if (typeof ResizeObserver !== 'function') return;
+			const resizeObserver = new ResizeObserver(() => root.recalculateHeight(true));
+			const mutationObserver = new MutationObserver(() => root.recalculateHeight(true));
 
-		const resizeObserver = new ResizeObserver(() => {
-			const parentEl = node.parentElement;
-			if (!parentEl) return;
-			const previous = parentEl.style.height;
-			parentEl.style.height = 'auto';
-			const height = parentEl.offsetHeight;
-			parentEl.style.height = previous;
-			ctx.updateHeight(toast.id, height);
-		});
-		resizeObserver.observe(node);
-		return () => resizeObserver.disconnect();
-	});
+			resizeObserver.observe(node);
+			mutationObserver.observe(node, { childList: true, subtree: true, characterData: true });
 
-	const contentProps: Record<string, unknown> = $derived(
-		mergeProps(rest, {
-			class: className,
-			style,
-			'data-behind': behind ? '' : undefined,
-			'data-expanded': expanded ? '' : undefined,
-		}),
+			return () => {
+				resizeObserver.disconnect();
+				mutationObserver.disconnect();
+			};
+		},
+		() => [root.recalculateHeight, contentElement],
 	);
+
+	const behind = $derived(root.visibleIndex > 0);
+
+	const partState: ToastContentState = $derived({
+		expanded: root.expanded,
+		behind,
+	});
 </script>
 
-<div {...contentProps} bind:this={contentEl}>
-	{#if children}
-		{@render children()}
-	{/if}
-</div>
+<RenderElement
+	tag="div"
+	{render}
+	class={className}
+	{style}
+	state={partState}
+	bind:ref
+	refs={[setContentElement]}
+	props={elementProps}
+	{children}
+/>

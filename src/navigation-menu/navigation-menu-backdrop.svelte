@@ -1,42 +1,46 @@
+<!-- Ported from mui/base-ui packages/react/src/navigation-menu/backdrop/NavigationMenuBackdrop.tsx @ v1.9.0 -->
 <script lang="ts">
-	import { getContext } from 'svelte';
-	import { NAVIGATION_MENU_CONTEXT } from '../internal/context-keys.js';
-	import { legacyMergeProps as mergeProps } from '../internal/legacy-merge-props.js';
-	import type { NavigationMenuBackdropProps, NavigationMenuContext } from './types.js';
+	import { useNavigationMenuRootContext } from '../base/react/navigation-menu/root/NavigationMenuRootContext.svelte.js';
+	import { popupTransitionStateMapping } from '../base/react/utils/popupStateMapping.js';
+	import { mergeProps } from '../internal/merge-props.js';
+	import RenderElement from '../internal/render-element.svelte';
+	import type { NavigationMenuBackdropProps, NavigationMenuBackdropState } from './types.js';
 
 	let {
-		render = 'div',
+		render,
 		class: className,
 		style,
+		ref = $bindable(null),
 		children,
-		...rest
+		...elementProps
 	}: NavigationMenuBackdropProps = $props();
 
-	const ctx = getContext<NavigationMenuContext>(NAVIGATION_MENU_CONTEXT);
+	const root = useNavigationMenuRootContext();
 
-	const mergedProps: Record<string, unknown> = $derived(
-		mergeProps(rest, {
-			class: className,
-			style: ['position:fixed;inset:0;', typeof style === 'string' ? style : undefined]
-				.filter(Boolean)
-				.join(';'),
-			'data-open': ctx.open ? '' : undefined,
-			'data-closed': !ctx.open ? '' : undefined,
-			onclick: () => {
-				ctx.close();
-			},
-		}),
-	);
+	const backdropState: NavigationMenuBackdropState = $derived({
+		open: root.open,
+		transitionStatus: root.transitionStatus,
+	});
 </script>
 
-{#if ctx.presence.isPresent}
-	<svelte:element
-		this={render}
-		{...mergedProps}
-		style={typeof mergedProps.style === 'string' ? mergedProps.style : undefined}
-	>
-		{#if children}
-			{@render children()}
-		{/if}
-	</svelte:element>
-{/if}
+<RenderElement
+	tag="div"
+	{render}
+	class={className}
+	{style}
+	state={backdropState}
+	bind:ref
+	stateAttributesMapping={popupTransitionStateMapping}
+	props={mergeProps(
+		{
+			role: 'presentation',
+			hidden: !root.mounted,
+			style: {
+				userSelect: 'none',
+				WebkitUserSelect: 'none',
+			},
+		},
+		elementProps,
+	)}
+	{children}
+/>

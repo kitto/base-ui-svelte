@@ -1,48 +1,40 @@
+<!-- Ported from mui/base-ui packages/react/src/navigation-menu/icon/NavigationMenuIcon.tsx @ v1.9.0 -->
 <script lang="ts">
-	import { getContext } from 'svelte';
-	import { NAVIGATION_MENU_CONTEXT } from '../internal/context-keys.js';
-	import { legacyMergeProps as mergeProps } from '../internal/legacy-merge-props.js';
-	import type { NavigationMenuContext, NavigationMenuIconProps } from './types.js';
+	import { useNavigationMenuRootContext } from '../base/react/navigation-menu/root/NavigationMenuRootContext.svelte.js';
+	import { useNavigationMenuItemContext } from '../base/react/navigation-menu/item/NavigationMenuItemContext.svelte.js';
+	import { triggerOpenStateMapping } from '../base/react/utils/popupStateMapping.js';
+	import RenderElement from '../internal/render-element.svelte';
+	import type { NavigationMenuIconProps, NavigationMenuIconState } from './types.js';
 
-	let { class: className, style, children, ...rest }: NavigationMenuIconProps = $props();
+	let {
+		render,
+		class: className,
+		style,
+		ref = $bindable(null),
+		children,
+		...elementProps
+	}: NavigationMenuIconProps = $props();
 
-	const ctx = getContext<NavigationMenuContext>(NAVIGATION_MENU_CONTEXT);
+	const item = useNavigationMenuItemContext();
+	const root = useNavigationMenuRootContext();
 
-	const mergedProps: Record<string, unknown> = $derived(
-		mergeProps(rest, {
-			class: className,
-			style,
-			'aria-hidden': 'true',
-			'data-open': ctx.open ? '' : undefined,
-			'data-closed': !ctx.open ? '' : undefined,
-		}),
-	);
+	const isActiveItem = $derived(root.open && root.value === item.value);
+
+	const iconState: NavigationMenuIconState = $derived({
+		open: isActiveItem,
+	});
 </script>
 
-<span
-	{...mergedProps}
-	style={typeof mergedProps.style === 'string' ? mergedProps.style : undefined}
->
-	{#if children}
-		{@render children()}
-	{:else}
-		<svg
-			width="16"
-			height="16"
-			viewBox="0 0 16 16"
-			fill="none"
-			stroke="currentColor"
-			aria-hidden="true"
-			style="display: block;"
-		>
-			<path
-				d="M3.5 6.5 8 11l4.5-4.5"
-				fill="none"
-				stroke="currentColor"
-				stroke-width="1.75"
-				stroke-linecap="round"
-				stroke-linejoin="round"
-			/>
-		</svg>
-	{/if}
-</span>
+{#snippet defaultIcon()}▼{/snippet}
+
+<RenderElement
+	tag="span"
+	{render}
+	class={className}
+	{style}
+	state={iconState}
+	bind:ref
+	stateAttributesMapping={triggerOpenStateMapping}
+	props={{ 'aria-hidden': true, ...elementProps }}
+	children={children ?? defaultIcon}
+/>

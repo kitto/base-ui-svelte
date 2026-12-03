@@ -1,47 +1,39 @@
+<!-- Ported from mui/base-ui packages/react/src/toast/arrow/ToastArrow.tsx @ v1.9.0 -->
 <script lang="ts">
-	import { getContext, hasContext } from 'svelte';
-	import { TOAST_CONTEXT, TOAST_POSITIONER_CONTEXT } from '../internal/context-keys.js';
-	import { legacyMergeProps as mergeProps } from '../internal/legacy-merge-props.js';
-	import type { ToastArrowProps, ToastContext } from './types.js';
+	import { useToastPositionerContext } from '../base/react/toast/positioner/ToastPositionerContext.svelte.js';
+	import RenderElement from '../internal/render-element.svelte';
+	import type { ToastArrowProps, ToastArrowState } from './types.js';
 
-	type ToastPositionerContext = {
-		readonly side: string;
-		setArrow(el: HTMLElement | null): void;
-	};
+	let {
+		render,
+		class: className,
+		style,
+		ref = $bindable(null),
+		children,
+		...elementProps
+	}: ToastArrowProps = $props();
 
-	let { class: className, style, children, ...rest }: ToastArrowProps = $props();
+	const positioner = useToastPositionerContext();
 
-	const ctx = getContext<ToastContext>(TOAST_CONTEXT);
-	const positioner = hasContext(TOAST_POSITIONER_CONTEXT)
-		? getContext<ToastPositionerContext>(TOAST_POSITIONER_CONTEXT)
-		: undefined;
-
-	let arrowEl = $state<HTMLElement | null>(null);
-
-	$effect(() => {
-		positioner?.setArrow(arrowEl);
-		return () => {
-			positioner?.setArrow(null);
-		};
+	const partState: ToastArrowState = $derived({
+		side: positioner.side,
+		align: positioner.align,
+		uncentered: positioner.arrowUncentered,
 	});
-
-	const mergedProps: Record<string, unknown> = $derived(
-		mergeProps(rest, {
-			class: className,
-			style,
-			'aria-hidden': 'true',
-			'data-anchored': ctx.toast?.anchor ? '' : undefined,
-			'data-side': positioner?.side,
-		}),
-	);
 </script>
 
-<span
-	{...mergedProps}
-	bind:this={arrowEl}
-	style={typeof mergedProps.style === 'string' ? mergedProps.style : undefined}
->
-	{#if children}
-		{@render children()}
-	{/if}
-</span>
+<RenderElement
+	tag="div"
+	{render}
+	class={className}
+	{style}
+	state={partState}
+	bind:ref
+	refs={[positioner.arrowRef as { current: HTMLElement | null }]}
+	props={{
+		style: positioner.arrowStyles,
+		'aria-hidden': true,
+		...elementProps,
+	}}
+	{children}
+/>

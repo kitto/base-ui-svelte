@@ -192,6 +192,12 @@ The API parity script reads this file.
 - `ScrollAreaContext` is also exported: the root context type. Kept for base-ui-svelte compatibility. `ScrollAreaOrientation` is kept for the same reason.
 - `ScrollArea.Root` hover tracking listens for the native `pointerenter`, so a dispatched `pointerover` alone does not set `data-hovering`. React derives `onPointerEnter` from `pointerover`.
 
+## NavigationMenu
+
+- `NavigationMenu.Root` `value` is bindable (PORTING.md). On change the new value is also written to the prop, so a controlled `value` that is not bound is overridden locally until the parent passes a new value; Base UI keeps it fixed.
+- `NavigationMenuContext` (the root context type), `NavigationMenuItemContext` and `NavigationMenuOrientation` are also exported as types. Kept for base-ui-svelte compatibility.
+- `NavigationMenu.Content` moves into the viewport by mounting its subtree there with `mount()`, as `FloatingPortal` does. Events inside it follow the DOM; presses in popups nested in it count as inside the menu through the React tree scope (see `reactTreeScope.ts`).
+
 ## NumberField
 
 - `NumberField.Root` `value` is bindable (PORTING.md). On change the new value is also written to the prop unless `onValueChange` cancels it; Base UI leaves the prop to the parent. A parent that passes `value` without binding it and never mirrors `onValueChange` sees typed text stick, so blur reports no further change where Base UI reports the typed value again.
@@ -202,6 +208,14 @@ The API parity script reads this file.
 - `NumberField.ScrubAreaCursor` is moved into the owner document's `body` by a ref, in place of `ReactDOM.createPortal`.
 - `NumberFieldContext` is also exported: the root context type. Its base-ui-svelte shape (`increment`, `startScrub`, `canIncrement`, …) is gone.
 - base-ui-svelte's defaults differed and now follow Base UI: `smallStep` is 0.1 (was 1), `snapOnStep` is `false` (was `true`), the hidden input is `type="number"` (was `type="hidden"`), and the input's `inputmode` is `numeric` except on iOS (was `decimal`).
+
+## Toast
+
+- Toast content that Base UI types as a React node (`title`, `description`, `actionProps.children`, and the `children` of `Toast.Title`, `Toast.Description` and `Toast.Action`) is a `ToastNode` here: text, a number or a snippet. `ToastNode` is exported as a type.
+- `Toast.Title`, `Toast.Description` and `Toast.Action` decide whether to render from their `render` and content: a `render` snippet always counts as content (what it draws is only known once it runs), and Base UI's childless render element (`render={<div />}`) is a tag-name `render`, which renders only with content.
+- `useToastManager().toasts` is a getter. Destructuring `toasts` from the result loses reactivity; destructure inside `$derived` or read `manager.toasts`.
+- `createToastManager` and `useToastManager` are also exported at the package root, and `ToastData`, `ToastAddInput`, `ToastUpdateInput`, `ToastUpdateArg`, `ToastPromiseOptions`, `ToastActionPropsData` and `ToastTransitionStatus` stay as type aliases of the 1.9 types. `ToastContext` (the provider store type) and `ToastObjectActionProps` are also exported. Kept for base-ui-svelte compatibility.
+- base-ui-svelte's own manager API is gone: `Toast.Provider` takes `toastManager` (not `toaster`), a manager no longer holds `toasts` or takes options (`ToastManagerOptions` is removed), and a string promise result fills `description`, not `title`, as in Base UI.
 
 ## Toolbar
 
