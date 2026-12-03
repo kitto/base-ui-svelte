@@ -146,6 +146,30 @@
 		});
 	});
 
+	// Svelte-only: in React, the state that moves a tab with a margin or transform usually
+	// re-renders the indicator along with it, which measures again. Here nothing re-renders, and
+	// the list's ResizeObserver misses changes that keep every size, so watch the list's `class`
+	// and `style` attributes instead. The indicator's own attributes are left out: it writes its
+	// position into its style.
+	$effect(() => {
+		const tabsListElement = list.tabsListElement;
+		if (tabsListElement == null || typeof MutationObserver === 'undefined') {
+			return undefined;
+		}
+		const observer = new MutationObserver((records) => {
+			const indicator = ref;
+			if (records.some((record) => indicator == null || !indicator.contains(record.target))) {
+				renderVersion += 1;
+			}
+		});
+		observer.observe(tabsListElement, {
+			attributes: true,
+			attributeFilter: ['class', 'style'],
+			subtree: true,
+		});
+		return () => observer.disconnect();
+	});
+
 	const measurement = $derived.by(() => {
 		void renderVersion;
 
