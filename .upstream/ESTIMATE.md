@@ -31,12 +31,12 @@ port from Base UI's source, with the snapshot as a guide.
 
 ## What is left
 
-| Still to port                        | React  | Svelte, projected |
-| ------------------------------------ | ------ | ----------------- |
-| The other 18 of the first 20 modules | 29,207 | 28,700            |
-| The other 20 modules                 | 17,645 | 17,300            |
-| Shared internals                     | 7,652  | 7,700             |
-| Total                                | 54,504 | 53,700            |
+| Still to port                         | React  | Svelte, projected |
+| ------------------------------------- | ------ | ----------------- |
+| The other 18 of the first 20 modules  | 29,207 | 28,700            |
+| The other 19 of the second 20 modules | 17,645 | 17,300            |
+| Shared internals                      | 7,652  | 7,700             |
+| Total                                 | 54,504 | 53,700            |
 
 The plan estimated 7,000 to 11,000 Svelte lines for the first 20 modules and 2,000 to 3,500 for
 the rest. The measurement says about 28,700 and 17,300, plus 7,700 of internals the plan counted
