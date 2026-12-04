@@ -44,11 +44,8 @@ Tags only move forward: a version above the current `latest` becomes `latest`, a
 Push one release tag at a time: GitHub holds only one publish waiting, so a tag pushed while
 another waits cancels the waiting one, and that run needs a re-run from the Actions tab.
 
-It needs an `NPM_TOKEN` repository secret: a granular access token with read and write on the
-`@mattpilott` scope and **Bypass two-factor authentication** ticked, because the workflow can't
-answer a 2FA prompt. Trusted publishing can replace the token only once the package exists on
-npm, so the first release needs the token (or a first publish by hand: `dist/` isn't tracked, so
-run `pnpm install && pnpm build` before `npm publish`). After that, set up
-trusted publishing for this repository and `publish.yml` on npmjs.com and delete the secret. The
-workflow runs `npm publish` directly, so where npmjs.com offers staged publishing as the
-default, allow direct publishing for this trusted publisher too.
+It publishes with npm trusted publishing (OIDC), so there is no npm token anywhere. The package's
+trusted publisher on npmjs.com is GitHub Actions, organization or user `kitto`, repository
+`base-ui-svelte`, workflow filename `publish.yml`, no environment, with direct publishing (`npm
+publish`) allowed. npm only accepts a trusted publisher for a package that already exists, so the
+name was claimed once by hand with an empty `0.0.0` placeholder, which is deprecated.

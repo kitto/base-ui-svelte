@@ -15,7 +15,7 @@ concurrency:
 
 permissions:
   contents: read
-  # npm provenance and trusted publishing sign with the workflow's OIDC token.
+  # Trusted publishing and npm provenance both use the workflow's OIDC token.
   id-token: write
 
 jobs:
@@ -76,16 +76,10 @@ jobs:
       # Trusted publishing (OIDC, no token) needs npm 11.5.1 or later; Node 22 bundles npm 10.
       - run: npm install -g npm@11.6.2
       - name: npm publish
-        env:
-          # A granular npm token with write on @mattpilott and 2FA bypass (see the README).
-          # Not needed once trusted publishing is set up for this workflow on npmjs.com; with the
-          # secret deleted, no auth entry is written and npm uses OIDC.
-          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+        # Trusted publishing: npm trades the job's OIDC token for a short-lived publish credential, so
+        # there is no NPM_TOKEN. npmjs.com must list this repository and `publish.yml` as the
+        # package's trusted publisher (see the README).
         run: |
-          if [ -n "$NPM_TOKEN" ]; then
-            printf '%s\n' '//registry.npmjs.org/:_authToken=${NPM_TOKEN}' > "$RUNNER_TEMP/.npmrc"
-            export NPM_CONFIG_USERCONFIG="$RUNNER_TEMP/.npmrc"
-          fi
           # `latest` and `next` only move forward: a stable version above the current `latest`
           # takes `latest`, a prerelease above the current `next` takes `next`, and anything else
           # (a backport) goes out as `backport`. A lookup error other than the package not
