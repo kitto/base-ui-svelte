@@ -17,7 +17,7 @@ release about once a month; each sync brings every stable release newer than
 ## Steps
 
 1. Read the open `upstream-sync` issue. Clone Base UI beside this repo (tags included) and branch
-   `sync/base-ui-<to>` from `main`:
+   `sync/base-ui-<to>` from `main` (or the branch your session is told to push to):
 
    ```bash
    git clone -q --filter=blob:none https://github.com/mui/base-ui ../base-ui
