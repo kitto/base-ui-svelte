@@ -1,0 +1,51 @@
+name: Upstream sync
+
+# Monthly: Base UI releases newer than state.json baseUiVersion,
+# as one open issue labelled upstream-sync.
+# Base UI tags about one release a month.
+# The port itself follows .upstream/SYNC.md. This workflow changes no code.
+on:
+  schedule:
+    - cron: '41 6 9 * *'
+  workflow_dispatch:
+    inputs:
+      to:
+        description: 'Newest Base UI tag to sync to, such as v1.10.0 (default: the newest)'
+        required: false
+
+concurrency:
+  group: upstream-sync
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  detect:
+    name: Detect
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - name: Base UI
+        run: git clone -q --filter=blob:none "$(node -p "require('./.upstream/state.json').upstream")" ../base-ui
+      - name: Detect
+        id: detect
+        run: python3 scripts/upstream/sync.py detect ${TO:+--to "$TO"} --body ../sync-body.md
+        env:
+          BASE_UI_DIR: ../base-ui
+          TO: ${{ inputs.to }}
+      - name: Open or update the sync issue
+        if: steps.detect.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TITLE: ${{ steps.detect.outputs.title }}
+        run: |
+          gh label create upstream-sync --color 0e8a16 --description "Base UI releases waiting to be ported" --force
+          n=$(gh issue list --label upstream-sync --state open --json number --jq '.[0].number // empty')
+          if [ -n "$n" ]; then
+            gh issue edit "$n" --title "$TITLE" --body-file ../sync-body.md
+          else
+            gh issue create --label upstream-sync --title "$TITLE" --body-file ../sync-body.md
+          fi

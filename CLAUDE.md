@@ -15,6 +15,7 @@ pnpm check                                 # svelte-check, warnings fail
 pnpm lint && pnpm fmt:check
 pnpm autofix                               # Svelte autofixer on changed .svelte/.svelte.ts files
 pnpm build && pnpm publint
+BASE_UI_DIR=../base-ui python3 scripts/upstream/sync.py detect|repin   # monthly sync, .upstream/SYNC.md
 ```
 
 In this cloud container Playwright's Chromium is at `/opt/pw-browsers`; set
@@ -30,6 +31,7 @@ In this cloud container Playwright's Chromium is at `/opt/pw-browsers`; set
 - `tests/conformance/` the shared suites (`describeConformance`, popup conformance) ported from Base UI's `packages/react/test`.
 - `tests/utils/` test helpers that mirror `@mui/internal-test-utils` and Base UI's `#test-utils`.
 - `.upstream/map.json` Base UI module to our module, with status. `.upstream/base-ui.json` changelog triage.
+- `.upstream/SYNC.md` the monthly Base UI sync (detect, triage, port, PR, release).
 - `.upstream/PORTING.md` how to translate React to Svelte here. `.upstream/DIVERGENCES.md` every API difference.
 
 ## Done means
