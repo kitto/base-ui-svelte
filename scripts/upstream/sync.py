@@ -16,13 +16,17 @@ the new release, so the headers still naming the old one are exactly the ports l
 It does not touch state.json or map.json: those move once the release is triaged and ported.
 The runbook is .upstream/SYNC.md.
 """
-import json, os, re, subprocess, sys
+import fnmatch, json, os, re, subprocess, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 UP = os.path.join(ROOT, '.upstream')
 TAG = re.compile(r'^v(\d+)\.(\d+)\.(\d+)$')
 REPO = 'https://github.com/mui/base-ui'
-HEADER = re.compile(r'Ported from mui/base-ui (\S+) @ (v\d+\.\d+\.\d+)')
+# A header names one or more upstream files, a list possibly over two comment lines, anywhere
+# in the file:
+#   Ported from mui/base-ui packages/utils/src/store/Store.ts and ReactStore.ts @ v1.9.0
+HEADER = re.compile(r'Ported from mui/base-ui ((?:(?!Ported from).)*?) @ (v\d+\.\d+\.\d+)', re.S)
+TOKEN = re.compile(r'[\w.@/\[\]*-]*[/.*][\w.@/\[\]*-]*\w|[\w.@/\[\]*-]*\*')
 PORTED_DIRS = ('packages/react/src/', 'packages/react/test/', 'packages/utils/src/')
 
 
@@ -93,21 +97,66 @@ def module_lines(a, b, modules):
 
 def tracked():
     out = subprocess.run(['git', '-C', ROOT, 'ls-files', '-z'], capture_output=True, text=True, check=True).stdout
-    return [p for p in out.split('\0') if p and not p.startswith(('node_modules/', 'dist/'))]
+    # The sync's own notes and this script quote headers as examples; they are not ports.
+    return [p for p in out.split('\0')
+            if p and not p.startswith(('node_modules/', 'dist/', '.upstream/')) and p not in ('scripts/upstream/sync.py', 'CLAUDE.md')]
 
 
-def header_index():
-    """upstream path -> [our paths], from the first 800 characters of every tracked text file."""
-    idx = {}
+def upstream_files(*refs):
+    files = set()
+    for ref in refs:
+        files.update((git('ls-tree', '-r', '--name-only', ref, ok=True) or '').split('\n'))
+    files.discard('')
+    return files
+
+
+def header_paths(text, files):
+    """The upstream paths a header names. The first is from the repo root; a later one can be
+    relative to the first one's folder or any folder above it, and can be a glob."""
+    tokens = TOKEN.findall(text)
+    if not tokens:
+        return []
+    base = os.path.dirname(tokens[0])
+    out = []
+    for t in tokens:
+        dirs, d = [''], base
+        while d:
+            dirs.append(d)
+            d = os.path.dirname(d)
+        cands = [os.path.join(d, t) if d else t for d in reversed(dirs)] if t != tokens[0] else [t]
+        hit = []
+        for c in cands:
+            hit = sorted(f for f in files if fnmatch.fnmatchcase(f, c)) if '*' in c else ([c] if c in files else [])
+            if hit:
+                break
+        out += hit or [cands[0]]
+    return out
+
+
+def read_text(p):
+    try:
+        with open(os.path.join(ROOT, p), encoding='utf-8', newline='') as f:
+            return f.read()
+    except (UnicodeDecodeError, IsADirectoryError, FileNotFoundError):
+        return None
+
+
+def header_index(files):
+    """upstream path -> [our paths], and our ports whose headers name an older version than
+    state.json's (left by an earlier sync), from every tracked text file."""
+    idx, older = {}, {}
+    cur = ver('v' + json.load(open(os.path.join(UP, 'state.json')))['baseUiVersion'])
     for p in tracked():
-        try:
-            with open(os.path.join(ROOT, p), encoding='utf-8') as f:
-                head = f.read(800)
-        except (UnicodeDecodeError, IsADirectoryError, FileNotFoundError):
+        src = read_text(p)
+        if not src or 'Ported from mui/base-ui' not in src:
             continue
-        for up, _ in HEADER.findall(head):
-            idx.setdefault(up, []).append(p)
-    return idx
+        for text, version in HEADER.findall(src):
+            ups = header_paths(text, files)
+            for up in ups:
+                idx.setdefault(up, []).append(p)
+            if ver(version) < cur:
+                older.setdefault(p, set()).update(ups)
+    return idx, {p: sorted(u) for p, u in older.items()}
 
 
 def changed_files(a, b):
@@ -147,8 +196,10 @@ def detect(to):
                                        'triaged': any((tag[1:], p) in triaged for p in prs)})
         plan['releases'].append(rel)
         prev = tag
+    idx, older = header_index(upstream_files(plan['from'], plan['to']))
+    # Ports an earlier sync left behind stay on the list until they are brought up.
+    plan['older'] = older
     if newer:
-        idx = header_index()
         plan['files'] = [{**r, 'ours': sorted(set(idx.get(r['path'], [])) | set(idx.get(r.get('from', ''), [])))}
                          for r in changed_files(plan['from'], plan['to'])]
     return plan
@@ -156,12 +207,20 @@ def detect(to):
 
 def title(plan):
     rels = [r['tag'] for r in plan['releases']]
+    if not rels:
+        return f"Finish the Base UI {plan['from']} sync: {len(plan['older'])} ports left"
     return f'Sync Base UI {rels[0]}' if len(rels) == 1 else f'Sync Base UI {rels[0]} to {rels[-1]}'
 
 
 def body(plan):
     lines = [f"Base UI released {', '.join(r['tag'] for r in plan['releases'])} since our `{plan['from']}` "
-             f"([compare]({REPO}/compare/{plan['from']}...{plan['to']})). Triage and port by following `.upstream/SYNC.md`.", '']
+             f"([compare]({REPO}/compare/{plan['from']}...{plan['to']})). Triage and port by following `.upstream/SYNC.md`."
+             if plan['releases'] else f"No Base UI release since our `{plan['from']}`. Follow `.upstream/SYNC.md` step 4 for these.", '']
+    if plan.get('older'):
+        lines += [f"{len(plan['older'])} ports were left at an older version by an earlier sync and still need bringing up: "
+                  + ', '.join(f'`{p}`' for p in sorted(plan['older'])[:20]) + (' …' if len(plan['older']) > 20 else ''), '']
+    if not plan['releases']:
+        return '\n'.join(lines)
     files = plan.get('files', [])
     ported = [f for f in files if f['ours']]
     lines += [f"{len(files)} upstream files changed under {', '.join(f'`{d}`' for d in PORTED_DIRS)}. "
@@ -207,7 +266,7 @@ def opt(args, name):
 
 def cmd_detect(args):
     plan = detect(opt(args, '--to'))
-    changed = bool(plan['releases'])
+    changed = bool(plan['releases'] or plan['older'])
     if (j := opt(args, '--json')):
         json.dump(plan, open(j, 'w'), indent='\t')
     if (b := opt(args, '--body')):
@@ -219,6 +278,8 @@ def cmd_detect(args):
         print(f"Up to date with Base UI {plan['from']}")
         return
     print(title(plan))
+    if plan['older']:
+        print(f"  {len(plan['older'])} ports left at an older version")
     for r in plan['releases']:
         todo = sum(1 for e in r['entries'] if not e['triaged'])
         print(f"  {r['tag']}: {len(r['entries'])} entries, {todo} to triage")
@@ -231,26 +292,26 @@ def cmd_repin(args):
         return
     old, new = plan['from'], plan['to']
     changed = {f['path'] for f in plan['files']} | {f['from'] for f in plan['files'] if 'from' in f}
+    files = upstream_files(old, new)
     bumped = kept = 0
     for p in tracked():
-        full = os.path.join(ROOT, p)
-        try:
-            src = open(full, encoding='utf-8').read()
-        except (UnicodeDecodeError, IsADirectoryError, FileNotFoundError):
+        src = read_text(p)
+        if not src or 'Ported from mui/base-ui' not in src:
             continue
-        head, rest = src[:800], src[800:]
 
         def bump(m):
             nonlocal bumped, kept
-            if m.group(1) in changed or m.group(2) != old:
+            ups = header_paths(m.group(1), files)
+            if not ups or m.group(2) != old or any(u in changed for u in ups):
                 kept += 1
                 return m.group(0)
             bumped += 1
             return m.group(0)[: -len(old)] + new
 
-        new_head = HEADER.sub(bump, head)
-        if new_head != head:
-            open(full, 'w', encoding='utf-8').write(new_head + rest)
+        out = HEADER.sub(bump, src)
+        if out != src:
+            with open(os.path.join(ROOT, p), 'w', encoding='utf-8', newline='') as f:
+                f.write(out)
     print(f'{old} -> {new}: {bumped} headers moved, {kept} left to port')
 
 
